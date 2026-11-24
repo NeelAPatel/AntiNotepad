@@ -1,7 +1,7 @@
 # A39a-chrome-button: one ChromeButton with states, variants and tokens
 
 Tier: Medium (touches every chrome button; no show/hide path) · editor-feature
-State: plan ready
+State: approved
 Branch: refactor/A39a-chrome-button (child of umbrella A39-modularity-audit; merges back into it)
 
 ## Request
@@ -18,7 +18,7 @@ Source: Codex terra audit, `.coord/reports/A39a-chrome-button.md` (read-only; no
 
 ## Plan
 After: chrome buttons come from one `ChromeButton` built from a `ButtonSpec`, all values from `Theme/ButtonTokens`; looks and feels identical.
-- **Scope (needs your yes):** chrome only: Icon, Text, Count and Dot variants, with Toggled. Out, as later ideas: Settings specialized controls, `PadMenu` rows, search result cards.
+- **Scope (approved):** chrome only: Icon, Text, Count and Dot variants, with Toggled. Out, as later ideas: Settings specialized controls, `PadMenu` rows, search result cards.
 - **Step 1, tokens:** `ButtonTokens` for the literals above (target 32, icon radius 8, plain radius 4, tooltip delay 450, save actions 88/104); registered in the design contract (`check-design-contract.ps1 -Write`).
 - **Step 2, control:** `UI/Chrome/Buttons/ChromeButton.cs` and `ButtonSpec.cs`; `Kit.IconButton` and `Kit.Plain` become thin callers. Keeps `Content` a `Border`, the `plain` class, event order and caller background override. Pin becomes a Toggled state (hack removed).
 - **Step 3, sites:** top bar and overflow menu from one `ChromeButtons` table; Slots, PagerBar, Delete and New on the spec.
@@ -36,6 +36,17 @@ After: chrome buttons come from one `ChromeButton` built from a `ButtonSpec`, al
 None yet.
 
 ## Approve
+User, 2026-11-24: "Approve chrome-only"
 
 ## For Codex
-Role: terra. Read-only audit, final message is the report.
+Role: terra (`docs/agents.md`), because a normal multi-file refactor with reasoning across a few files. Branch `refactor/A39a-chrome-button` is checked out: never switch, merge or commit. Read `AGENTS.md`, `.claude/rules/coding.md`, then the Files and `.coord/reports/A39a-chrome-button.md` (the audit); re-read before editing.
+- Build exactly the Plan steps 1 to 3 in order; behavior-preserving, no visible change, no drive-by changes. If the audit is wrong, stop and report that.
+- Keep: `Kit.IconButton` and `Kit.Plain` signatures, `Content` a `Border`, the `plain` class, event order, caller background override, tooltip delay 450 and accessible names. Do not touch Settings controls, `PadMenu` rows or search cards (out of scope).
+- Pin becomes a Toggled state and the `Icons.KeepOnTop` reference check goes away. Slots child swap moves onto the spec.
+- New checks in `SelfTest/Bar.cs`: toggled, disabled, caller override, and token values equal the old literals. Register the new tokens with `check-design-contract.ps1 -Write` only if the design snapshot hash stays unchanged; if it must change, stop and report why.
+- Build into `build/A39a-chrome-button-check` with `AVALONIA_TELEMETRY_OPTOUT=1`, run `--selftest`, delete the folder. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task A39a-chrome-button -Offline`.
+- Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline checks only.
+- Done means: top bar, overflow menu, Slots, PagerBar, Delete and New are built from `ChromeButton` and one table; build 0 warnings, `SELFTEST PASS`, gate passes, design snapshot hash unchanged.
+
+Report `.coord/reports/A39a-chrome-button-build.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan step`); 3 Behavior changes ("None" only if true); 4 Out-of-scope files; 5 Plan deviations; 6 Checks run; 7 Hand checks for the user.
+
