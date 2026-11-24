@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Chrome.Buttons;
 
 namespace AntiNotepad.UI;
 
@@ -128,8 +129,8 @@ internal sealed class PadBar
     internal void Rebuild(BarContext context, BarActions actions)
     {
         var size = context.Style == BarStyle.Float ? ChromeTokens.ButtonSize : ChromeTokens.BarCornerSize;
-        _deleteButton = Kit.IconButton(Icons.Delete, "Delete note", context.Palette, actions.Delete, size: size, hoverColor: context.Palette.Error);
-        _newButton = Kit.IconButton(Icons.NewNote, context.TooltipFor("New note", "new-note"), context.Palette, actions.NewNote, size: size, hoverColor: context.Palette.Accent);
+        _deleteButton = ChromeButton.Create(new ButtonSpec { Icon = Icons.Delete, Name = "Delete note", Click = actions.Delete, Width = size, Height = size, Highlight = context.Palette.Error }, context.Palette);
+        _newButton = ChromeButton.Create(new ButtonSpec { Icon = Icons.NewNote, Name = context.TooltipFor("New note", "new-note"), Click = actions.NewNote, Width = size, Height = size, Highlight = context.Palette.Accent }, context.Palette);
         ReplaceItem(new("delete", BarItemContainer.Left, 0, _deleteButton,
             static state => state.ShowDeleteButton,
             static state => !state.IsBlank || state.ViewKind == BarViewKind.Stack && state.StackCount > 1));
@@ -213,16 +214,10 @@ internal sealed class PadBar
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = ChromeTokens.PagerRowSpacing, VerticalAlignment = VerticalAlignment.Center };
         if (!state.Slots)
         {
-            row.Children.Add(Kit.IconButton(Icons.Back, context.TooltipFor("Previous note", "previous-note"), p, actions.Previous, radius: ChromeTokens.PagerArrowHoverRadius));
-            var count = Kit.Text($"{context.CurrentIndex + 1} / {context.StackCount}", p.Muted, ChromeTokens.PagerCountFontSize, Typography.Strong);
-            count.TextAlignment = TextAlignment.Center; count.HorizontalAlignment = HorizontalAlignment.Center; count.VerticalAlignment = VerticalAlignment.Center;
-            count.FontFeatures = new FontFeatureCollection { new FontFeature { Tag = "tnum", Value = 1 } };
-            var digits = Math.Max(context.StackCount.ToString().Length, 1);
-            var countButton = Kit.Plain(count, p, ChromeTokens.PagerCountBaseWidth + digits * ChromeTokens.PagerCountDigitWidth, height: ChromeTokens.PagerCountButtonHeight, radius: ChromeTokens.PagerCountHoverRadius);
-            countButton.Click += (_, _) => actions.OpenSearch();
-            Avalonia.Automation.AutomationProperties.SetName(countButton, $"Note {context.CurrentIndex + 1} of {context.StackCount}");
+            row.Children.Add(ChromeButton.Create(new ButtonSpec { Icon = Icons.Back, Name = context.TooltipFor("Previous note", "previous-note"), Click = actions.Previous, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
+            var countButton = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = $"{context.CurrentIndex + 1} / {context.StackCount}", Count = context.StackCount, Name = $"Note {context.CurrentIndex + 1} of {context.StackCount}", Click = actions.OpenSearch }, p);
             row.Children.Add(countButton);
-            row.Children.Add(Kit.IconButton(Icons.Forward, context.TooltipFor("Next note · past the last one starts a new note", "next-note"), p, actions.Next, radius: ChromeTokens.PagerArrowHoverRadius));
+            row.Children.Add(ChromeButton.Create(new ButtonSpec { Icon = Icons.Forward, Name = context.TooltipFor("Next note · past the last one starts a new note", "next-note"), Click = actions.Next, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
         }
         else
         {
@@ -237,11 +232,8 @@ internal sealed class PadBar
                 var slot = context.Slots[i - 1];
                 var filled = !slot.IsEmpty;
                 var current = context.ViewSlot == i || context.OtherPaneSlot == i;
-                var dot = new Border { Width = current ? ChromeTokens.PagerDotSelectedWidth : ChromeTokens.PagerDotWidth, Height = ChromeTokens.PagerDotHeight, CornerRadius = new CornerRadius(ChromeTokens.PagerDotRadius), Background = current ? new SolidColorBrush(selectedColor) : filled ? new SolidColorBrush(filledColor) : Brushes.Transparent, BorderBrush = new SolidColorBrush(current ? selectedColor : emptyColor), BorderThickness = new Thickness(filled || current ? default : ChromeTokens.PagerDotBorderThickness), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                var button = Kit.Plain(dot, p, ChromeTokens.PagerDotTargetWidth, ChromeTokens.PagerDotButtonHeight, ChromeTokens.PagerDotHoverRadius);
-                button.Click += (_, _) => actions.SelectSlot(target);
+                var button = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = current, Filled = filled, Color = selectedColor, FilledColor = filledColor, EmptyColor = emptyColor, Name = $"Slot {i}", Click = () => actions.SelectSlot(target) }, p);
                 ToolTip.SetTip(button, context.TooltipFor($"Slot {i} · {(filled ? slot.Title() : "empty")}", "open-slot"));
-                Avalonia.Automation.AutomationProperties.SetName(button, $"Slot {i}");
                 dots.Children.Add(button);
             }
             row.Children.Add(dots);

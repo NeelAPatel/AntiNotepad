@@ -14,6 +14,7 @@ using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Chrome.Buttons;
 
 namespace AntiNotepad.UI;
 
@@ -258,16 +259,7 @@ internal sealed partial class PadWindow
         pane.Toast += t => Toast(t);
         pane.Copy += text => _ = CopyText(text);
         pane.ShowMenu = (anchor, entries) => PadMenu.Show(anchor, entries, _palette, Settings);
-        pane.AppMenu = () =>
-        [
-            new("New note", _shortcuts.GetLabel("new-note"), Icons.NewNote, NewNote),
-            new("Search notes", _shortcuts.GetLabel("search"), Icons.Search, () => OpenSearch()),
-            new(Settings.Split ? "Close split view" : "Split view", _shortcuts.GetLabel("split"), Icons.Split, ToggleSplit),
-            new(Settings.Pinned ? "Unpin" : "Keep on top", _shortcuts.GetLabel("keep-on-top"), Icons.KeepOnTop, TogglePin),
-            MenuEntry.Separator,
-            new("Settings", _shortcuts.GetLabel("settings"), Icons.Settings, OpenSettings),
-            new($"Hide {AppInfo.Name}", "Escape", null, HideResident),
-        ];
+        pane.AppMenu = () => ChromeButtons().Select(item => item.Menu).ToArray();
         pane.FocusedPane += () => HandlePaneFocused(pane);
         return pane;
     }
@@ -316,13 +308,8 @@ internal sealed partial class PadWindow
         foreach (var bar in _bars) bar.Rebuild(BarContextFor(bar.Pane), BarActionsFor(bar.Pane));
         BuildSwapButton();
         _icons.Children.Add(_swapButton!);
-        _icons.Children.Add(Kit.IconButton(Icons.Search, ShortcutTooltip("Search notes", _shortcuts.GetLabel("search")), p, ToggleSearch));
-        _icons.Children.Add(Kit.IconButton(Icons.Split, ShortcutTooltip("Split view with a slot", _shortcuts.GetLabel("split")), p, ToggleSplit));
-        // Pinned: the pin is filled with the accent, so the state reads at a glance.
-        _icons.Children.Add(Kit.IconButton(Icons.KeepOnTop, ShortcutTooltip(Settings.Pinned ? "Unpin" : "Keep on top", _shortcuts.GetLabel("keep-on-top")), p, TogglePin,
-            filled: Settings.Pinned, color: Settings.Pinned ? p.Accent : null));
-        _icons.Children.Add(Kit.IconButton(Icons.Settings, ShortcutTooltip("Settings", _shortcuts.GetLabel("settings")), p, OpenSettings));
-        _icons.Children.Add(Kit.IconButton(Icons.Hide, "Hide (Esc)", p, HideResident));
+        foreach (var item in ChromeButtons().Where(item => item.Button is not null))
+            _icons.Children.Add(ChromeButton.Create(item.Button!, p));
         _divider.Background = new SolidColorBrush(p.Faint, ChromeTokens.DividerAlpha);
         _toast.Background = new SolidColorBrush(p.Ink, Paint.Toast);
         _toast.BoxShadow = PadBar.PillShadow(p);
@@ -749,16 +736,24 @@ internal sealed partial class PadWindow
         _withdrawToastUndoOnEdit = onAction is null ? null : withdrawUndoOnEdit;
         if (action is not null && onAction is not null)
         {
-            var label = Kit.Text(action, p.Canvas, Typography.Body, Typography.Strong);
-            label.TextDecorations = TextDecorations.Underline;
-            label.Margin = new Thickness(Space.S, Space.Nudge);
-            var button = Kit.Plain(label, p with { Ink = p.Canvas }, height: ChromeTokens.ButtonSize);
-            button.Click += (_, _) =>
+            var button = ChromeButton.Create(new ButtonSpec
             {
-                if (_toastGeneration != generation || !ReferenceEquals(_toastAction, onAction)) return;
-                onAction();
-                if (_toastGeneration == generation) HideToast();
-            };
+                Kind = ButtonKind.Text,
+                Label = action,
+                Color = p.Canvas,
+                Weight = Typography.Strong,
+                Underline = true,
+                LabelMargin = new Thickness(Space.S, Space.Nudge),
+                Width = double.NaN,
+                Height = ChromeTokens.ButtonSize,
+                Radius = ButtonTokens.PlainRadius,
+                Click = () =>
+                {
+                    if (_toastGeneration != generation || !ReferenceEquals(_toastAction, onAction)) return;
+                    onAction();
+                    if (_toastGeneration == generation) HideToast();
+                }
+            }, p with { Ink = p.Canvas });
             row.Children.Add(button);
         }
         _toast.Child = row;
@@ -812,14 +807,10 @@ internal sealed partial class PadWindow
         };
         Avalonia.Automation.AutomationProperties.SetName(detail, "Save error reason");
 
-        var retryButton = Kit.Plain(Kit.Text("Retry", p.Accent, Typography.Body, Typography.Strong), p, 88, ChromeTokens.ButtonSize);
+        var retryButton = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Retry", Color = p.Accent, Weight = Typography.Strong, Name = "Retry", Click = retry, Width = ButtonTokens.SaveRetryWidth, Height = ChromeTokens.ButtonSize, Radius = ButtonTokens.PlainRadius }, p);
         if (retryButton.Content is Border retryFace) retryFace.Padding = new Thickness(Space.S, Space.Nudge);
-        Avalonia.Automation.AutomationProperties.SetName(retryButton, "Retry");
-        retryButton.Click += (_, _) => retry();
-        var quitButton = Kit.Plain(Kit.Text("Quit anyway", p.Muted, Typography.Body), p, 104, ChromeTokens.ButtonSize);
+        var quitButton = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Quit anyway", Color = p.Muted, Name = "Quit anyway", Click = quitAnyway, Width = ButtonTokens.SaveQuitWidth, Height = ChromeTokens.ButtonSize, Radius = ButtonTokens.PlainRadius }, p);
         if (quitButton.Content is Border quitFace) quitFace.Padding = new Thickness(Space.S, Space.Nudge);
-        Avalonia.Automation.AutomationProperties.SetName(quitButton, "Quit anyway");
-        quitButton.Click += (_, _) => quitAnyway();
         var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal,

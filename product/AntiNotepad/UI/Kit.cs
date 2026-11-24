@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using AntiNotepad;
 using AntiNotepad.Theme;
 using AntiNotepad.Motion;
+using AntiNotepad.UI.Chrome.Buttons;
 
 namespace AntiNotepad.UI;
 
@@ -86,108 +87,12 @@ internal sealed class GlyphIcon(Icon icon, Color color, double size = Typography
 /// <summary>Small hand-built controls so the chrome follows the palette exactly (no Fluent theme chrome).</summary>
 internal static class Kit
 {
-    public static Button IconButton(Icon icon, string name, Palette p, Action click, double size = ChromeTokens.ButtonSize, bool filled = false, Color? color = null, double radius = ChromeTokens.TopIconHoverRadius, Color? hoverColor = null)
-    {
-        var ink = color ?? p.Ink;
-        var glyphIcon = new GlyphIcon(icon, ink, ChromeTokens.IconGlyphSize) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Highlight = hoverColor };
-        Control content = glyphIcon;
-        // Filled: a soft fill under the outline glyph, so the shape still reads (a solid fill alone is a blob).
-        if (filled && ReferenceEquals(icon, Icons.KeepOnTop))
-            content = new Panel
-            {
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children = { new GlyphIcon(Icons.KeepOnTopFilled, Color.FromArgb(Paint.PinnedGlyphAlpha, ink.R, ink.G, ink.B), ChromeTokens.IconGlyphSize), glyphIcon },
-            };
-        var button = Plain(content, p, size, size, radius: radius);
-        if (hoverColor is not null)
-        {
-            Anim.Handle? highlightFade = null;
-            void Refresh()
-            {
-                highlightFade?.Cancel();
-                var on = button.IsEnabled && (button.IsPointerOver || button.IsKeyboardFocusWithin);
-                var from = glyphIcon.HighlightOpacity;
-                var to = on ? 1.0 : 0.0;
-                highlightFade = Anim.Run(button, on ? MotionTokens.Win11Fast : MotionTokens.Win11Faster,
-                    t => glyphIcon.HighlightOpacity = from + (to - from) * t, easing: on ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
-            }
-            button.PropertyChanged += (_, e) => { if (e.Property == InputElement.IsEnabledProperty) Refresh(); };
-            button.PointerEntered += (_, _) => Refresh();
-            button.PointerExited += (_, _) => Refresh();
-            button.GotFocus += (_, _) => Refresh();
-            button.LostFocus += (_, _) => Refresh();
-        }
-        Anim.Handle? enabledFade = null;
-        if (button.Content is Border iconFace)
-            button.PropertyChanged += (_, e) =>
-            {
-                if (e.Property != InputElement.IsEnabledProperty) return;
-                enabledFade?.Cancel();
-                var from = iconFace.Opacity;
-                var to = button.IsEnabled ? 1 : Paint.DisabledIcon;
-                if (!button.IsEffectivelyVisible) iconFace.Opacity = to;
-                else enabledFade = Anim.Run(iconFace, MotionTokens.PillFade, t => iconFace.Opacity = from + (to - from) * t);
-                if (!button.IsEnabled) iconFace.Background = Brushes.Transparent;
-            };
-        button.Click += (_, _) => click();
-        Avalonia.Automation.AutomationProperties.SetName(button, name);
-        ToolTip.SetTip(button, name);
-        ToolTip.SetShowDelay(button, 450);
-        return button;
-    }
+    public static Button IconButton(Icon icon, string name, Palette p, Action click, double size = ChromeTokens.ButtonSize, bool filled = false, Color? color = null, double radius = ChromeTokens.TopIconHoverRadius, Color? hoverColor = null) =>
+        ChromeButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size, Height = size, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
 
     /// <summary>A borderless button with a soft rounded hover fill.</summary>
-    public static Button Plain(Control content, Palette p, double width = double.NaN, double height = double.NaN, double radius = 4)
-    {
-        var border = new Border { CornerRadius = new CornerRadius(radius), Background = Brushes.Transparent, Child = content, Padding = new Thickness(0) };
-        var button = new Button
-        {
-            Content = border,
-            Padding = new Thickness(0),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Width = width,
-            Height = height,
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Focusable = true,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch,
-            FocusAdorner = new FuncTemplate<Control>(() => new Border
-            {
-                Margin = new Thickness(Shape.Thin),
-                CornerRadius = new CornerRadius(radius),
-                BorderThickness = new Thickness(Shape.Thick),
-                BorderBrush = new SolidColorBrush(p.Ink, Paint.FocusBorder),
-                IsHitTestVisible = false,
-            }),
-        };
-        button.Classes.Add("plain");
-        var wash = new SolidColorBrush(p.Ink, 0);
-        Anim.Handle? fade = null;
-        void SetWash(double target, bool immediate = false)
-        {
-            fade?.Cancel();
-            var from = ReferenceEquals(border.Background, wash) ? wash.Opacity : 0;
-            wash.Opacity = from;
-            border.Background = wash;
-            void Step(double t)
-            {
-                // A caller may replace the face background to supply its own feedback.
-                if (ReferenceEquals(border.Background, wash)) wash.Opacity = from + (target - from) * t;
-            }
-            void Done() { if (target == 0 && ReferenceEquals(border.Background, wash)) border.Background = Brushes.Transparent; }
-            if (immediate) { Step(1); Done(); }
-            else fade = Anim.Run(button, target > from ? MotionTokens.Win11Fast : MotionTokens.Win11Faster,
-                Step, Done, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
-        }
-        button.PointerEntered += (_, _) => { if (button.IsEnabled) SetWash(Paint.Hover(p.Dark)); };
-        button.PointerExited += (_, _) => SetWash(0);
-        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => { if (button.IsEnabled) SetWash(Paint.Press(p.Dark), true); }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => { if (button.IsEnabled) SetWash(button.IsPointerOver ? Paint.Hover(p.Dark) : 0); }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.PropertyChanged += (_, e) => { if (e.Property == InputElement.IsEnabledProperty && !button.IsEnabled) SetWash(0, true); };
-        return button;
-    }
+    public static Button Plain(Control content, Palette p, double width = double.NaN, double height = double.NaN, double radius = ButtonTokens.PlainRadius) =>
+        ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Content, Content = content, Width = width, Height = height, Radius = radius }, p);
 
     public static TextBlock Text(string text, Color color, double size = Typography.Body, FontWeight weight = Typography.Regular) =>
         new() { Text = text, Foreground = new SolidColorBrush(color), FontSize = size, FontWeight = weight, VerticalAlignment = VerticalAlignment.Center };

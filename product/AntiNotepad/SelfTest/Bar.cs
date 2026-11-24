@@ -9,6 +9,7 @@ using AntiNotepad.Motion;
 using AntiNotepad.Model;
 using AntiNotepad.Theme;
 using AntiNotepad.UI;
+using AntiNotepad.UI.Chrome.Buttons;
 
 namespace AntiNotepad;
 
@@ -70,7 +71,7 @@ internal static partial class SelfTest
         var twoBarsParented = ReferenceEquals(first.Root.Parent, firstHost)
             && ReferenceEquals(second.Root.Parent, secondHost)
             && first.Pane == BarPane.Left && second.Pane == BarPane.Right;
-        var ok = FloatBarLayoutChecks(actions) && ButtonWashChecks() && enabledOpacity == 1 && disabledOpacity == Paint.DisabledIcon && restoredOpacity == enabledOpacity
+        var ok = FloatBarLayoutChecks(actions) && ButtonWashChecks() && ChromeButtonChecks() && enabledOpacity == 1 && disabledOpacity == Paint.DisabledIcon && restoredOpacity == enabledOpacity
             && !stack.Slots && stack.ShowNew && stack.NewEnabled && stack.DeleteEnabled
             && slot.Slots && !slot.ShowNew && !slot.DeleteEnabled && slot.DeleteName == "Clear slot 3"
             && !blank.DeleteEnabled && !blank.NewEnabled && !hidden.ShowDelete && !hidden.ShowNew
@@ -86,6 +87,44 @@ internal static partial class SelfTest
             && ShortcutMap.Definitions.Any(d => d.Id == "swap-view" && d.DefaultKey == "");
         report = ok ? "bar decisions and settings" : "bar decisions or settings failed";
         return ok;
+    }
+
+    /// <summary>Checks the button specification's toggle, disabled state and token values.</summary>
+    private static bool ChromeButtonChecks()
+    {
+        var palette = Palette.All[0];
+        var button = ChromeButton.Create(new ButtonSpec { Icon = Icons.KeepOnTop, Name = "Pin", Click = () => { }, Toggled = true, ToggledIcon = Icons.KeepOnTopFilled }, palette);
+        var face = (Border)button.Content!;
+        var toggled = face.Child is Panel panel && panel.Children.Count == 2;
+        button.IsEnabled = false;
+        var disabled = face.Opacity == Paint.DisabledIcon;
+        var custom = new SolidColorBrush(palette.Accent);
+        face.Background = custom;
+        var calls = 0;
+        var text = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Retry", Color = palette.Accent, Name = "Retry", Click = () => calls++ }, palette);
+        var count = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = "2 / 12", Count = 12, Name = "Note 2 of 12", Click = () => calls++ }, palette);
+        var dot = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = true, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint, Name = "Slot 1", Click = () => calls++ }, palette);
+        var emptyDot = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint }, palette);
+        var filledDot = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Filled = true, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint }, palette);
+        foreach (var variant in new[] { text, count, dot }) variant.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        var countLabel = (TextBlock)((Border)count.Content!).Child!;
+        var dotMark = (Border)((Border)dot.Content!).Child!;
+        var emptyMark = (Border)((Border)emptyDot.Content!).Child!;
+        var filledMark = (Border)((Border)filledDot.Content!).Child!;
+        var nonPin = Kit.IconButton(Icons.Delete, "Delete", palette, () => { }, filled: true);
+        var variants = ((Border)text.Content!).Child is TextBlock textLabel && textLabel.Text == "Retry"
+            && Avalonia.Automation.AutomationProperties.GetName(text) == "Retry"
+            && countLabel.Text == "2 / 12" && countLabel.FontSize == 12 && countLabel.FontFeatures?.Count == 1
+            && count.Width == 60 && count.Height == 32 && Avalonia.Automation.AutomationProperties.GetName(count) == "Note 2 of 12"
+            && dot.Width == 24 && dot.Height == 32 && dotMark.Width == 16 && dotMark.Height == 8
+            && dotMark.CornerRadius.TopLeft == 4 && dotMark.BorderThickness.Left == 0
+            && emptyMark.Width == 8 && emptyMark.BorderThickness.Left == 1 && ReferenceEquals(emptyMark.Background, Brushes.Transparent)
+            && filledMark.BorderThickness.Left == 0 && filledMark.Background is SolidColorBrush fill && fill.Color == palette.Muted
+            && Avalonia.Automation.AutomationProperties.GetName(dot) == "Slot 1" && calls == 3
+            && ((Border)nonPin.Content!).Child is GlyphIcon;
+        return variants && toggled && disabled && ReferenceEquals(face.Background, custom) && ButtonTokens.Target == 32
+            && ButtonTokens.IconRadius == 8 && ButtonTokens.PlainRadius == 4 && ButtonTokens.TooltipDelayMs == 450
+            && ButtonTokens.SaveRetryWidth == 88 && ButtonTokens.SaveQuitWidth == 104;
     }
 
     /// <summary>Checks floating group order and measured gaps for each side-item combination.</summary>
