@@ -109,3 +109,6 @@ One row per merged item: what each check found. Empty rows on items that later h
 | 2026-11-18 | A27-recovered-folder-always-open | Medium | 0 | 1 | 0 | - | 0 | -
 | 2026-11-18 | A26-tab-at-text-start | Medium | 2 | 0 | 1 | - | 0 | -
 Older rows: `.coord/lessons-archive.md` (budget: 3 KB here).
+
+## 2026-11-24 A39-modularity-audit rule override
+Umbrella item whose children merge into the umbrella branch before the director merges it to dev, ahead of Loop21 landing. User approved in chat 2026-11-24.
