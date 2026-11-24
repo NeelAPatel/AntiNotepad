@@ -67,6 +67,25 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 <!-- design-tokens:start -->
 | Name | Value (source expression) | Source |
 | --- | --- | --- |
+| `ButtonTokens.CountBaseWidth` | `ChromeTokens.PagerCountBaseWidth` | `ButtonTokens.cs` |
+| `ButtonTokens.CountDigitWidth` | `ChromeTokens.PagerCountDigitWidth` | `ButtonTokens.cs` |
+| `ButtonTokens.CountFontSize` | `ChromeTokens.PagerCountFontSize` | `ButtonTokens.cs` |
+| `ButtonTokens.CountHeight` | `ChromeTokens.PagerCountButtonHeight` | `ButtonTokens.cs` |
+| `ButtonTokens.CountRadius` | `ChromeTokens.PagerCountHoverRadius` | `ButtonTokens.cs` |
+| `ButtonTokens.DotBorderThickness` | `ChromeTokens.PagerDotBorderThickness` | `ButtonTokens.cs` |
+| `ButtonTokens.DotHeight` | `ChromeTokens.PagerDotHeight` | `ButtonTokens.cs` |
+| `ButtonTokens.DotHoverRadius` | `ChromeTokens.PagerDotHoverRadius` | `ButtonTokens.cs` |
+| `ButtonTokens.DotRadius` | `ChromeTokens.PagerDotRadius` | `ButtonTokens.cs` |
+| `ButtonTokens.DotSelectedWidth` | `ChromeTokens.PagerDotSelectedWidth` | `ButtonTokens.cs` |
+| `ButtonTokens.DotTargetHeight` | `ChromeTokens.PagerDotButtonHeight` | `ButtonTokens.cs` |
+| `ButtonTokens.DotTargetWidth` | `ChromeTokens.PagerDotTargetWidth` | `ButtonTokens.cs` |
+| `ButtonTokens.DotWidth` | `ChromeTokens.PagerDotWidth` | `ButtonTokens.cs` |
+| `ButtonTokens.IconRadius` | `ChromeTokens.TopIconHoverRadius` | `ButtonTokens.cs` |
+| `ButtonTokens.PlainRadius` | `Shape.Control` | `ButtonTokens.cs` |
+| `ButtonTokens.SaveQuitWidth` | `104` | `ButtonTokens.cs` |
+| `ButtonTokens.SaveRetryWidth` | `88` | `ButtonTokens.cs` |
+| `ButtonTokens.Target` | `ChromeTokens.ButtonSize` | `ButtonTokens.cs` |
+| `ButtonTokens.TooltipDelayMs` | `450` | `ButtonTokens.cs` |
 | `ChromeTokens.AccentDotSize` | `20` | `ChromeTokens.cs` |
 | `ChromeTokens.BadgeBottomPadding` | `2` | `ChromeTokens.cs` |
 | `ChromeTokens.BadgeCornerRadius` | `Shape.Key` | `ChromeTokens.cs` |
