@@ -1,7 +1,7 @@
 # A39a-chrome-button: one ChromeButton with states, variants and tokens
 
 Tier: Medium (touches every chrome button; no show/hide path) · editor-feature
-State: approved
+State: ready to merge
 Branch: refactor/A39a-chrome-button (child of umbrella A39-modularity-audit; merges back into it)
 
 ## Request
@@ -30,7 +30,15 @@ After: chrome buttons come from one `ChromeButton` built from a `ButtonSpec`, al
 ## Files
 - `.coord/tasks/A39a-chrome-button.md`
 - `.coord/reports/A39a-chrome-button.md`
-- `product/AntiNotepad/UI/Chrome/Buttons/*` (new), `UI/Kit.cs`, `Theme/ButtonTokens.cs`, `UI/PadBar.cs`, `UI/PadWindow.Layout.cs`, `UI/PadWindow.Bar.cs`, `SelfTest/Bar.cs`, `docs/design-contract.md`
+- `product/AntiNotepad/UI/Chrome/Buttons/ChromeButton.cs`
+- `product/AntiNotepad/UI/Chrome/Buttons/ButtonSpec.cs`
+- `product/AntiNotepad/Theme/ButtonTokens.cs`
+- `product/AntiNotepad/UI/Kit.cs`
+- `product/AntiNotepad/UI/PadBar.cs`
+- `product/AntiNotepad/UI/PadWindow.Layout.cs`
+- `product/AntiNotepad/UI/PadWindow.Bar.cs`
+- `product/AntiNotepad/SelfTest/Bar.cs`
+- `docs/design-contract.md`
 
 ## Contracts
 None yet.
@@ -50,3 +58,12 @@ Role: terra (`docs/agents.md`), because a normal multi-file refactor with reason
 
 Report `.coord/reports/A39a-chrome-button-build.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan step`); 3 Behavior changes ("None" only if true); 4 Out-of-scope files; 5 Plan deviations; 6 Checks run; 7 Hand checks for the user.
 
+## Check
+- Round 1 gate: Scope failed (card had a wildcard path); fixed by listing exact files. Round 1 review: rework (major: Text, Count, Dot variants missing; minor: `filled` underlay for non-pin icons).
+- Round 2 (`A39a-chrome-button-r2`): gate PASS (build 0 warnings, selftest, seam, tokens, contract, format, scope, size); first gate run failed Format on `PadWindow.Layout.cs`, fixed with `dotnet format` plus one hand re-indent (layout only). Codex review VERDICT: accept, no findings. Design snapshot hash unchanged `ac08aea9...`.
+- within plan: variants, 19 ButtonTokens equal old values, Pin toggled state, five top-row specs and overflow table, Slots, Delete, New, pager. justified: command table sits in `PadWindow.Bar.cs` (Layout.cs size limit). Out of scope untouched: Settings controls, PadMenu rows, search cards.
+- Misses: format failure in round 2 (found at gate, cause code, caught by gate Format, should have been caught by Codex running dotnet format before reporting, lesson: brief Codex to run `dotnet format whitespace --include <file>` on multi-line object initializers).
+- Noticed: none.
+
+## Hand test
+User, 2026-11-24: "Passed" (Blue slot dev copy, build A39a).
