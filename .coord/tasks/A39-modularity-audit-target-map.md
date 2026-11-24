@@ -10,20 +10,37 @@ Draft for user approval, 2026-11-24. Nothing here is built. Sources: method list
 5. Hot path first: `PadWindow.ShowResident` / `HideResident`, the document cache and the hotkey path change last and only against a measured baseline.
 
 ## Monolith 1: `UI/PadWindow*.cs` (one class, four partials, about 2,415 lines)
-| Responsibility now (where) | New type and path | Takes this state | Hot path? | Tier |
+Region names (user, 2026-11-24; D1 is retired and not used): **Chrome**, **TopBar**, **LeftGroup**, **RightGroup**, **WindowControls** (beside RightGroup, not in it), **BottomBar**, **PagerBar**, **EditorArea**, **Notification**. Other D1 names stay as they are for now.
+```
+[LeftGroup] ______________ [RightGroup][WindowControls]     TopBar
+                 EditorArea
+[DeleteNote]    [PagerBar]    [NewNote]                    BottomBar
+Notification (toast, save-failure prompt)
+```
+UI slices (folders mirror the names):
+| Region | New type and path | Holds | Hot path? | Tier |
 |---|---|---|---|---|
-| Show, hide, quit, session end, blur-hide (`PadWindow.cs` 163-340, 387-405) | stays `UI/PadWindow.cs` (about 400 lines) | window lifecycle only | **Yes** | High |
-| Save scheduling, timers, queue, failure retry (`PadWindow.cs` 407-590) | `Model/Saving/SaveCoordinator.cs`; `UI/SaveTiming.cs` moves beside it | per-note timing states, save timer, generation counters | edits | **High** |
-| Chrome: bars, slide, sleep, pager (`Layout.cs` 558-740) | `UI/Chrome/BarsController.cs` | bar reveal and sleep state | no | Medium |
-| Toast and save-failure prompt (`Layout.cs` 741-900) | `UI/Chrome/ToastPresenter.cs`, `SaveFailurePrompt.cs` | toast timer, prompt focus state | no | Medium |
-| Saved label clock (`Layout.cs` 359-440) | `UI/Chrome/SavedLabel.cs` | label text, refresh timer | no | Low |
-| Dev badge (`Layout.cs` 452-545) | `UI/Chrome/DevBadge.cs` | none | no | Low |
-| Navigation, new note, delete, restore, move (`Navigation.cs` 59-300) | `UI/Notes/NoteNavigator.cs` (decisions) | pending-note rules | switch note | Medium |
-| Clipboard capture and OCR routing (`Navigation.cs` 364-431, `Keys.cs` 105) | `UI/Capture/ClipboardCaptureController.cs` (uses `ClipboardCapturePolicy`) | listener, OCR run state | no | Medium |
-| Search and Help overlays (`Keys.cs` 198-219, `Layout.cs` 160) | `UI/Overlays/OverlayHost.cs` with a registry | open overlay, layout | no | Medium |
-| Key routing (`Keys.cs`) | `UI/Input/PadKeyRouter.cs`, a command table | none | key path | Medium |
-| Taskbar proxy (`PadWindow.cs` 362-386) | `Platform/TaskbarPresence` adapter | proxy window | no | Medium |
-| Pane layout (`Layout.cs` 91-310) | `UI/PadWindow.Layout.cs` shrinks to `BuildLayout` | pane hosts | no | Low |
+| Root window | `UI/PadWindow/PadWindow.cs` (about 400 lines) | show, hide, quit, session end, blur-hide, focus | **Yes** | High |
+| Root window | `UI/PadWindow/WindowPlacement.cs`, `WindowAppearance.cs` | bounds, screens, palette, taskbar proxy | no | Medium |
+| Chrome | `UI/Chrome/ChromeHost.cs` | layers, slide, sleep, fade (from `Layout.cs` 558-740) | no | Medium |
+| TopBar | `UI/Chrome/TopBar/TopBar.cs`, `LeftGroup.cs`, `RightGroup.cs`, `WindowControls.cs` | SavedText; Dev badge, Slots, Search, Split, Pin, Settings; Minimize | no | Medium |
+| BottomBar | `UI/Chrome/BottomBar/BottomBar.cs` (today's `PadBar`), `PagerBar.cs` | DeleteNote, NewNote; left arrow, page counter, right arrow | no | Medium |
+| Buttons | `UI/Chrome/Buttons/ChromeButton.cs`, `ButtonSpec.cs`, `ChromeButtons.cs` | one base button and one table feeding the top bar and the overflow menu | no | Medium |
+| Labels | `UI/Chrome/SavedText.cs`, `DevBadge.cs` | saved-label clock, branch badge | no | Low |
+| Motion | `UI/Chrome/Motion/BarReveal.cs` | slide and sleep animation | no | Medium |
+| EditorArea | `UI/EditorArea/EditorArea.cs`, `PaneHost.cs`, `SplitLayout.cs` | pane hosts, split divider (the editor stays in `Editor/`) | switch note | Medium |
+| Notification | `UI/Notification/` : `NotificationHost.cs`, `Toast.cs`, `SaveFailurePrompt.cs` | one paradigm, later reused by Settings | no | Medium |
+| Overlays | `UI/Overlays/OverlayHost.cs` with a registry | Search, Help | no | Medium |
+Non-UI slices:
+| Responsibility | New type and path | Tier |
+|---|---|---|
+| Save scheduling, timers, retry (`PadWindow.cs` 407-590) | `Model/Saving/SaveCoordinator.cs`; `SaveTiming` moves beside it | **High** |
+| Navigation, new note, delete, restore, move (`Navigation.cs`) | `UI/Notes/NoteNavigator.cs` | Medium |
+| Clipboard capture and OCR | `UI/Capture/ClipboardCaptureController.cs` | Medium |
+| Key routing | `UI/Input/PadKeyRouter.cs` | Medium |
+
+### Base button
+One `ChromeButton` with states normal, hover, pressed, focused, disabled and toggled, and variants icon, text, count and dot. Built from a `ButtonSpec` (id, icon, tooltip, shortcut id, action, state). Every size, radius, wash alpha, duration, easing and the tooltip delay comes from `Theme/ButtonTokens`, with no literals. Replaces `Kit.IconButton` and `Kit.Plain` and the `Icons.KeepOnTop` special case. First slice; hand test of hover and press timing.
 
 ## Monolith 2: `Editor/PadView.cs` (1,075 lines)
 | Responsibility now (where) | New type and path | Takes this state | Hot path? | Tier |
