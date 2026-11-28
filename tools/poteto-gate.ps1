@@ -66,8 +66,12 @@ function Get-Verdict($Hook) {
     $reader = [IO.File]::OpenText([string]$Hook.transcript_path)
     try {
         while ($null -ne ($raw = $reader.ReadLine())) {
-            if ($raw -match '^\s*\{\s*"type"\s*:\s*"user"\s*,' -and
-                $raw -notmatch '"isMeta"\s*:\s*true' -and $raw -notmatch '"type"\s*:\s*"tool_result"') {
+            # Escaped keys/values and unfamiliar user-record layouts must be
+            # classified by ConvertFrom-Json below, not guessed by this scan.
+            if ($raw -match '\\u') { break }
+            if ($raw -match '"user"') {
+                if ($raw -notmatch '^\s*\{\s*"type"\s*:\s*"user"\s*,') { break }
+                if ($raw -match '"isMeta"\s*:\s*true' -or $raw -match '"type"\s*:\s*"tool_result"') { continue }
                 $turns++
                 if ($turns -ge 2) { return 'past-first-turn' }
             }
@@ -166,6 +170,10 @@ function Invoke-SelfTest {
         Check 'fenced bare command with CRLF' Stop $stop 0
         [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain)))
         Check 'missing first turn' Stop $stop 2 '/pstack:poteto-mode'
+        [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain), '{"type":"user","is\u004deta":true,"message":{"content":"Base directory for this skill"}}'))
+        Check 'escaped metadata does not hide missing launch' Stop $stop 2 '/pstack:poteto-mode'
+        [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain), '{"type":"user","message":{"content":[{"type":"tool\u005fresult","content":"result"}]}}'))
+        Check 'escaped tool result does not hide missing launch' Stop $stop 2 '/pstack:poteto-mode'
         [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain), (Json $second), (Json $skill)))
         Check 'later turn' Stop $stop 0
         [IO.File]::WriteAllLines($transcript, @('{"type":"user","message":{"content":"first"}}', 'not-json', '{"type":"user","message":{"content":"second"}}'))

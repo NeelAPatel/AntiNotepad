@@ -52,7 +52,8 @@ try {
                 Write-Problem $path $number 'stale-id' $line
             }
             foreach ($version in [regex]::Matches($line, '(?i)\bloop\s+(v\d+\.\d+\.\d+)\b')) {
-                if ($version.Groups[1].Value -ine $currentVersion) { Write-Problem $path $number 'stale-version' $line; break }
+                if ($version.Groups[1].Value -ine $currentVersion -and
+                    $line -notmatch '(?i)\b(since|introduced|history|changelog|formerly|before|until)\b') { Write-Problem $path $number 'stale-version' $line; break }
             }
 
             $missing = $false
