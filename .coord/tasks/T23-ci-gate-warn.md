@@ -47,3 +47,12 @@ User, 2026-11-28: "Approve" (plan as written: one dispatch, warn-only push trigg
 - Dispatch on `dev` (user's yes, 2026-11-28): run 46193436234, **green in 1m17s**, `gate-report` artifact uploaded. So `-Ci` works on a runner and .NET 10 installs via `setup-dotnet`.
 - Only note: a Node 20 deprecation warning on `checkout` and `upload-artifact` (forced to Node 24, harmless now); fix by bumping the pinned actions in a later look, no Dependabot.
 - Offline gate on the branch: PASS. Push trigger is not yet live; it starts once the director merges and pushes `dev`.
+
+## Check
+- Gate (offline, at tip 64f42af): PASS; no product code, no Codex review needed (Low).
+- CI run 46193436234 on dev: green, 1m17s. `codex-use-check.ps1`: no output (Codex not used; the YAML edit is ~10 lines, below the handoff floor).
+- Diff vs plan: `gate.yml` +10 lines (push to dev, paths-ignore `.coord/**` and `docs/**`, concurrency, informational comment) = **within plan**. No Dependabot = **within plan** (user, 2026-11-28). Red runs stay red = **within plan**.
+- Noticed: pinned `checkout` and `upload-artifact` target Node 20 (GitHub forces Node 24 for now); bump them in a later look. Not added as a row.
+- Hand test: none needed (CI file only, not visible).
+- Tidy-up: 3 commits (card, trigger, result), each message says what changed, already on dev tip; no fold needed.
+- Misses: none.
