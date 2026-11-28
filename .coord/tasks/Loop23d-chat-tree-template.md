@@ -97,7 +97,12 @@ Role: terra (`docs/agents.md`), because a hook script with selftests plus text e
 Report `.coord/reports/Loop23d-chat-tree-template.md`, short: 1 Summary; 2 Change list; 3 Behavior changes; 4 Out-of-scope files; 5 Plan deviations; 6 Contracts; 7 Lens review; 8 Checks run; 9 Hand checks.
 
 ## Check
-Not yet.
+Codex terra (second run; first stopped on a stale Finding, corrected). Reviewed by the item chat; no separate lens review.
+- Selftest `poteto-gate.ps1 -SelfTest` PASS (new cases: template, sub-chat wording, missing Codex, opt-out, hand-off, outside repo). `loop-lint` PASS; WARN budgets: `docs/loop.md` 9,013 B (budget 8,192), this card over 4 KB.
+- Gate scope step fails only because the branch's base is the umbrella, not `dev` (seven inherited files); not this item's change.
+- One fix by me: Codex's warn used stderr with exit 0, which the model never sees. Now `Write-Warn` prints hook JSON `additionalContext`; verified with a real hook input (WARN text and exit 0).
+- Bounds: within plan. Not done: Stop-mode extra early exit (existing one stays); live hand-off test.
+- **User step:** replace the matcher in `~/.claude/settings.json` Brief hook with `mcp__ccd_session__(start_session|hand_off_to_session)` after this merges.
 
 ## Hand test
-Not yet.
+Not yet (after merge: one director start with a bad brief shows the WARN, a template brief starts clean).
