@@ -55,3 +55,16 @@ Role: terra (`docs/agents.md`), because seven files, two new scripts with self-t
 - Done means: the Plan's "After" items 1-4 plus the long-run prompt exist; tests listed in the Plan pass; gate passes.
 
 Report `.coord/reports/Loop23e-codex-use.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan line`); 3 Behavior changes; 4 Out-of-scope files; 5 Plan deviations; 6 Checks run; 7 Hand checks for the user.
+
+## Check
+`/review-task`, 2026-11-28. Runs: terra build (46 s stop: card findings wrong, fixed; 218 s build), Codex `reviewer`, quick r1.
+- **Gate:** PASS after r1 (build 0 warnings, SELFTEST PASS, scope 5 files within Files; lint warns only: card 7,250 B vs 4,096, `lessons.md`).
+- **Selftests:** `codex-use-check.ps1` and `codex-nudge.ps1` pass; r1 adds a Windows-path case. Dry run shows the network flag only with `CODEX_NETWORK=1`. Prompt hook: 1.5 s worst case on a 44 MB transcript. Replay on A18, A19 (warn once) and A21 (silent) matched predictions (Codex report).
+- **Codex review:** `VERDICT: rework`; its one major finding (Windows paths bypass the subagent-edit warning) is wrong: a real JSON-escaped path fires the warning (chat proof, 2026-11-28). Valid part (no selftest case) fixed in r1. Rest of its checklist passed; no scope or locked-rule change.
+- **Network probes (Codex `quick`):** no flag: dead proxy 127.0.0.1:9; flag: HTTP 200; HTTPS fails (curl schannel `SEC_E_NO_CREDENTIALS`, .NET SSL error). Recorded in `docs/agents.md`.
+- **Bounds check:** within plan; `AGENTS.md` and `docs/loop.md` left to Loop23d and Loop23c (overlap); plan-prompt hook and settings line as planned. Noticed: `approve.ps1` cap counts STATUS states (proposed to Loop Hub 5); the elevated sandbox is untested and may fix HTTPS.
+- **Misses:** the card said `usage.tsv` is read only for time estimates (title-hint and roadmap read it), and the brief asked for an online probe under "offline only". Caught by Codex's stop; lesson: the brief's Done means must match its constraints.
+Verdict: accepted.
+
+## Hand test
+None (not visible).
