@@ -1,7 +1,7 @@
 # Playbook: the loop as a habit
 
 One page. Rules and reasons are in `docs/loop.md`; this is only what you do. Words: an **item** is one change; a
-**director** is a top-level chat (Master 4 for app work, Loop Hub 2 for `Loop`, `L`, `T`); the **item chat** is the one chat
+**director** is a top-level chat (Master 8 for app work, Loop Hub 5 for `Loop`, `L`, `T`); the **item chat** is the one chat
 for an item (it does everything but merge); the **card** is the item's file `.coord/tasks/<ID-slug>.md`; a **hook** is a small script Claude Code runs on
 its own before or after an action.
 
@@ -19,15 +19,15 @@ My hooks are optional: set `ANTINOTEPAD_LOOP=1` to enable them; see [Claude hook
 ## Pick the director
 | Item | Example | Start `/next-task` in | What differs |
 |---|---|---|---|
-| **A** (app) | `A4-design-tokens` | Master 4 (app director) | Step 4 is a real hand test: the item chat opens the item's dev copy (never your installed copy) and gives you UI checks |
-| **T** (tooling) | `T11-roadmap-hide-rows` | Loop Hub 2 | Hand test is usually "open the page or run the script, say if it works" |
-| **L** (Level 4/5 loop config) | `L7-lv4-playbook` | Loop Hub 2 | Hand test is reading the file or trying the command; hooks start in log-only mode, so nothing can lock you out |
+| **A** (app) | `A4-design-tokens` | Master 8 (app director) | Step 4 is a real hand test: the item chat opens the item's dev copy (never your installed copy) and gives you UI checks |
+| **T** (tooling) | `T11-roadmap-hide-rows` | Loop Hub 5 | Hand test is usually "open the page or run the script, say if it works" |
+| **L** (Level 4/5 loop config) | `L7-lv4-playbook` | Loop Hub 5 | Hand test is reading the file or trying the command; hooks start in log-only mode, so nothing can lock you out |
 
 ## What runs for you, and what you still do
 | Part | Runs by itself | You still do |
 |---|---|---|
 | **Guard hook** (L1, `tools/guard-bash.ps1`) | Before every Bash command it checks: merge/switch to main or dev/push to main or dev from an item worktree; rebase or force-push in the main dev checkout; anything touching the installed copy (`--quit`, `Programs\AntiNotepad`) without `ANTINOTEPAD_DATA`. Logs each hit to `build/guard.log` (per checkout) | Read the log now and then. It only logs today (`tools/guard.mode` says `log`); you decide when to switch it to `block` |
-| **Poteto gate** (Loop16, `tools/poteto-gate.ps1`) | Refuses a director start of an item chat whose prompt does not open with `/pstack:poteto-mode` plus the Skill-call line; blocks an item chat once if its first turn neither launched the skill nor showed the command in a code block. Logs to `build/poteto-gate.log` | If blocked, copy the command it shows. Log-only until you say block |
+| **Poteto gate** (Loop16, `tools/poteto-gate.ps1`) | Warns on incomplete starts in this repo and logs verdicts; nudges once if a first turn misses pstack | Use `.coord/templates/subchat.md`; see `docs/claude-hooks.md` and `docs/loop.md` |
 | **Ask rules** (L1, `.claude/settings.json`) | Claude Code asks you before editing `.coord/STATUS.md`, `.coord/lessons.md` or `docs/loop.md` | Say yes when it is the director doing a planned edit; no otherwise |
 | **Worktree check** (L2, `tools/worktree-check.ps1`) | At session start, logs a worktree whose path or branch is not `<prefix>/<ID-slug>` or that was cut from main, to `.coord/logs/worktree-check.log` | Create worktrees only through `approve.ps1`. The native setting `worktree.baseRef` is `head` |
 | **Agents** (L3, `.claude/agents`) | `builder`, `reviewer` (cannot edit files), `auditor` (read-only, Haiku) have fixed model, effort and tool limits | Nothing; directors pick them |
@@ -53,7 +53,7 @@ Still entirely yours: approving the plan, hand test pass/fail, "release" at a ma
 | A Bash command refused with a short reason such as "Merging in an item worktree is blocked" (only after the guard is switched to `block`) | The command was run in the wrong place for the loop | Hand the step to the director chat, which owns merges, or run it from the main dev checkout | Put `log` in `tools/guard.mode` |
 | "Installed-copy command requires ANTINOTEPAD_DATA" | The command mentions `--quit` or the installed folder | Use `tools/dev.ps1`, which sets the dev data folder; never touch the installed copy | Same one-word change |
 | Claude Code asks "edit STATUS.md?" | Ask rule on loop files | Answer yes only for a planned edit | Delete that line under `permissions.ask` in `.claude/settings.json` |
-| `approve.ps1` says `FAIL (cap)` | 3 items are already building | Wait for a merge, or tell the director you accept a one-off `-Cap 4` | n/a |
+| `approve.ps1` says `FAIL (cap)` | 3 items are active (building, rework, checking, or Codex running) | Wait for active work to finish, or tell the director you accept a one-off `-Cap 4` | n/a |
 | Typed "merge X" and nothing started | Skills are typed-only now | Type `/merge-task <ID-slug>` | Remove `disable-model-invocation` from that skill |
 
 If a hook itself crashes, it logs and lets the command through; it never freezes your session.

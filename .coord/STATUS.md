@@ -4,7 +4,7 @@ Updated: 2026-11-16 · Product: AntiNotepad (`product/AntiNotepad`) · installed
 - Only active work lives here. Pending: `.coord/pending.md`. Finished: `.coord/status-archive.md`. Detail: item card in `.coord/tasks/`.
 
 ## Working rules right now
-- Directors (top-level chats): Master 6 (app, design), Loop Hub 4 (Loop, T, L), Roadmap Hub 1 (roadmap), PStack Manager (pstack). Notes in `.coord/directors/`.
+- Directors (top-level chats): Master 8 (app, design), Loop Hub 5 (Loop, T, L), Roadmap Hub 2 (roadmap), PStack Manager (pstack). Notes in `.coord/directors/`.
 - Directors route work; they do not do it. Default: Sonnet-or-lower sub-chat per item.
 - Updates between directors: need-to-know only; tell after finishing, or ask the user.
 - Codex allowed; role by job (`docs/agents.md`); checks offline; no run caps.
@@ -17,12 +17,12 @@ Updated: 2026-11-16 · Product: AntiNotepad (`product/AntiNotepad`) · installed
 - History rewritten 2026-10-29 (623 commits to 156). Old hashes: tags `archive/full-history-2026-10-29`, `archive/main-2026-10-29`, bundle `AntiNotepad-history-backup-2026-10-29.bundle`.
 - Installed copy: `v0.7.1` (upgrade only on request, `tools/install.ps1`).
 - Locked choices: `docs/decisions.md`. Phases and states: `docs/loop.md`. Files: `docs/loop-sessions.md`.
-- Loop version: `docs/loop.md`.
+- Loop v6.0.0 is live (`docs/loop.md`; Loop23: pstack engine + NeoStack frame, `docs/pstack.md`).
 - Roadmap page: http://localhost:47811 (`/roadmap`); reads STATUS + pending + archive.
 
 ## Now
 - In flight: none. T15-ffmpeg-frame-capture-trial paused (user, 2026-11-17).
-- Last finished: Loop21-umbrella-items, A38-version-0-7-1, A35-ux-pass (A35a data safety, A35b icon registry, A35g labels, A35d spacing tokens, A35e targets and keyboard, A35f contrast, A35c design contract), T20-install-selftest-root, A37-version-0-7-0, A36-version-rc4, A34-pill-bar-per-mode, A33-help-toggle-f1, A31-list-default-type, A29-shortcut-map, A32-selection-convert-menu, T18-roadmap-parent-rows, Loop20-codex-labs-and-scout, Loop19-review-task-chat-runnable, Loop17-chat-title-selfheal, Loop16-poteto-trigger, A26-tab-at-text-start, A27-recovered-folder-always-open, A21b-save-scheduler-extract, D3-release-checklist, Loop15-preflight-stale-head, A25-page-edge-stuck-after-hide, Loop13-drop-chat-titles, Loop14-codex-closing-files, T17-multi-dev-instances, A24-save-delay-cleanup, A23-paste-keep-structure, A22-wrap-hanging-indent, Loop12-chat-title-scheme-r2, Loop12-chat-title-scheme, A21-save-delay-setting, T16-roadmap-table-columns (dev 2026-11-17), T14-dirty-allowlist-codex-wake, Loop11-one-chat-flow, A19-settings-scroll-feel, A18-settings-segment-animation, A17-settings-toggle-animation.
+- Last finished: Loop23-dev-loop-neostack (c pstack update, e Codex use, d chat tree, h cap by activity), Loop21-umbrella-items, A38-version-0-7-1, A35-ux-pass (A35a data safety, A35b icon registry, A35g labels, A35d spacing tokens, A35e targets and keyboard, A35f contrast, A35c design contract), T20-install-selftest-root, A37-version-0-7-0, A36-version-rc4, A34-pill-bar-per-mode, A33-help-toggle-f1, A31-list-default-type, A29-shortcut-map, A32-selection-convert-menu, T18-roadmap-parent-rows, Loop20-codex-labs-and-scout, Loop19-review-task-chat-runnable, Loop17-chat-title-selfheal, Loop16-poteto-trigger, A26-tab-at-text-start, A27-recovered-folder-always-open, A21b-save-scheduler-extract, D3-release-checklist, Loop15-preflight-stale-head, A25-page-edge-stuck-after-hide, Loop13-drop-chat-titles, Loop14-codex-closing-files, T17-multi-dev-instances, A24-save-delay-cleanup, A23-paste-keep-structure, A22-wrap-hanging-indent, Loop12-chat-title-scheme-r2, Loop12-chat-title-scheme, A21-save-delay-setting, T16-roadmap-table-columns (dev 2026-11-17), T14-dirty-allowlist-codex-wake, Loop11-one-chat-flow, A19-settings-scroll-feel, A18-settings-segment-animation, A17-settings-toggle-animation.
 
 ## Plan
 Active rows only (the roadmap script parses this table; same 5 columns as `.coord/pending.md`).
@@ -31,8 +31,8 @@ Active rows only (the roadmap script parses this table; same 5 columns as `.coor
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
 | A39-modularity-audit | Umbrella: codebase foundation (map, feature register, extract decisions, split files, feature switches); children A39a.. merge into `refactor/A39-modularity-audit`, director merges to dev (user, 2026-11-24). A39a-chrome-button plan ready | Medium | Medium | plan ready |
-| &nbsp;&nbsp;A39b-speed-baseline-arch-doc | Child of A39: hotkey-to-focus baseline script and numbers, `docs/architecture.md`, feature register; no product code. Card in `.coord/tasks/` (user via Master 8, 2026-11-24) | Low | Low | hand test |
-| &nbsp;&nbsp;A39c-settings-split | Child of A39: one file per Settings page behind `ISettingsPage` plus registry; `ShortcutBindings`, `NotesFolderWorkflow` (High), `FocusRestore`; controls to `UI/Kit/`. Approved; Build waits for A39b merged (user via Master 8, 2026-11-24) | Medium | Medium | approved |
+| &nbsp;&nbsp;A39b-speed-baseline-arch-doc | Child of A39: hotkey-to-focus baseline script and numbers, `docs/architecture.md`, feature register; no product code. Card in `.coord/tasks/` (user via Master 8, 2026-11-24) | Low | Low | paused (hand test; waits on Loop23) |
+| &nbsp;&nbsp;A39c-settings-split | Child of A39: one file per Settings page behind `ISettingsPage` plus registry; `ShortcutBindings`, `NotesFolderWorkflow` (High), `FocusRestore`; controls to `UI/Kit/`. Approved; Build waits for A39b merged (user via Master 8, 2026-11-24) | Medium | Medium | paused (approved; waits on Loop23) |
 | &nbsp;&nbsp;A39d-padview-split | Child of A39: split `Editor/PadView.cs` into `Editor/Pane/` controllers; owned `DocumentCache` as stage 2. Build waits for A39b merged (user via Master 8, 2026-11-24) | High | High | plan ready |
 | A40-ui-library | Umbrella: configurable UI and motion library from the approved Control Lab (`UI/` controls from specs, `UI/Motion`, tokens, Fluent icon set); A39c and A39d wait on it. First step: directory plan, plan only. Card in `.coord/tasks/` (user via Master 8, 2026-11-27) | Medium | Medium | plan ready |
 

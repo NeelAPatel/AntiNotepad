@@ -16,8 +16,8 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$prefixes = @('feat', 'fix', 'refactor', 'docs', 'chore')
-$branchPattern = '^branch refs/heads/(' + ($prefixes -join '|') + ')/(?<slug>[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+)$'
+. (Join-Path $PSScriptRoot 'loop-common.ps1')
+$branchPattern = $loopBranchPattern
 
 # Reads only the Files section so other card lists cannot cause false overlaps.
 function Get-CardFiles([string]$CardPath) {
@@ -41,7 +41,7 @@ $worktrees = @(& git -C $repoRoot worktree list --porcelain)
 if ($LASTEXITCODE -ne 0) { Write-Host 'FILES-OVERLAP: FAIL (cannot list worktrees)'; exit 1 }
 foreach ($line in $worktrees) {
     if ($line -like 'worktree *') { $path = $line.Substring(9) }
-    elseif ($line -cmatch $branchPattern) {
+    elseif ($line -like 'branch refs/heads/*' -and $line.Substring(18) -cmatch $branchPattern) {
         $slug = $Matches.slug
         if ($slug -ceq $Task) { continue }
         $files = Get-CardFiles (Join-Path $path ".coord/tasks/$slug.md")

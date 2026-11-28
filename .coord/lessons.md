@@ -12,6 +12,12 @@ Cause: `plan` (findings or plan wrong), `code`, `test` (test or contract wrong),
 `contract`, `hand-test`, `user-later`.
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
+| 2026-11-28 | Loop23c-pstack-update | Merge review | plan | merge review (director) | brief | stale peer names (Master 7, Roadmap Hub 1); take live director names from the director chats, not docs or memory | - |
+| 2026-11-28 | Loop23e-codex-use | Build start | plan | Codex stop | brief | card misdescribed `usage.tsv` readers and asked for an online probe under "offline only"; the brief's Done must match its constraints | - |
+| 2026-11-28 | Loop23d-chat-tree-template | Merge preflight | env | gate | gate | READY sent while the newest gate report was for an older dirty head; READY only after a gate at the clean tip | - |
+| 2026-11-28 | Loop23d-chat-tree-template | Merge review | judgment | merge review (director) | codex-review | Medium item merged with no Codex review, and the item chat fixed a hook script itself; tier defaults and Codex-builds apply to tooling too | - |
+| 2026-11-28 | Loop23-dev-loop-neostack | Cleanup | code | director | gate | a glob deleted ~120 tracked `*.codex.md` in a child worktree (restored, nothing lost); delete only what `git ls-files --others` lists | - |
+| 2026-11-28 | Loop23-dev-loop-neostack | Approve and preflight | test | gate | test | `files-overlap.ps1` treats a card with no `## Files` as missing; umbrella preflight needs `## Children`; note both in the umbrella template | - |
 | 2026-11-27 | Loop21-umbrella-items | Review round 2 | code | codex-review | test | the survival check passed falsely when git `diff.noprefix` was on, and umbrella autosquash flattened merge commits; run script tests with non-default git config | - |
 | 2026-11-21 | Loop21-umbrella-items | Chain test | plan | user | brief | row parsers took only plain Child-of rows, not the `&nbsp;` indent real A39 rows use; test parsers against live STATUS rows, not made-up ones | - |
 | 2026-11-19 | Loop16-poteto-trigger | Live check, review | test, code | codex-review | test | Stop self-tests were built from a hand-made transcript, so the real `isMeta` skill message, CRLF and a lowercase marker slipped; build hook self-tests from real transcript shapes | - |
@@ -43,6 +49,11 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-11-28 | Loop23-dev-loop-neostack | Medium | 0 (umbrella; children below) | 0 | - | - | 0 (live check after dev) | - |
+| 2026-11-28 | Loop23h-approve-cap-by-activity | Low | 0 | 1 (selftest tmp-file lock, env, rerun pass) | - | - | 0 (not visible) | - |
+| 2026-11-28 | Loop23d-chat-tree-template | Medium | 1 (terra second run after a stale Finding) | 1 (stale dirty report at preflight) | - (skipped) | - | pending (live check after dev) | - |
+| 2026-11-28 | Loop23e-codex-use | Medium | 1 (r1: Windows-path selftest, network notes) | 0 | 0 (1 major disputed, disproved) | - | 0 (not visible) | - |
+| 2026-11-28 | Loop23c-pstack-update | Low | 1 (director-name fix at merge review) | 0 | - (docs-only, no Codex) | - | 0 (not visible) | - |
 | 2026-11-27 | Loop21-umbrella-items | Medium | 4 (r2-r5; r4 added the mock run at the user's ask) | 1 (r3: locked DLL, env) | 5 (3 in round 1, 2 in round 2, all fixed) | - | 0 (mock run 12/12 accepted in place of a live test) | - |
 | 2026-11-19 | Loop16-poteto-trigger | Medium | 1 | 0 | 2 | - | 0 | - |
 | 2026-11-19 | A29-shortcut-map | Medium | 4 | 0 | 5 | - | 2 | - |

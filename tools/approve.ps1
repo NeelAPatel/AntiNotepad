@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Task,
-    [Parameter(Mandatory)][ValidateSet('feat', 'fix', 'refactor', 'docs', 'chore')][string]$Prefix,
+    [Parameter(Mandatory)][string]$Prefix,
     # Use the main checkout only when the user says so.
     [switch]$NoWorktree,
     [ValidateRange(1, 2147483647)][int]$Cap = 3,
@@ -11,6 +11,7 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'loop-common.ps1')
 
 # Git errors stop the preflight before any dependent operation can run.
 function Invoke-Git([string]$Path, [string[]]$Arguments) {
@@ -27,6 +28,7 @@ function Test-UnfilledSection([string]$Text) {
 
 try {
     if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'invalid task name' }
+    if ("$Prefix/$Task" -cnotmatch $loopBranchPattern) { throw 'invalid branch name' }
     $root = (Invoke-Git $PSScriptRoot @('rev-parse', '--show-toplevel')) -join ''
     $trees = @(Invoke-Git $root @('worktree', 'list', '--porcelain'))
     if ($trees[0].Substring(9) -ne $root.Replace('\', '/')) { throw 'run from the main checkout' }
@@ -53,17 +55,10 @@ try {
     }
     Write-Host 'CHECK: untracked card has a filled Approve section'
 
-    $count = 0; $inPlan = $false
-    foreach ($line in Get-Content -LiteralPath (Join-Path $root '.coord/STATUS.md')) {
-        if ($line -match '^## Plan') { $inPlan = $true; continue }
-        if ($inPlan -and $line -match '^## ') { break }
-        if (-not $inPlan -or $line -notmatch '^\|' -or $line -match '^\|[\s|:-]+\|\s*$') { continue }
-        $c = $line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
-        if ($c.Count -lt 5 -or $c[0] -eq 'Item' -or $c[0] -match '^\*\*|^Release marker' -or $c[0] -ceq $Task) { continue }
-        if ($c[4] -match '^(approved|building|rework r[0-9]+|checking|accepted|ask-user|hand test|hand-tested)$') { $count++ }
-    }
-    Write-Host "CHECK: $count other items past Approve; cap $Cap"
-    if ($count -ge $Cap) { throw 'cap' }
+    $counts = Get-LoopCounts $root $Task
+    Write-Host "CHECK: $($counts.Active) other items active; cap $Cap"
+    if ($counts.Waiting -ge 6) { Write-Host "WARNING: $($counts.Waiting) items waiting on the user." }
+    if ($counts.Active -ge $Cap) { throw 'cap' }
     Write-Host "CHECK: tools/files-overlap.ps1 -Task $Task"
     & pwsh -NoProfile -File (Join-Path $root 'tools/files-overlap.ps1') -Task $Task
     if ($LASTEXITCODE -ne 0) { throw 'overlap' }

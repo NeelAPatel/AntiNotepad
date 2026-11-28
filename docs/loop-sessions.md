@@ -1,8 +1,8 @@
 ## Umbrellas
 
-With the user's go an umbrella chat may start children. The app lets only a chat the user talks to start chats and caps starts per user message; a session-started child cannot start its own children, so the umbrella chat or the user starts every level. The dispatching parent prints `DISPATCHED: <ID-slug> ready`. A parent merges a child, then re-runs its own gate before its own merge.
+Follow `docs/loop.md` "One chat per item" for child starts, reporting and depth, and its merging rule for who merges and typed commands. Each dispatching parent prints `DISPATCHED: <ID-slug> ready`.
 
-Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready and merge into their parent; only a director merges the umbrella to dev. Crosstalk is need-to-know: no acks or progress FYIs; message for coordination, a major result requested by the parent, or at the user's request. At review/merge ready print `READY: <ID-slug>. Go to <chat> and run /merge-task <ID-slug>` (or `/review-task` here).
+Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready; the parent re-runs its gate after children land. Crosstalk is need-to-know: no acks or progress FYIs; message for coordination, a major result requested by the parent, or at the user's request. At review/merge ready print `READY: <ID-slug>` and follow the command format in `docs/loop.md` (or `/review-task` here).
 
 ## Status card
 
@@ -23,7 +23,7 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 ## Sessions: master, sub-sessions, names (user, 2026-10-29)
 
 - **The picture** (user, 2026-10-30): the user is the CEO; masters are directors, one per area (today three live
-  directors: Master 4 for app and design, Loop Hub 2 for `Loop` and `T`, Roadmap Hub 1 for the roadmap; earlier masters
+  directors: Master 8 for app and design, Loop Hub 5 for `Loop`, `T` and `L`, Roadmap Hub 2 for the roadmap; earlier masters
   are closed); sub-sessions are managers who hire Codex for one item or phase and let it go when done. It is a guide,
   not a wall: the user talks to either level directly. Testing an item or changing its scope goes to its sub-session;
   backlog and cross-item matters go to the master. Assume the master always finds out; it may give
@@ -39,7 +39,7 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 - **Need-to-know updates, after the task, or ask the user.** No in-process updates. A director finishes its task first,
   then decides whether others need an update, or asks the user. User: "Not everything needs to be told to them as ill
   ask them to self update and catch up, unless something im working on really impacts heavily on their domain."
-- **Live directors:** Master 4 (app and design, owns STATUS), Loop Hub 2 (`Loop` and `T`), Roadmap Hub 1 (roadmap).
+- **Live directors:** Master 8 (app and design, owns STATUS), Loop Hub 5 (`Loop`, `T`, `L`), Roadmap Hub 2 (roadmap).
   Earlier masters are closed.
 - **Master notes:** each master keeps `.coord/directors/<slug>.md` (gitignored; slug from its name): its role, open
   threads, decisions waiting on the user, linked sub-sessions, and where it left off. It updates the file when a
