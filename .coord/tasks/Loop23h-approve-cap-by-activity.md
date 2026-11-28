@@ -52,7 +52,7 @@ None (no product code).
 "Approve" (user, 2026-11-28)
 
 ## For Codex
-Role: worker (`docs/agents.md`), because small script change with fixture tests. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
+Role: terra (`docs/agents.md`), because a normal multi-file script change with fixture tests. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
 - Build exactly the Plan's "After" for the Files above; no drive-by changes. If the Findings are wrong, stop and report that.
 - Offline checks only (no ports, servers, browser). Never edit `.coord/STATUS.md` or this card. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task Loop23h-approve-cap-by-activity -Offline`.
 - Done means: the Test plan cases exist and pass; `-Cap` is never read from env or files.
