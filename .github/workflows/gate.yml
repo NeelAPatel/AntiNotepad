@@ -1,7 +1,17 @@
 name: gate
 
 on:
+  push:
+    branches: [dev]
+    paths-ignore:
+      - '.coord/**'
+      - 'docs/**'
   workflow_dispatch:
+
+# Informational only: a red run blocks nothing (no branch protection, no required check).
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

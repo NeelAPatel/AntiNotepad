@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| T23-ci-gate-warn | Ran the CI gate once on dev (green, 1m17s) and added a warn-only push-to-dev trigger; no Dependabot (user, 2026-11-28) | Low | Small | done |
 | Loop23-dev-loop-neostack | Umbrella: Dev Loop = pstack engine + NeoStack frame (our locked rules); precedence map, hook and lint audit, chat-tree start rule, Codex-use check, CI and PR research; children Loop23a.. merge into `chore/Loop23-dev-loop-neostack`, director merges to dev. Card `.claude/worktrees/chore/Loop23-dev-loop-neostack/.coord/tasks/Loop23-dev-loop-neostack.md`; branch `chore/Loop23-dev-loop-neostack` (user via Loop Hub 5, 2026-11-27) | Medium | Medium | done |
 | &nbsp;&nbsp;Loop23c-pstack-update | Child of Loop23: adapt our files to pstack 0.15.48; `docs/pstack.md` (precedence, Codex builds, upgrade checklist); user-scope rule fixes; name fixes; mirror. Card in `.coord/tasks/` | Low | Low | done |
 | &nbsp;&nbsp;Loop23e-codex-use | Child of Loop23: one Codex-use rule (`docs/agents.md` "When Codex runs"), Check-phase warning, long-run prompt hook, Codex no-internet answer. Cap bypassed once by the user, 2026-11-28 | Medium | Medium | done |

@@ -12,6 +12,7 @@ Cause: `plan` (findings or plan wrong), `code`, `test` (test or contract wrong),
 `contract`, `hand-test`, `user-later`.
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
+| 2026-11-28 | T23-ci-gate-warn | Merge | plan | merge preflight (director) | gate | card reached /merge-task with no `## Check`, then no `## Hand test`; two merge tries | Loop24-loop-check-fixes card-section check (planned) |
 | 2026-11-28 | Loop23c-pstack-update | Merge review | plan | merge review (director) | brief | stale peer names (Master 7, Roadmap Hub 1); take live director names from the director chats, not docs or memory | - |
 | 2026-11-28 | Loop23e-codex-use | Build start | plan | Codex stop | brief | card misdescribed `usage.tsv` readers and asked for an online probe under "offline only"; the brief's Done must match its constraints | - |
 | 2026-11-28 | Loop23d-chat-tree-template | Merge preflight | env | gate | gate | READY sent while the newest gate report was for an older dirty head; READY only after a gate at the clean tip | - |
@@ -49,9 +50,10 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-11-28 | T23-ci-gate-warn | Low | 0 | 0 (preflight failed twice on missing card sections) | - | - | 0 (not visible) | - |
 | 2026-11-28 | Loop23-dev-loop-neostack | Medium | 0 (umbrella; children below) | 0 | - | - | 0 (live check after dev) | - |
 | 2026-11-28 | Loop23h-approve-cap-by-activity | Low | 0 | 1 (selftest tmp-file lock, env, rerun pass) | - | - | 0 (not visible) | - |
-| 2026-11-28 | Loop23d-chat-tree-template | Medium | 1 (terra second run after a stale Finding) | 1 (stale dirty report at preflight) | - (skipped) | - | pending (live check after dev) | - |
+| 2026-11-28 | Loop23d-chat-tree-template | Medium | 1 (terra second run after a stale Finding) | 1 (stale dirty report at preflight) | - (skipped) | - | 0 (live check passed after dev) | - |
 | 2026-11-28 | Loop23e-codex-use | Medium | 1 (r1: Windows-path selftest, network notes) | 0 | 0 (1 major disputed, disproved) | - | 0 (not visible) | - |
 | 2026-11-28 | Loop23c-pstack-update | Low | 1 (director-name fix at merge review) | 0 | - (docs-only, no Codex) | - | 0 (not visible) | - |
 | 2026-11-27 | Loop21-umbrella-items | Medium | 4 (r2-r5; r4 added the mock run at the user's ask) | 1 (r3: locked DLL, env) | 5 (3 in round 1, 2 in round 2, all fixed) | - | 0 (mock run 12/12 accepted in place of a live test) | - |
