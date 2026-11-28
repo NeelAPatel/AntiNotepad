@@ -3,7 +3,7 @@
 Umbrella item card (`docs/loop.md`). Children `Loop23a..` merge into `chore/Loop23-dev-loop-neostack`; the director merges to dev once, on the user's typed `/merge-task`.
 
 Tier: Medium · docs-tools
-State: approved (2026-11-28)
+State: accepted (2026-11-28; children c, e, d, h merged)
 Branch: `chore/Loop23-dev-loop-neostack` (made at Approve; `chore/` because `approve.ps1` rejects `loop/` until Loop23h lands; children c and e already use `chore/`)
 
 ## Request
@@ -52,3 +52,15 @@ Umbrella only; each child's own card lists its files.
 
 ## Approve
 User, 2026-11-28: "Approve umbrella" (after being told the umbrella branch counts past the cap and needs the user's one-time bypass; the user's words are taken as that bypass). Order after Approve: merge c then e into the umbrella on typed `/merge-task`; approve and build d after c is in (trim its playbook step); then h.
+
+## Check
+Accepted by the director, 2026-11-28. Children merged `--no-ff` into this branch on the user's typed `/merge-task`: Loop23c (2a78d6f), Loop23e (2bcf2a9), Loop23d (781799e), Loop23h (797b95c); research a, b, f, g reports copied in. Wrap-up: Loop23d's AGENTS.md text, loop version v6.0.0 (roles change: tree of chats, who starts). Parent gate PASS (`-LooseScope`: each child gated its own Files); poteto-gate, codex-use-check, codex-nudge, loop-common self-tests pass.
+- Within plan: c, d, e as planned; h added by the user (2026-11-28); no-merge-button and command-format rules added by the user into d.
+- Justified: umbrella branch `chore/` (approve.ps1 rejected `loop/` until h); parent gate `-LooseScope`.
+- Noticed: `files-overlap.ps1` treats a card with no `## Files` as missing; `docs/loop.md` is 9.2 KB over its 8 KB budget; `.coord/lessons.md` 12.7 KB over 3 KB; b's other proposals (director-notes fix, lint rules) not done.
+Misses: found at merge review (director); cause: stale peer names in c; should have caught: c's plan reading STATUS Working rules; lesson: take live director names from the director chats, not docs.
+Misses: found at cleanup (director); cause: deleted tracked `*.codex.md` with a glob (restored); should have caught: merge-task step 7 "untracked only"; lesson: delete only what `git ls-files --others` lists.
+Misses: found at merge preflight (director); cause: child gate report from an older dirty head; should have caught: the child's READY step; lesson: READY only after a gate at the clean tip.
+
+## Hand test
+None for the umbrella (not visible). After the dev merge: the user's settings matcher line for `hand_off_to_session`, then Loop23d's live check (one sub-chat start with a bad brief shows the warning).
