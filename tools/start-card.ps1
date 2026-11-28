@@ -62,5 +62,5 @@ try {
         }
     }
     Get-StartCard ([string]$hook.cwd) $root $item
-} catch { }
+} catch { try { . (Join-Path $PSScriptRoot 'loop-common.ps1'); Write-HookError 'start-card.ps1' $_.Exception.Message } catch { } }
 exit 0
