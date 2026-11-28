@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop25-doc-budgets | `docs/loop.md` 9.2 to 8.0 KB (two blocks moved word for word to `docs/loop-sessions.md`); `.coord/lessons.md` 15.8 to 2.5 KB (older rows to `lessons-archive.md`); no rule changed (user, 2026-11-28) | Low | Small | done |
 | Loop24-loop-check-fixes | Loop23b leftovers: files-overlap empty Files fix, `merge-preflight -Check` card-section warning, shared hook error log, lint cleanup, poteto Stop hook fast exit; guard.mode unchanged (user, 2026-11-28) | Medium | Medium | done |
 | T23-ci-gate-warn | Ran the CI gate once on dev (green, 1m17s) and added a warn-only push-to-dev trigger; no Dependabot (user, 2026-11-28) | Low | Small | done |
 | Loop23-dev-loop-neostack | Umbrella: Dev Loop = pstack engine + NeoStack frame (our locked rules); precedence map, hook and lint audit, chat-tree start rule, Codex-use check, CI and PR research; children Loop23a.. merge into `chore/Loop23-dev-loop-neostack`, director merges to dev. Card `.claude/worktrees/chore/Loop23-dev-loop-neostack/.coord/tasks/Loop23-dev-loop-neostack.md`; branch `chore/Loop23-dev-loop-neostack` (user via Loop Hub 5, 2026-11-27) | Medium | Medium | done |
