@@ -23,7 +23,7 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 ## Sessions: master, sub-sessions, names (user, 2026-10-29)
 
 - **The picture** (user, 2026-10-30): the user is the CEO; masters are directors, one per area (today three live
-  directors: Master 4 for app and design, Loop Hub 2 for `Loop` and `T`, Roadmap Hub 1 for the roadmap; earlier masters
+  directors: Master 8 for app and design, Loop Hub 5 for `Loop`, `T` and `L`, Roadmap Hub 2 for the roadmap; earlier masters
   are closed); sub-sessions are managers who hire Codex for one item or phase and let it go when done. It is a guide,
   not a wall: the user talks to either level directly. Testing an item or changing its scope goes to its sub-session;
   backlog and cross-item matters go to the master. Assume the master always finds out; it may give
@@ -39,7 +39,7 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 - **Need-to-know updates, after the task, or ask the user.** No in-process updates. A director finishes its task first,
   then decides whether others need an update, or asks the user. User: "Not everything needs to be told to them as ill
   ask them to self update and catch up, unless something im working on really impacts heavily on their domain."
-- **Live directors:** Master 4 (app and design, owns STATUS), Loop Hub 2 (`Loop` and `T`), Roadmap Hub 1 (roadmap).
+- **Live directors:** Master 8 (app and design, owns STATUS), Loop Hub 5 (`Loop`, `T`, `L`), Roadmap Hub 2 (roadmap).
   Earlier masters are closed.
 - **Master notes:** each master keeps `.coord/directors/<slug>.md` (gitignored; slug from its name): its role, open
   threads, decisions waiting on the user, linked sub-sessions, and where it left off. It updates the file when a

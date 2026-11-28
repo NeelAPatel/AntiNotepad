@@ -3,8 +3,8 @@
 Item card (`docs/loop.md`). Child of `Loop23-dev-loop-neostack`.
 
 Tier: Low · tooling/text
-State: approved
-Branch: `chore/Loop23c-pstack-update` in `.claude/worktrees/chore/Loop23c-pstack-update` (created at Approve; merges into the umbrella branch)
+State: hand test
+Branch: `chore/Loop23c-pstack-update` in `.claude/worktrees/chore/Loop23c-pstack-update`; merges into `chore/Loop23-dev-loop-neostack`
 Overrides: none
 
 ## Children
@@ -53,6 +53,8 @@ User, 2026-11-27: "aprove" (after the plain-words before/after walk-through; inc
 Not used: docs-only text, written by the item chat (`docs/loop.md` "Who builds"); report says so.
 
 ## Check
+Built by the item chat (docs-only, no Codex). Gate PASS (scope 6 files, loop-lint PASS; WARN card 5.4 KB over 4 KB). `poteto-gate -SelfTest` PASS. User-scope edits done: models `defaults: 3`, 4 retired lines gone; house rules +worker.md, helper-spawn, Fable, architect/defaults wording; mirror = live files. Left: `loop-sessions.md:52` example name (history).
+Misses: found at merge review (director); cause: stale peer names (Master 7, Roadmap Hub 1 instead of Master 8, Roadmap Hub 2); should have caught: STATUS Working rules line; lesson: take live director names from STATUS, not memory.
 
 ## Hand test
-None (not visible).
+None (not visible). Optional live check by the director after merge: fresh item chat shows the Skill call, passes the gate, stops at `## Approve`.

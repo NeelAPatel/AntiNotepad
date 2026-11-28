@@ -47,7 +47,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 - **STATUS:** the item chat edits only its own item's row in the main checkout's `.coord/STATUS.md` (absolute path; the roadmap reads it), never other rows; branches never edit STATUS. The director edits Now and finished moves.
 - Release markers: move `main` only on the user's go (`dev-loop.md`, "Release"). Design changes are lab-first (`AGENTS.md`).
 - **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.
-- **Who builds:** Codex, role by the job (`docs/agents.md`); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.
+- **Who builds:** Codex, role by the job (`docs/agents.md`); pstack's build, delegate and swarm steps mean "brief Codex" here (`docs/pstack.md`); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.
 - **Progress checks:** two samples 30 s apart.
 - **Rule overrides:** name the rule once; on the user's go proceed and log it in `.coord/lessons.md`.
 - **Proposals go into `.coord/pending.md` at once** as unnumbered rows. Approve moves the row to STATUS; Merge to `.coord/status-archive.md`.

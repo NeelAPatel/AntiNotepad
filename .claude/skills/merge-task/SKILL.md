@@ -62,5 +62,5 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
    because the merge marks the branch merged) and `git push origin --delete <branch>`.
 8. **Version bump:** if this item bumped the loop version (`docs/loop.md`, .claude/skills/merge-task/branches.md), the merging director also (a)
    updates the STATUS "Loop vX.Y.Z is live" line and the three director names in STATUS "Working rules", and (b) renames
-   the three live director chats (Master 4, Loop Hub 2, Roadmap Hub 1) to the new `LP<vX.Y.Z>`.
+   the three live director chats (Master 8, Loop Hub 5, Roadmap Hub 2) to the new `LP<vX.Y.Z>`.
 9. Reply with the status card at Merge ✓: the merge commit hash, gate result, and the next plan item (offer `/next-task`).
