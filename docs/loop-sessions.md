@@ -73,6 +73,29 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
   > name, update STATUS "Working rules" with it, open `/roadmap`, then reply with the status card for the next plan item
   > and wait for my approval. Computer Use only when I say so.
 
+
+### Moved from `docs/loop.md` (Loop25-doc-budgets, 2026-11-28; text unchanged)
+#### Split or linear
+- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts children only on the user's yes at Approve or their words in the chat. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Each chat reports to its starting parent in one line, without progress FYIs; the user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word.
+
+#### Item chat titles
+Item chats set or clear their own title in the same step as their STATUS row (pending row before Approve): `<me emoji> [Codex word] [dev word] <ID-slug> ◆ <phase>`, empty fields left out. The `title-hint` hook gives ASCII words at each user turn; the chat writes ⁉️, brackets and ◆ and sets the title first. Codex words: Codexing, Codex failed, Codex stalled. Dev words: Merged, Dropped, Paused, Parked (Paused and Parked keep the phase; cleared on resume). Rework clears the me marker.
+
+#### One asker
+- **One asker:** the user answers the item chat; it shows next-step buttons only for its own item decisions. The director asks only about merges, releases, rule changes and cross-item matters. Decisions are recorded verbatim.
+
+#### Loop version
+**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and live director names.
+
+#### Side tasks
+- **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.
+
+#### Item chat after Build
+- The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
+
+#### Who builds
+- **Who builds:** Codex, role by the job (`docs/agents.md`); pstack's build, delegate and swarm steps mean "brief Codex" here (`docs/pstack.md`); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.
+
 ## File inventory
 Phases: `.claude/skills/{next-task/phases.md,review-task/phases.md,merge-task/branches.md}`; chats and names: this file; coding: `.claude/rules/coding.md`; routing: `docs/agents.md`; build/install: `docs/dev-loop.md`; terms: `docs/glossary.md`; decisions: `docs/decisions.md`.
 | File | For |
