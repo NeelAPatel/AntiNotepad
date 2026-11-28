@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`).
 
 Tier: Medium · tools (loop scripts and hooks, no product code)
-State: approved
+State: accepted
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 
@@ -53,6 +53,8 @@ Item chat review (2026-11-28), read the full diff and re-ran checks myself (Code
 - `files-overlap.ps1 -Task Loop24-loop-check-fixes` PASS; `merge-preflight.ps1 -Check` prints WARN lines and exits 0.
 - Reviewed: hooks stay fail-open (every `Write-HookError` call is guarded or loop-common is already loaded); `guard.mode` and guard rules untouched; merge-time throwing behaviour unchanged.
 - Not run: live hooks in a real session (poteto Stop quick exit is selftested on a synthetic transcript only); the first real use shows in `build/poteto-gate.log` and `build/hook-errors.log`.
+- Codex review (reviewer, `.coord/reports/Loop24-loop-check-fixes.review.md`): VERDICT rework, two findings. (1) major: the Stop pre-scan trusted raw text, so JSON-escaped `isMeta` or `tool_result` records counted as a second user turn and skipped first-turn enforcement. (2) minor: `stale-version` rejects legitimate history lines. Rework r2 (brief `-r2`, Codex quick, report `.coord/reports/Loop24-loop-check-fixes-r2.md`): the pre-scan falls back to the JSON path on any unicode escape or unfamiliar user layout, with two regression selftests; `stale-version` skips lines containing since, introduced, history, changelog, formerly, before or until. Re-ran: poteto-gate `-SelfTest` PASS, loop-lint PASS.
+- Verdict: accepted.
 
 ## Hand test
 No UI. Hand test: none (scripts only). Optional: after merge, watch `build/hook-errors.log` for entries from the five hooks.
