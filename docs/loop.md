@@ -37,7 +37,7 @@ One line by default: `**>> <ID-slug>** · ● <phase> · <what changed>`. Use th
 
 ## Rules
 - Every bug fixed adds a `CONTRACTS` row.
-- **One chat per item, one level.** An item chat never starts a chat (no `start_session`, no helper or Codex-run chat) unless the user says so there. A second chat only if the first sat idle over an hour with a large context, or on the user's word.
+- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts children only on the user's yes at Approve or their words in the chat. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Each chat reports to its starting parent in one line, without progress FYIs; the user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word.
 - **Umbrellas:** with the user's go, follow the dispatch, row, board, merge and crosstalk rules in `docs/loop-sessions.md` § Umbrellas.
 - Codex runs are background runs in the item chat; the director never launches Codex.
 
@@ -51,7 +51,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 - **Progress checks:** two samples 30 s apart.
 - **Rule overrides:** name the rule once; on the user's go proceed and log it in `.coord/lessons.md`.
 - **Proposals go into `.coord/pending.md` at once** as unnumbered rows. Approve moves the row to STATUS; Merge to `.coord/status-archive.md`.
-- **Merging:** only a director merges to dev or moves `main`; the item chat suggests the merge.
+- **Merging:** only directors merge, deepest child into parent first, then umbrella into dev. Never offer a merge, release or main move as a button or yes/no question. Say READY and give the exact `/merge-task <ID-slug>` for the user to type; a button click or yes is not the go. For any command or prompt the user must type, say what it does in one line, put it alone in a fenced code block, and name and link the chat as `[title](#local_<id>)` when it exists.
 - Loop rules change only when `.coord/lessons.md` shows the same miss twice or the user asks.
 - **Hot-file budgets:** STATUS 8 KB, this file 8 KB, `.coord/lessons.md` 3 KB, cards 4 KB (`tools/loop-lint.ps1` warns); history goes to the `-archive.md` files.
 
@@ -70,7 +70,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 
 ## Branches and triggers
 One `<prefix>/<ID-slug>` per item, made at Approve, in a worktree. Tidy buildable commits plus one `--no-ff` merge commit per item. Detail: .claude/skills/merge-task/branches.md.
-- `/next-task` (Request: director; Findings to Build: item chat), `/review-task <ID-slug>` (Check; item chat), `/merge-task <ID-slug>` (Merge; director). The user answers at Approve, reports the hand test, then says merge.
+- `/next-task` (Request: director; Findings to Build: item chat), `/review-task <ID-slug>` (Check; item chat), `/merge-task <ID-slug>` (Merge; director). The user answers at Approve, reports the hand test, then types `/merge-task <ID-slug>` in the director chat.
 - The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
 - Any time: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug>`. CI (manual): Actions `gate`.
 

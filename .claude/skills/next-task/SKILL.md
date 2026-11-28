@@ -39,10 +39,10 @@ The director sets the item chat title to `[Dropped]` or `[Paused]` when it drops
 
 ## 1a. Start the item chat (director, once)
 Write the Request and the pending/STATUS row, then start one linked **Sonnet medium** chat `<ID> · <slug>`
-(start_session, user_asked, `use_worktree: false`, cwd = the main checkout `<repo root>`, already trusted, so no "Trust this workspace?" popup; the chat works in its worktree by absolute path and Codex runs from the worktree's own `.coord/tools/codex-run.sh`) and step back. Prompt line 1 is the bare `/pstack:poteto-mode` and line 2 is "Your first action is a Skill tool call with skill `pstack:poteto-mode`. If it is refused, reply with one line and a code block holding `/pstack:poteto-mode <ID-slug>: work the brief above, Findings then Plan, stop at Approve`, then stop." (`tools/poteto-gate.ps1` refuses a start without them). Add one line to the brief: "Build means brief Codex (`docs/pstack.md`); pstack's Claude-subagent build steps do not apply." Then: you are the item chat for `<ID-slug>`; read the
+(start_session, user_asked, `use_worktree: false`, cwd = the main checkout `<repo root>`, already trusted, so no "Trust this workspace?" popup; the chat works in its worktree by absolute path and Codex runs from the worktree's own `.coord/tools/codex-run.sh`) and step back. Use `.coord/templates/subchat.md` for the prompt. Then: you are the item chat for `<ID-slug>`; read the
 card, `AGENTS.md`, `docs/loop.md`; run sections 2-5 below and `/review-task`; the user answers you, not the director; send
 the director one line (tier, reason) after Findings; edit only your own row in the main checkout's `.coord/STATUS.md` by
-absolute path; never start a chat; never merge. The director asks the user only about merges, releases and cross-item matters.
+absolute path; follow `docs/loop.md` for child starts; never merge. The director asks the user only about merges, releases and cross-item matters.
 
 ## 2. Findings (item chat)
 Answer the card's Findings lines with evidence. Never skip this, whatever the tier.
@@ -89,7 +89,7 @@ Continue in this chat; no new chat. Show the user the status card, role `builder
 - Launch `bash .coord/tools/codex-run.sh director <ID-slug> .coord/tasks/<ID-slug>.md` there as a tracked background call you own (`docs/agents.md` "Launch": end the turn, resume on the exit notice, never ask the user to check), run `/review-task <ID-slug>`
   when it exits, relaunch rework yourself, commit each round on the item branch.
 - Ask the user, with the card, whatever the bounds check marks "ask the user". Never touch dev or other STATUS rows;
-  never mint IDs; never start a chat.
+  never mint IDs; follow `docs/loop.md` for child starts.
 - After Check accepts: run `tools/dev.ps1` from the worktree, verify your slot's dev badge, EXE, DATA and log paths, give the user
   the Plan's UI checks, record their result under `## Hand test`, tell the director it is ready to merge.
 STATUS: `building`.

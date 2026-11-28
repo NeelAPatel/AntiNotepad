@@ -51,7 +51,7 @@ Where I start things, in order. Details are in [the playbook](playbook.md) and [
 | 6 | `/merge-task <ID-slug>` | The director chat | Merges to `dev` and cleans up |
 | Any time | `/roadmap` | Any chat | Opens the live overview at `http://localhost:47811` |
 
-- An item chat's first prompt opens with `/pstack:poteto-mode` on line 1 and an explicit Skill-tool call on line 2. My gate hook checks for that; the exact template is in the `/next-task` skill (`.claude/skills/next-task/`).
+- All chat starts use `.coord/templates/subchat.md`; the user-level poteto gate warns on incomplete briefs in this repo and nudges once on a missed first-turn launch. See `docs/loop.md` for the tree and command rules.
 - Never type into or stop an installed copy of the app while testing. Use `tools/dev.ps1` for a separate dev copy.
 
 | Event | Script | Reads when on | Writes or starts when on | Prints when on | Switch off |
