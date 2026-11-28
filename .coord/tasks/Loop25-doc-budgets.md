@@ -26,7 +26,7 @@ Tier Low, docs only. Read-only Codex scout (`.coord/tasks/Loop25-doc-budgets-aud
 2. `loop-sessions.md`: add moved blocks word for word; `loop.md`: pointers. Loop stays v6.0.0.
 3. Check: lint, read-only Codex no-rule-lost scout, gate.
 
-Files:
+## Files
 - `docs/loop.md`
 - `docs/loop-sessions.md`
 - `.coord/lessons.md`
