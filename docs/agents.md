@@ -1,5 +1,12 @@
 # Codex agents
 
+## When Codex runs
+Codex writes or changes product code, tests, scripts and rework; Codex `reviewer` reviews Medium and High builds. Use read-only Codex for scouts reading over about 5 files, test runs and inventories. Claude keeps user conversation, Plan, Approve, labs, work needing ports, browser or screen, and questions involving about 5 files. Exceptions: docs-only text (say so in the report) and a few-line Haiku fix under house rules. In item chats, poteto-mode build, delegate, swarm and arena-for-code steps mean brief Codex.
+
+During Plan, optionally use read-only `quick` to fetch files, snippets and callers into a short report, or read-only Codex `reviewer` (Sol) to advise on a draft's gaps, risks and alternative shape; use task suffix `-plan`. Claude decides; Approve stays unchanged.
+
+On the third feedback round on the same plan or lab, after 5 recorded decisions, or when the nudge hook fires, ask the user one question with buttons: "Hand the bulk to Codex?" / "Keep it here". Nothing moves without yes. On yes, keep a Decisions list on the card and include it in the Codex brief. For labs use `terra` for a page and `quick` for variants; Claude still serves and checks them.
+
 ## Launch
 **Rule: The chat that launches Codex owns that run: launch as a tracked background Bash call (`run_in_background: true`, bare command), end the turn, and resume on the exit notice; never detach, never ask the user to check.**
 Headless. Run it as one Bash tool call with `run_in_background: true` and the bare command below; the completion notice
@@ -11,7 +18,7 @@ from the call, which then reports done in seconds, so nothing wakes you and the 
 ```
 
 ## Pick the role by the job
-Claude session roles (builder, reviewer, auditor) are config files in `.claude/agents/`; this table covers Codex roles only.
+Claude session roles (builder, Claude `reviewer`, auditor) are config files in `.claude/agents/`; the Codex `reviewer` below is a separate role.
 Every brief names its role with a one-line reason ("Role: quick, a two-line rename"). There is no default role, and
 xhigh is never the default. When unsure, start with the cheaper role.
 
@@ -29,9 +36,10 @@ xhigh is never the default. When unsure, start with the cheaper role.
 - **No run caps.** Only Codex's own 5-hour and weekly usage limits stop runs (user, 2026-10-30). On a usage, rate-limit
   or capacity error the wrapper fails over: quick, worker, reviewer -> backup; terra, director -> worker. Other failures
   are not retried. `CODEX_TIMEOUT_MIN` (45) stops one run; `CODEX_DRY=1` prints the plan only.
-- The wrapper adds the only working sandbox route on this machine (`-c 'windows.sandbox="unelevated"'` with
+- The wrapper overrides the global elevated sandbox because the elevated route failed on this machine; it uses the working route (`-c 'windows.sandbox="unelevated"'` with
   `--sandbox`, never full access). Audits run `CODEX_SANDBOX=read-only`; builds and reviews keep the default
   `workspace-write`.
+- Network is off by default. `CODEX_NETWORK=1` opts a run into `sandbox_workspace_write.network_access=true`; the item chat must verify the opt-in itself and remove it if the online probe fails. Codex checks remain offline.
 - Output: log `.coord/logs/<ID-slug>.<role>.log`, last message `.coord/logs/<ID-slug>.<role>.last.md` in the main
   checkout (ignored; not part of the item's commits). The brief asks for a short report at
   `.coord/reports/<ID-slug>.md`. Existing tracked `.codex.md` reports stay as history.
