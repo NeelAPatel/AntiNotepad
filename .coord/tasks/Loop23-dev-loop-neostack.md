@@ -36,6 +36,7 @@ Not started. Known: the poteto start gate only checks briefs containing "You are
   6. `Loop23d-chat-tree-template` (Medium): widen `tools/poteto-gate.ps1`; tree rule.
   7. `Loop23e-codex-use` (Medium): Codex-use rule and Check-phase warning; the Codex no-internet question.
 - **Must address (user, 2026-11-27):** pstack's feature playbook builds with Claude subagents; we build with Codex. Do not let this drift. `Loop23c` and `Loop23d` each state in text that in an item chat poteto-mode's build, delegate and swarm steps mean "brief Codex" (builder rule in the house rules), the poteto start brief repeats it in one line, and `Loop23e` adds a warning when an item's build shows Claude subagent edits. Small Haiku fixes stay allowed only as the house rules say.
+- **Must address (user, 2026-11-28):** "Happens too frequently. Add this as a fix in loop23": no merge, release or `main` move is ever offered as a button or yes/no question; the chat gives the exact `/merge-task <ID-slug>` to type. Owner: `Loop23d-chat-tree-template` (rule text and template line).
 - **Decided (user, 2026-11-27):** keep pstack 0.15.48 and allow future upgrades. Each upgrade is checked against the precedence map and the Codex-builds rule before the text edits are refreshed.
 - **Needs from you:** Approve; keep or roll back pstack 0.15.48; hand test if any child is visible.
 
