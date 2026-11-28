@@ -1,0 +1,6 @@
+# Loop24-loop-check-fixes-r2: fix two review findings
+
+Role: quick, two small fixes in two scripts. Goal: accept-ready Loop24 after the Codex review (`.coord/reports/Loop24-loop-check-fixes.review.md`, read it first). Work in this worktree; no git writes; offline.
+1. `tools/poteto-gate.ps1` Stop pre-scan (finding 1): make the fast scan abandon itself (fall through to the existing JSON path) when any scanned user line contains a JSON unicode escape (`\u`) anywhere, or whenever a line is uncertain. Never return `past-first-turn` from an uncertain line. Add two selftest cases: the escaped `is\u004deta` record and the escaped `tool\u005fresult` record after a first item turn with no Skill call must give `first-turn-missing` (exit 2).
+2. `tools/loop-lint.ps1` `stale-version` (finding 2): skip lines that are plainly history, i.e. lines matching `(?i)\b(since|introduced|history|changelog|formerly|before|until)\b` (same style as the existing exemptions for `stale-phase`). Add a selftest-free check by running lint against current files (must stay PASS); note the exemption in the report.
+Do not touch other files. Done means: `pwsh -NoProfile -File tools/poteto-gate.ps1 -SelfTest` PASS; `pwsh tools/loop-lint.ps1` PASS; `git diff --stat` shows only those two scripts (plus the report). Report at `.coord/reports/Loop24-loop-check-fixes-r2.md`.

@@ -1,6 +1,33 @@
 # Shared item branch format and activity counts for loop checks.
 $loopBranchPattern = '^[A-Za-z][A-Za-z0-9]*/(?<slug>[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+)$'
 
+function Write-HookError([string]$Script, [string]$Message, [string]$Root = (Split-Path -Parent $PSScriptRoot)) {
+    try {
+        $folder = Join-Path $Root 'build'
+        [void](New-Item -ItemType Directory -Path $folder -Force)
+        [IO.File]::AppendAllText((Join-Path $folder 'hook-errors.log'), "$(Get-Date -Format o)`t$Script`t$($Message -replace '[\r\n\t]+', ' ')`n")
+    } catch { }
+}
+
+function Test-UnfilledSection([string]$Text) {
+    [string]::IsNullOrWhiteSpace($Text) -or
+        $Text -match '(?m)^[^\S\r\n]*(?:[-*][^\S\r\n]+)?(?:\*\*[^*\r\n]+:\*\*[^\S\r\n]*)?<[^>\r\n]+>(?=\s|$)'
+}
+
+function Get-CardSectionProblems([string]$Text) {
+    foreach ($phase in @('Request', 'Plan', 'Approve', 'Check', 'Hand test')) {
+        $name = if ($phase -eq 'Approve') { '(?:Approve|Go)' } else { [regex]::Escape($phase) }
+        $section = [regex]::Match($Text, "(?ms)^## $name[^\S\r\n]*\r?\n(.*?)(?=^##\s|\z)")
+        if (-not $section.Success -or (Test-UnfilledSection $section.Groups[1].Value)) {
+            "$phase section missing or unfilled"
+        } elseif ($phase -eq 'Check') {
+            foreach ($line in $section.Groups[1].Value -split '\r?\n') {
+                if ($line -match 'ask the user' -and $line -notmatch 'answered') { 'open ask the user line' }
+            }
+        }
+    }
+}
+
 function Test-CodexRunning([string]$Root, [string]$Task) {
     $folder = Join-Path $Root '.coord/logs'
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return $false }

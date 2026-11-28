@@ -61,6 +61,22 @@ function Get-Verdict($Hook) {
     if ($Mode -ne 'Stop') { throw 'Mode is required' }
     if ($Hook.stop_hook_active -eq $true) { return 'active' }
     if (-not $Hook.transcript_path) { throw 'Missing transcript path' }
+    # Count only unambiguous root-level user records; uncertain layouts use the JSON path below.
+    $turns = 0
+    $reader = [IO.File]::OpenText([string]$Hook.transcript_path)
+    try {
+        while ($null -ne ($raw = $reader.ReadLine())) {
+            # Escaped keys/values and unfamiliar user-record layouts must be
+            # classified by ConvertFrom-Json below, not guessed by this scan.
+            if ($raw -match '\\u') { break }
+            if ($raw -match '"user"') {
+                if ($raw -notmatch '^\s*\{\s*"type"\s*:\s*"user"\s*,') { break }
+                if ($raw -match '"isMeta"\s*:\s*true' -or $raw -match '"type"\s*:\s*"tool_result"') { continue }
+                $turns++
+                if ($turns -ge 2) { return 'past-first-turn' }
+            }
+        }
+    } finally { $reader.Dispose() }
     $firstUser = $false; $item = $false; $success = $false; $launched = $false
     foreach ($line in [IO.File]::ReadLines([string]$Hook.transcript_path)) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
@@ -154,8 +170,15 @@ function Invoke-SelfTest {
         Check 'fenced bare command with CRLF' Stop $stop 0
         [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain)))
         Check 'missing first turn' Stop $stop 2 '/pstack:poteto-mode'
+        [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain), '{"type":"user","is\u004deta":true,"message":{"content":"Base directory for this skill"}}'))
+        Check 'escaped metadata does not hide missing launch' Stop $stop 2 '/pstack:poteto-mode'
+        [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain), '{"type":"user","message":{"content":[{"type":"tool\u005fresult","content":"result"}]}}'))
+        Check 'escaped tool result does not hide missing launch' Stop $stop 2 '/pstack:poteto-mode'
         [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $plain), (Json $second), (Json $skill)))
         Check 'later turn' Stop $stop 0
+        [IO.File]::WriteAllLines($transcript, @('{"type":"user","message":{"content":"first"}}', 'not-json', '{"type":"user","message":{"content":"second"}}'))
+        $Mode = 'Stop'
+        if ((Get-Verdict @{transcript_path=$transcript; stop_hook_active=$false}) -ne 'past-first-turn') { throw 'later turn before JSON parsing' }
         $meta = @{ type='user'; isMeta=$true; message=@{ content=@(@{ type='text'; text='Base directory for this skill' }) } }
         [IO.File]::WriteAllLines($transcript, @((Json $user), (Json $skill), (Json $meta), (Json $plain)))
         Check 'skill text is not a turn' Stop $stop 0

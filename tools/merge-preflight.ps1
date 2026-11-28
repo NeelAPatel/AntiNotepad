@@ -4,6 +4,7 @@
 param(
     [string]$Task,
     [string]$Base = 'dev',
+    [switch]$Check,
     [switch]$SelfTest,
     [switch]$Offline,
     [switch]$SkipBuilds
@@ -25,12 +26,6 @@ function Test-BaseAncestry([string]$Root, [string]$BaseRef, [string]$BranchRef) 
     if ($LASTEXITCODE -eq 0) { return $true }
     if ($LASTEXITCODE -eq 1) { return $false }
     throw "cannot compare $BaseRef with item branch"
-}
-
-# Reject empty sections and template values after an optional bullet and bold field label.
-function Test-UnfilledSection([string]$Text) {
-    [string]::IsNullOrWhiteSpace($Text) -or
-        $Text -match '(?m)^[^\S\r\n]*(?:[-*][^\S\r\n]+)?(?:\*\*[^*\r\n]+:\*\*[^\S\r\n]*)?<[^>\r\n]+>(?=\s|$)'
 }
 
 # Accept the gate tip or an ancestor whose later tree changes are limited to this item's card, reports and STATUS.
@@ -149,6 +144,15 @@ if ($SelfTest) {
         'MERGE PREFLIGHT SELFTEST PASS'; exit 0
     } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
+if ($Check) {
+    try {
+        if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'invalid task name' }
+        $card = Join-Path (Split-Path -Parent $PSScriptRoot) ".coord/tasks/$Task.md"
+        $text = [IO.File]::ReadAllText($card)
+        foreach ($problem in @(Get-CardSectionProblems $text)) { Write-Output "WARN: $problem" }
+    } catch { Write-Output "WARN: card check failed: $($_.Exception.Message)" }
+    exit 0
+}
 try {
     if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'invalid task name' }
     if ($Base -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$') { throw 'invalid base name' }
@@ -166,18 +170,8 @@ try {
     }
     if (-not $checkout) { throw 'item branch has no checkout' }
     $text = (Invoke-Git $root @('show', "${branch}:.coord/tasks/$Task.md")) -join "`n"
-    foreach ($phase in @('Request', 'Plan', 'Approve', 'Check', 'Hand test')) {
-        $name = if ($phase -eq 'Approve') { '(?:Approve|Go)' } else { [regex]::Escape($phase) }
-        $section = [regex]::Match($text, "(?ms)^## $name[^\S\r\n]*\r?\n(.*?)(?=^##\s|\z)")
-        if (-not $section.Success -or (Test-UnfilledSection $section.Groups[1].Value)) {
-            throw "$phase section missing or unfilled"
-        }
-        if ($phase -eq 'Check') {
-            foreach ($line in $section.Groups[1].Value -split '\r?\n') {
-                if ($line -match 'ask the user' -and $line -notmatch 'answered') { throw 'open ask the user line' }
-            }
-        }
-    }
+    $sectionProblems = @(Get-CardSectionProblems $text)
+    if ($sectionProblems.Count) { throw $sectionProblems[0] }
     Write-Host 'CHECK: branch card phases filled; no open ask the user line'
     $changes = @(Invoke-Git $checkout @('status', '--porcelain', '--untracked-files=no'))
     if (@($changes | Where-Object { $_ -cnotmatch '^.. (\.coord/(STATUS|pending|lessons|status-archive)\.md|\.claude/settings\.json)$' }).Count) { throw 'dirty item checkout' }

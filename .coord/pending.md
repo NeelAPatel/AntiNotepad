@@ -6,7 +6,7 @@ Rows not in work now: proposed, needs you, planned, paused and deferred (user or
 |---|---|---|---|---|
 | **Next up (user, 2026-11-16: higher priority than the rest; order is a proposal)** | | | | |
 | Loop22-handover-orchestrator | Director hand-over: `/handover-orchestrator` or the smaller fix in `.coord/research/handover-analysis.md` (director-notes hook fix, notes rule, successor message); scope is the user's. Card in `.coord/tasks/` (user, 2026-11-23; restarted 2026-11-28; paused by the user 2026-11-28) | Medium | Medium | paused |
-| Loop24-loop-check-fixes | Loop23b leftovers: files-overlap empty Files bug, card-section check, hook error log, lint cleanup, Stop hook fast exit. Card in `.coord/tasks/` (user, 2026-11-28) | Medium | Medium | request |
+| Loop27-one-ready-check | One ready check prints READY (same check the director runs) and names and links the chat to type `/merge-task` in; build after Loop24. Card in `.coord/tasks/` (user, 2026-11-28) | Medium | Medium | request |
 | Loop25-doc-budgets | `docs/loop.md` under 8 KB, `.coord/lessons.md` under budget (archive old rows); no rule changes. Card in `.coord/tasks/` (user, 2026-11-28) | Low | Small | request |
 | Loop26-pr-trial | Trial one review-only PR on a Medium item, local merge unchanged (Loop23g option B). Card in `.coord/tasks/` (user, 2026-11-28) | Low | Small | request |
 | Loop15-preflight-stale-head | merge-preflight fails on "stale Head" at many merges; Findings first (may drop). Card in `.coord/tasks/` (user via Master 6, 2026-11-18) | Low | Small | request |
