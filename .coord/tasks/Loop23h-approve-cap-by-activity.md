@@ -60,7 +60,7 @@ Role: terra (`docs/agents.md`), because a normal multi-file script change with f
 Report `.coord/reports/Loop23h-approve-cap-by-activity.md`, short.
 
 ## Check
-<`/review-task`.>
+Gate PASS against base `chore/Loop23-dev-loop-neostack` (one earlier product selftest FAIL was a tmp-file lock in `shortcut-map`, unrelated; rerun PASS). `loop-common.selftest.ps1` PASS, `merge-preflight.ps1 -SelfTest` PASS. Real STATUS count: active 0, waiting 1; live hook prints no warning. Bounds: within plan (11 files). Noticed: approve.ps1 cannot dry-run from a worktree, so the director runs it from the main checkout. Misses: None.
 
 ## Hand test
 None (not visible); director checks one real `approve.ps1 -DryRun`.
