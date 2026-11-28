@@ -10,8 +10,8 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$prefixes = @('feat', 'fix', 'refactor', 'docs', 'chore')
-$branchPattern = '^(' + ($prefixes -join '|') + ')/(?<slug>[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+)$'
+. (Join-Path $PSScriptRoot 'loop-common.ps1')
+$branchPattern = $loopBranchPattern
 
 # Disable optional index writes and refuse Git failures rather than treating missing output as clean.
 function Invoke-Git([string]$Path, [string[]]$Arguments) {

@@ -53,7 +53,7 @@ Still entirely yours: approving the plan, hand test pass/fail, "release" at a ma
 | A Bash command refused with a short reason such as "Merging in an item worktree is blocked" (only after the guard is switched to `block`) | The command was run in the wrong place for the loop | Hand the step to the director chat, which owns merges, or run it from the main dev checkout | Put `log` in `tools/guard.mode` |
 | "Installed-copy command requires ANTINOTEPAD_DATA" | The command mentions `--quit` or the installed folder | Use `tools/dev.ps1`, which sets the dev data folder; never touch the installed copy | Same one-word change |
 | Claude Code asks "edit STATUS.md?" | Ask rule on loop files | Answer yes only for a planned edit | Delete that line under `permissions.ask` in `.claude/settings.json` |
-| `approve.ps1` says `FAIL (cap)` | 3 items are already building | Wait for a merge, or tell the director you accept a one-off `-Cap 4` | n/a |
+| `approve.ps1` says `FAIL (cap)` | 3 items are active (building, rework, checking, or Codex running) | Wait for active work to finish, or tell the director you accept a one-off `-Cap 4` | n/a |
 | Typed "merge X" and nothing started | Skills are typed-only now | Type `/merge-task <ID-slug>` | Remove `disable-model-invocation` from that skill |
 
 If a hook itself crashes, it logs and lets the command through; it never freezes your session.

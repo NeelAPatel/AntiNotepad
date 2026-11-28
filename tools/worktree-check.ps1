@@ -3,6 +3,7 @@
 # Opt-in: part of my dev loop. Set ANTINOTEPAD_LOOP=1 to enable (see docs/claude-hooks.md).
 if ($env:ANTINOTEPAD_LOOP -cne '1') { exit 0 }
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'loop-common.ps1')
 
 try {
     $inputData = [Console]::In.ReadToEnd() | ConvertFrom-Json
@@ -19,7 +20,7 @@ try {
     $problems = [Collections.Generic.List[string]]::new()
     $worktreeRoot = Join-Path $mainRoot '.claude/worktrees'
     $relative = [IO.Path]::GetRelativePath($worktreeRoot, $root).Replace('\', '/')
-    if ($relative -cnotmatch '^(feat|fix|refactor|docs|chore)/[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') {
+    if ($relative -cnotmatch $loopBranchPattern) {
         $problems.Add('path does not match .claude/worktrees/<prefix>/<ID-slug>')
     }
 

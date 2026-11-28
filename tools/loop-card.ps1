@@ -4,6 +4,7 @@ param([string]$Root = (Split-Path $PSScriptRoot -Parent))
 # Opt-in: part of my dev loop. Set ANTINOTEPAD_LOOP=1 to enable (see docs/claude-hooks.md).
 if ($env:ANTINOTEPAD_LOOP -cne '1') { exit 0 }
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'loop-common.ps1')
 try {
     $common = (& git -C $Root rev-parse --path-format=absolute --git-common-dir 2>$null)
     if ($LASTEXITCODE -eq 0 -and $common) { $Root = Split-Path $common.Trim() -Parent }
@@ -11,7 +12,6 @@ try {
 $status = Join-Path $Root '.coord/STATUS.md'
 
 $live = @()
-$pastApprove = 0
 if (Test-Path $status) {
     $inPlan = $false
     foreach ($l in Get-Content $status -Encoding utf8) {
@@ -20,7 +20,6 @@ if (Test-Path $status) {
         if (-not $inPlan -or $l -notmatch '^\|' -or $l -match '^\|[\s|:-]+\|\s*$') { continue }
         $c = $l.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() }
         if ($c.Count -lt 5 -or $c[0] -eq 'Item' -or $c[0] -match '^\*\*' -or $c[0] -match '^Release marker') { continue }
-        if ($c[4] -match '^(approved|building|rework r[0-9]+|checking|accepted|ask-user|hand test|hand-tested)$') { $pastApprove++ }
         if ($c[4] -match '^(done|dropped|planned|needs you|proposed|paused|-)?$') { continue }
         $live += "$($c[0]) ($($c[4]), $($c[2]))"
     }
@@ -28,7 +27,9 @@ if (Test-Path $status) {
 
 # ASCII only: hook output passes through the console code page.
 if ($live.Count) { "In flight per STATUS: $($live -join '; ')." } else { 'In flight per STATUS: none.' }
-if ($pastApprove -gt 3) { "WARNING: $pastApprove items past Approve (cap 3)." }
+$counts = Get-LoopCounts $Root
+if ($counts.Active -gt 3) { "WARNING: $($counts.Active) items active (cap 3)." }
+if ($counts.Waiting -ge 6) { "WARNING: $($counts.Waiting) items waiting on the user." }
 
 try {
     $roadmapScript = Join-Path $Root 'tools/roadmap-serve.ps1'
