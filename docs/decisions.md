@@ -16,10 +16,13 @@ Newest first. History before 2026-10-23 (overnight build log and write-up) is in
 10. Tests are small `--selftest` capability checks; every fixed bug adds a `CONTRACTS` row.
 11. Hot files stay small: STATUS 8 KB, `docs/loop.md` 8 KB, lessons 3 KB, item cards 4 KB; history goes to archive files.
 12. Mods are enabled in user scope or the local settings file, never in tracked project settings.
-13. Approve cap is 3 items; only the user allows a one-off bypass.
+13. Approve cap is 3 active items; only the user allows a one-off bypass.
 14. Never run `AntiNotepad.exe --quit` without `ANTINOTEPAD_DATA`; no Computer Use without the user's go.
 15. US spelling in UI; first-party libraries first.
 16. Feel defaults are vertical Rate-matched and horizontal Follow-through; the vertical styles keep their pre-A20 glide and stop at note ends, while horizontal edge-band parameters live in `docs/scroll-feel.md`.
+
+## 2026-11-28
+- **Approve cap** (Loop23h-approve-cap-by-activity): count building, rework, checking and running Codex as active; warn at 6 items waiting on the user. Only the user may allow a one-off cap bypass.
 
 ## 2026-11-18
 - **Note navigation keys** (user, 2026-11-18): Alt+Left and Alt+Right switch notes, previous and next. They stay as they are; Ctrl+[ and Ctrl+] change list level; the shortcut cleanup item decides the remaining navigation keys.

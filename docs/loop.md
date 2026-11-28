@@ -22,6 +22,8 @@ Every item has one **item card**, `.coord/tasks/<ID-slug>.md` (from `.coord/temp
 | 7 | **Hand test**: the chat opens its build; the user runs the UI checks | user, item chat | `## Hand test` (verbatim) | `hand test` / `hand-tested` |
 | 8 | **Merge**: commit review, rebase onto dev, `--no-ff` merge commit with STATUS edits, gate on dev, push, clean up | director (`/merge-task`) | merge commit on dev | `done` |
 
+The Approve cap is 3 active items (building, rework, checking, or a running Codex); 6 waiting on the user triggers a warning. Only the user may allow a one-off `-Cap` bypass.
+
 `paused` (after Approve): the user set a started item aside; branch, worktree and card stay; it does not count against the 3-item cap.
 
 ## Tiers

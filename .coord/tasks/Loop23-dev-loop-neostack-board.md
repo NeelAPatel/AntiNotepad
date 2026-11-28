@@ -11,6 +11,6 @@ Umbrella branch `chore/Loop23-dev-loop-neostack`. Children merge here `--no-ff` 
 | 1 | Loop23c-pstack-update | merged | 2026-11-28 |
 | 2 | Loop23e-codex-use | merged | 2026-11-28 |
 | 3 | Loop23d-chat-tree-template | merged; AGENTS.md text lands at umbrella wrap-up (see its card) | 2026-11-28 |
-| 4 | Loop23h-approve-cap-by-activity | approved; next | |
+| 4 | Loop23h-approve-cap-by-activity | merged | 2026-11-28 |
 
 Parent gate runs `-LooseScope`: each child's own gate checks its Files.

@@ -19,8 +19,8 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$prefixes = @('feat', 'fix', 'refactor', 'docs', 'chore')
-$branchPattern = '^(' + ($prefixes -join '|') + ')/(?<slug>[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+)$'
+. (Join-Path $PSScriptRoot 'loop-common.ps1')
+$branchPattern = $loopBranchPattern
 
 # Reads only the Files section so other card lists cannot cause false retests.
 function Get-CardFiles([string]$CardPath) {
@@ -59,7 +59,7 @@ $branch = & git -C $repoRoot rev-parse --abbrev-ref HEAD
 if ($LASTEXITCODE -ne 0) { Write-Host 'REFUSED: cannot determine current branch.'; exit 1 }
 $branch = $branch.Trim()
 if ($branch -cnotmatch $branchPattern -or $Matches.slug -cne $Task) {
-    Write-Host "REFUSED: checkout is on '$branch', expected <prefix>/$Task ($($prefixes -join ', '))."; exit 1
+    Write-Host "REFUSED: checkout is on '$branch', expected <prefix>/$Task."; exit 1
 }
 $changes = @(& git -C $repoRoot status --porcelain --untracked-files=no)
 if ($LASTEXITCODE -ne 0) { Write-Host 'REFUSED: git status failed.'; exit 1 }
