@@ -42,3 +42,8 @@ Open for the user:
 
 ## Approve
 User, 2026-11-28: "Approve" (plan as written: one dispatch, warn-only push trigger, no Dependabot).
+
+## Result
+- Dispatch on `dev` (user's yes, 2026-11-28): run 46193436234, **green in 1m17s**, `gate-report` artifact uploaded. So `-Ci` works on a runner and .NET 10 installs via `setup-dotnet`.
+- Only note: a Node 20 deprecation warning on `checkout` and `upload-artifact` (forced to Node 24, harmless now); fix by bumping the pinned actions in a later look, no Dependabot.
+- Offline gate on the branch: PASS. Push trigger is not yet live; it starts once the director merges and pushes `dev`.
