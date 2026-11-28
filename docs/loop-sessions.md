@@ -1,8 +1,8 @@
 ## Umbrellas
 
-With the user's go an umbrella chat may start children. The app lets only a chat the user talks to start chats and caps starts per user message; a session-started child cannot start its own children, so the umbrella chat or the user starts every level. The dispatching parent prints `DISPATCHED: <ID-slug> ready`. A parent merges a child, then re-runs its own gate before its own merge.
+Follow `docs/loop.md` "One chat per item" for child starts, reporting and depth, and its merging rule for who merges and typed commands. Each dispatching parent prints `DISPATCHED: <ID-slug> ready`.
 
-Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready and merge into their parent; only a director merges the umbrella to dev. Crosstalk is need-to-know: no acks or progress FYIs; message for coordination, a major result requested by the parent, or at the user's request. At review/merge ready print `READY: <ID-slug>. Go to <chat> and run /merge-task <ID-slug>` (or `/review-task` here).
+Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready; the parent re-runs its gate after children land. Crosstalk is need-to-know: no acks or progress FYIs; message for coordination, a major result requested by the parent, or at the user's request. At review/merge ready print `READY: <ID-slug>` and follow the command format in `docs/loop.md` (or `/review-task` here).
 
 ## Status card
 
