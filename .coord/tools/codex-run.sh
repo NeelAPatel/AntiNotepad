@@ -3,11 +3,13 @@
 # Usage: .coord/tools/codex-run.sh <quick|worker|terra|director|backup|reviewer> <task-id> <task-file> [extra codex args]
 # Env:   CODEX_BUDGET_TAG  ledger tag (default: today). CODEX_EFFORT overrides the role's effort. CODEX_REVIEW_EFFORT (medium)
 #        CODEX_TIMEOUT_MIN per-run wall limit (default 45). CODEX_WORKDIR (default: repo root). CODEX_DRY=1 prints the plan only.
-#        CODEX_SANDBOX workspace-write (default) or read-only.
+#        CODEX_SANDBOX workspace-write (default) or read-only. CODEX_NETWORK=1 opts into network.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
-role="${1:?role: quick|worker|terra|director|backup|reviewer}"; task="${2:?task id, e.g. M9-function-contract-separation}"; file="${3:?task file}"; shift 3
+role="${1:?role: quick|worker|terra|director|backup|reviewer}"; task="${2:?task id, e.g. A1-function-contract-separation}"; file="${3:?task file}"; shift 3
 EXTRA=("$@")
+NETWORK_ARGS=()
+if [[ "${CODEX_NETWORK:-0}" == 1 ]]; then NETWORK_ARGS=(-c sandbox_workspace_write.network_access=true); fi
 SANDBOX="${CODEX_SANDBOX-workspace-write}"
 case "$SANDBOX" in
   workspace-write|read-only) ;;
@@ -39,13 +41,13 @@ attempt() {  # $1=role -> 0 ok, 4 limit-type failure (try next tier), else codex
   local r="$1" model effort log out start rc
   read -r model effort <<<"$(tier "$r")"
   log="$LOGS/$task.$r.log"; out="$LOGS/$task.$r.last.md"
-  echo "PLAN: role=$r model=$model effort=$effort sandbox=$SANDBOX workdir=$WORKDIR task=$file log=$log report=$out timeout=${TMIN}m"
+  echo "PLAN: role=$r model=$model effort=$effort sandbox=$SANDBOX workdir=$WORKDIR task=$file log=$log report=$out timeout=${TMIN}m ${NETWORK_ARGS[*]}"
   [ "${CODEX_DRY:-0}" = 1 ] && return 0
   start=$(date +%s)
   [ -n "${CODEX_TRACE:-}" ] && set -x
   # ANTINOTEPAD_CODEX lets the user's shell profile skip prompt setup (starship) in Codex's own commands.
   ANTINOTEPAD_CODEX=1 timeout "${TMIN}m" codex exec -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="unelevated"' \
-    -C "$WORKDIR" --sandbox "$SANDBOX" --output-last-message "$out" "${EXTRA[@]}" - < "$file" > "$log" 2>&1
+    "${NETWORK_ARGS[@]}" -C "$WORKDIR" --sandbox "$SANDBOX" --output-last-message "$out" "${EXTRA[@]}" - < "$file" > "$log" 2>&1
   rc=$?
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%ss\n' "$TAG" "$(date +%FT%T)" "$r" "$model" "$task" "exit=$rc" "$(( $(date +%s) - start ))" >> "$LEDGER"
   [ $rc -eq 0 ] && return 0

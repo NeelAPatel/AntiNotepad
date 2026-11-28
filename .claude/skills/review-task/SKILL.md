@@ -47,6 +47,8 @@ Run every gate the Plan lists (at least the tier's defaults):
 - **Contracts / reproduction test**: confirm the named rows and checks are in the diff and pass in the gate's selftest.
 
 ## 4. Bounds check and verdict
+Run `pwsh -NoProfile -File tools/codex-use-check.ps1 -Task <ID-slug>` and record its output under `## Check`. Warnings are informational and never block.
+
 Compare Request, Plan and Approve with what was done (the report's Change list, Behavior changes, Out-of-scope files, Plan
 deviations; `git diff --stat dev...HEAD`). For a large diff a forked `design-reviewer` pass may do the comparison: give it
 the card path, round and report path, ask for one line per difference. You still write `## Check` and ask the user.
