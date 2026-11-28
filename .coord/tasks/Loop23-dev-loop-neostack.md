@@ -6,6 +6,17 @@ Tier: Medium · docs-tools
 State: accepted (2026-11-28; children c, e, d, h merged)
 Branch: `chore/Loop23-dev-loop-neostack` (made at Approve; `chore/` because `approve.ps1` rejects `loop/` until Loop23h lands; children c and e already use `chore/`)
 
+## Children
+- `Loop23a-precedence-map`
+- `Loop23b-hook-lint-audit`
+- `Loop23f-ci-research`
+- `Loop23g-pr-roadmap-research`
+- `Loop23c-pstack-update`
+- `Loop23e-codex-use`
+- `Loop23d-chat-tree-template`
+- `Loop23h-approve-cap-by-activity`
+Board: `.coord/tasks/Loop23-dev-loop-neostack-board.md`.
+
 ## Request
 User, 2026-11-27 (via Loop Hub 5, words condensed):
 - Update to the latest pstack and make better use of its playbooks, commands and enforcement.
