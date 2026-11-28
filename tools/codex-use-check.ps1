@@ -48,6 +48,10 @@ try {
             [IO.File]::AppendAllText($ledger, "x`tdate`tterra`tm`t$id-r2`texit=0`nx`tdate`treviewer`tm`t$id-r2-review`texit=0`n"); if (@(Check-Use $tmp $id "$tmp/projects").Count) { throw 'runs' }
             [IO.File]::WriteAllText("$tmp/projects/s/subagents/a.jsonl", '{bad' + "`n" + '{"message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"C:/x/A1-test/product/a.cs"}}]}}')
             if (@(Check-Use $tmp $id "$tmp/projects").Count -ne 1) { throw 'edit' }
+            $windowsPath = 'F:' + [char]92 + 'repo' + [char]92 + '.claude' + [char]92 + 'worktrees' + [char]92 + 'chore' + [char]92 + 'A1-test' + [char]92 + 'product' + [char]92 + 'AntiNotepad' + [char]92 + 'Program.cs'
+            $toolUse = @{ message = @{ content = @(@{ type = 'tool_use'; name = 'Edit'; input = @{ file_path = $windowsPath } }) } } | ConvertTo-Json -Compress -Depth 8
+            [IO.File]::WriteAllText("$tmp/projects/s/subagents/windows.jsonl", $toolUse)
+            if (@(Check-Use $tmp $id "$tmp/projects").Count -ne 1) { throw 'windows-edit' }
             'INFO: codex-use-check selftest pass.'
         } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
         exit 0

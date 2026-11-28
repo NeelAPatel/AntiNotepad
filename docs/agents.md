@@ -39,7 +39,7 @@ xhigh is never the default. When unsure, start with the cheaper role.
 - The wrapper overrides the global elevated sandbox because the elevated route failed on this machine; it uses the working route (`-c 'windows.sandbox="unelevated"'` with
   `--sandbox`, never full access). Audits run `CODEX_SANDBOX=read-only`; builds and reviews keep the default
   `workspace-write`.
-- Network is off by default. `CODEX_NETWORK=1` opts a run into `sandbox_workspace_write.network_access=true`; the item chat must verify the opt-in itself and remove it if the online probe fails. Codex checks remain offline.
+- Network is off by default because the sandbox points to a dead proxy; `CODEX_NETWORK=1` opens plain HTTP only (tested 2026-11-28). HTTPS fails under the `unelevated` sandbox with schannel credentials even with the flag, so package restore and doc lookups stay with the Claude chat; Codex checks remain offline.
 - Output: log `.coord/logs/<ID-slug>.<role>.log`, last message `.coord/logs/<ID-slug>.<role>.last.md` in the main
   checkout (ignored; not part of the item's commits). The brief asks for a short report at
   `.coord/reports/<ID-slug>.md`. Existing tracked `.codex.md` reports stay as history.
