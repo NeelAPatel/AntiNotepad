@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`).
 
 Tier: Low · tooling (.github workflows, no product code)
-State: request
+State: accepted
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 
@@ -56,3 +56,7 @@ User, 2026-11-28: "Approve" (plan as written: one dispatch, warn-only push trigg
 - Hand test: none needed (CI file only, not visible).
 - Tidy-up: 3 commits (card, trigger, result), each message says what changed, already on dev tip; no fold needed.
 - Misses: none.
+- Verdict: accepted.
+
+## Hand test
+None (not visible: CI file only).
