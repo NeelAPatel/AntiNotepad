@@ -47,6 +47,16 @@ Check: `-SelfTest` for each changed script, `loop-lint.ps1` clean for the touche
 User answered (2026-11-28): keep one `guard.mode`; per-rule split deferred. Evidence: `build/guard.log` (225 lines, log-only) has 35 merge and 18 installed-copy would-be BLOCKs, several false positives, plus 75 guard crashes; fix the rules before splitting modes. `guard-bash.ps1` and `guard.mode` stay untouched.
 Approved by the user 2026-11-28 (Stop hook quick exit kept in).
 
+## Check
+Item chat review (2026-11-28), read the full diff and re-ran checks myself (Codex checks were offline):
+- `-SelfTest` PASS: files-overlap (new), poteto-gate (new later-turn case), merge-preflight; `loop-common.selftest.ps1` PASS. `loop-lint.ps1` PASS (budget WARNs only: loop.md, lessons.md, this card; Loop25 owns the first two).
+- `files-overlap.ps1 -Task Loop24-loop-check-fixes` PASS; `merge-preflight.ps1 -Check` prints WARN lines and exits 0.
+- Reviewed: hooks stay fail-open (every `Write-HookError` call is guarded or loop-common is already loaded); `guard.mode` and guard rules untouched; merge-time throwing behaviour unchanged.
+- Not run: live hooks in a real session (poteto Stop quick exit is selftested on a synthetic transcript only); the first real use shows in `build/poteto-gate.log` and `build/hook-errors.log`.
+
+## Hand test
+No UI. Hand test: none (scripts only). Optional: after merge, watch `build/hook-errors.log` for entries from the five hooks.
+
 ## Files
 - `tools/files-overlap.ps1`
 - `tools/loop-common.ps1`
@@ -62,3 +72,18 @@ Approved by the user 2026-11-28 (Stop hook quick exit kept in).
 - `tools/poteto-gate.ps1`
 - `tools/catch-up.ps1`
 - `.coord/tools/codex-run.sh`
+
+## Codex brief
+Role: terra, shell fixes across several scripts that need some reasoning. Goal: land the Loop23b loop-script fixes in this worktree; fail-open hooks, checks WARN only, no product code.
+Work in the order of `## Plan` (steps 1-7); do NOT touch `tools/guard-bash.ps1` rules or `tools/guard.mode` (user declined the per-rule split), but the empty catch at `guard-bash.ps1:224` may call `Write-HookError`.
+Details:
+- `files-overlap.ps1`: `Get-CardFiles` must return an empty array (not `$null`) for a card with no or empty `## Files`; only a missing file returns `$null`. Add a selftest. Drop version numbers from the header.
+- `loop-common.ps1`: add `Write-HookError` (appends `<time>\t<script>\t<message>` to `build/hook-errors.log`; never throws) and a shared card-section parser moved out of `merge-preflight.ps1`; extend `loop-common.selftest.ps1`.
+- Hooks `loop-card`, `session-where`, `start-card`, `title-hint`, `guard-bash`: empty catches call `Write-HookError`; behaviour and exit codes unchanged. Hooks that cannot load loop-common get a 3-line inline copy.
+- `merge-preflight.ps1`: use the shared parser; add `-Check` (prints WARN lines for missing or unfilled Request/Plan/Approve/Check/Hand test, always exit 0). Do not change the merge-time throwing behaviour.
+- `loop-lint.ps1`: remove `feat-only`; `stale-version` flags `loop vX.Y.Z` text whose version differs from the "Loop version" line in `docs/loop.md` (read at run time); clean `loop-lint.allow` entries for removed rules. Do not edit `docs/loop.md`.
+- `poteto-gate.ps1` Stop mode: before any `ConvertFrom-Json`, raw-string pre-scan the transcript and exit 0 once a second real user turn is seen (user line, not tool_result, not isMeta); keep the existing path as fallback; extend selftest ("later turn").
+- `catch-up.ps1` header: remove the version number; `.coord/tools/codex-run.sh` line 9 example id: use a current-style id such as `Loop24-loop-check-fixes`.
+Done means (offline only): `-SelfTest` passes for each changed script that has one; `pwsh tools/loop-lint.ps1` shows no new problems in touched files; `tools/files-overlap.ps1 -Task Loop24-loop-check-fixes` PASS; `git diff --stat` stays inside the card's `## Files`. Do not run git writes. Report at `.coord/reports/Loop24-loop-check-fixes.md`: per step what changed, selftest output, anything skipped.
+
+Before the last report, run `pwsh -NoProfile -File tools/merge-preflight.ps1 -Check -Task Loop24-loop-check-fixes` for WARN-only card section checks; no existing last-report step was found.
