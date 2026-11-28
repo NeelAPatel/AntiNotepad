@@ -4,7 +4,7 @@ Who does what, and what each phase leaves behind. Start/resume: .coord/STATUS.md
 
 Every item has one **item card**, `.coord/tasks/<ID-slug>.md` (from `.coord/templates/item.md`) that grows phase by phase: request, findings, approved plan, then the check against both.
 
-**Loop version: v5.5.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and live director names.
+**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and live director names.
 
 **One chat per item.** The director writes the Request, starts the item chat and steps back; that chat runs Findings through Hand test and the user answers it. The director merges. Start it in the trusted main checkout (`use_worktree: false`); it works in its worktree by absolute path.
 
