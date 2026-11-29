@@ -68,3 +68,21 @@ function Get-LoopCounts([string]$Root, [string]$Task = '') {
     }
     [pscustomobject]@{ Active = $active; Waiting = $waiting }
 }
+
+# Resolve the director named on the card, with a predictable fallback.
+function Get-ReadyDirector([string]$Text, [string]$Task) {
+    $m = [regex]::Match($Text, '(?m)^Director:[^\S\r\n]*(.+?)[^\S\r\n]+(local_[0-9a-f-]+)[^\S\r\n]*\r?$')
+    if ($m.Success -and $m.Groups[1].Value -notmatch '<') {
+        return [pscustomobject]@{ Title = $m.Groups[1].Value; Id = $m.Groups[2].Value; Fallback = $false }
+    }
+    $director = [regex]::Match($Text, '(?im)^Director:[^\S\r\n]*(.+?)[^\S\r\n]*\r?$')
+    if ($director.Success -and $director.Groups[1].Value -notmatch '<') {
+        return [pscustomobject]@{ Title = $director.Groups[1].Value; Id = ''; Fallback = $true }
+    }
+    $parent = [regex]::Match($Text, '(?im)^Parent:\s*(.+?)\s*$')
+    if ($parent.Success -and $parent.Groups[1].Value -notmatch '<') {
+        return [pscustomobject]@{ Title = $parent.Groups[1].Value; Id = ''; Fallback = $true }
+    }
+    $title = if ($Task -match '^(?:Loop|T|L)\d') { 'Loop Hub 5' } elseif ($Task -match '^(?:A|D)\d') { 'Master 8' } else { 'Roadmap Hub 2' }
+    [pscustomobject]@{ Title = $title; Id = ''; Fallback = $true }
+}

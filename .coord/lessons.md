@@ -7,6 +7,7 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-11-28 | Loop27-one-ready-check | Build | plan | codex (stopped) | plan | Plan assumed Loop15 unmerged, STATUS on the branch, a design review file; read base archive and STATUS rules before planning | - |
 | 2026-11-28 | Loop24-loop-check-fixes | Merge | plan | merge review (director) | codex-review | item said READY with the Medium Codex review skipped; preflight does not test tier gates | Loop27-one-ready-check (planned) |
 | 2026-11-28 | Loop24-loop-check-fixes | Check | code | codex-review | codex-review | Stop-hook pre-scan trusted raw text (escaped isMeta/tool_result); stale-version flagged history lines; fixed r2 | - |
 | 2026-11-28 | Loop24-loop-check-fixes | Rework r2 | env | item chat | brief | r2 Codex run had no work folder and edited the main checkout; reverted; every brief names its work folder | Loop27-one-ready-check brief rule |
@@ -16,6 +17,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-11-28 | Loop27-one-ready-check | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
 | 2026-11-28 | Loop25-doc-budgets | Low | 0 | 0 | - | - | 0 (not visible) | - |
 | 2026-11-28 | Loop24-loop-check-fixes | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
 | 2026-11-28 | T23-ci-gate-warn | Low | 0 | 0 (preflight failed twice on missing card sections) | - | - | 0 (not visible) | - |

@@ -43,7 +43,7 @@ Run every gate the Plan lists (at least the tier's defaults):
   `bash .coord/tools/codex-run.sh reviewer <round>-review .coord/tasks/<round>-review.md` as a tracked background call you own (`docs/agents.md` "Launch"), tell the user
   in one line (folder, brief, log, report `.coord/reports/<round>.review.md`), end the turn and resume on the exit notice.
 - **Design review** (High): after the Codex review exists, spawn the `design-reviewer` agent with "Design review of
-  <ID-slug>, latest round <round>."
+  <ID-slug>, latest round <round>." Record `- Design review: accept` or `accept-with-followup` (or its actual verdict) under `## Check`.
 - **Contracts / reproduction test**: confirm the named rows and checks are in the diff and pass in the gate's selftest.
 
 ## 4. Bounds check and verdict
@@ -88,5 +88,7 @@ triaged (4a) with a "Misses" line. Not visible: say no hand test is needed. Neve
 ## 6. Commit review (before suggesting the merge)
 After the hand test passes (at once if not visible), tidy the branch as `/merge-task` step 0 says: fold tiny and
 back-and-forth commits, make every message say what changed, drop lab and debug code, keep each commit buildable. Then
-`tools/catch-up.ps1 -Task <ID-slug>`, re-run the gate at the tip, tell the director it is ready to merge, and record the
+`tools/catch-up.ps1 -Task <ID-slug>`, re-run the gate at the tip, and record the
 tidy-up as one line under `## Check`. Commit the card and reports first so the tree is clean, run the gate, then commit only the card, reports and STATUS afterwards; a `-dirty` Head always fails preflight.
+
+Run `pwsh -NoProfile -File tools/merge-preflight.ps1 -Task <ID-slug> -Ready` from the item worktree and paste its READY block verbatim; nothing else is needed for the director's item-side check.
