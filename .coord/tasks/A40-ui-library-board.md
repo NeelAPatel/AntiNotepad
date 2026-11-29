@@ -13,3 +13,5 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 7 | A40h-retire-kit | Low | queued | |
 
 Plan: `.coord/tasks/A40-ui-library.md` (main checkout).
+
+Lab vs principles audit (A40c helper, 2026-11-29): about 35 disagreements for A40d-A40h in `lab-vs-principles-ALL-other-families.md` in the shared notes folder C:/Users/Neel/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_0e06edbe-a976-4d6f-bbef-dce84b52efb1/. Each brief for A40d-A40h must include its family rows (lab build wins unless the user says otherwise; ask at Plan).
