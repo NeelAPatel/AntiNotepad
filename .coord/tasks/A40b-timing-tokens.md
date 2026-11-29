@@ -1,7 +1,7 @@
 # A40b-timing-tokens: one home for UI timing values (first child of A40-ui-library)
 
 Tier: Low · tokens-tooling (constants moved, values unchanged, no pad-path logic change)
-State: approved
+State: accepted
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
 Branch: `refactor/A40b-timing-tokens` in `.claude/worktrees/refactor/A40b-timing-tokens` (off `refactor/A40-ui-library`; made at Approve; merges back `--no-ff`, never to dev)
 Overrides: none
@@ -49,3 +49,7 @@ Report `.coord/reports/A40b-timing-tokens.md` as in the template.
 
 ## Check
 Item chat, 2026-11-28. Diff matches Plan After; all four values and the 83 ms hover standard unchanged. Build 0 warnings; `--selftest` PASS (Motion->UI 0 refs; CONTRACTS 53 pass incl. new timing-tokens-single-source row, added by this chat as the Contracts section required). Gate PASS vs `refactor/A40-ui-library` with `-LooseScope` (default base `dev` and strict scope fail on inherited A40 files and grouped Files paths, a parser limit, not drift). Lens review: Low tier, none. Hand check: none (not visible). Report `.coord/reports/A40b-timing-tokens.md`.
+Verdict: accepted
+
+## Hand test
+none (not visible)
