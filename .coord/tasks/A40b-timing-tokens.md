@@ -2,6 +2,7 @@
 
 Tier: Low · tokens-tooling (constants moved, values unchanged, no pad-path logic change)
 State: pending
+Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
 Branch: `refactor/A40b-timing-tokens` in `.claude/worktrees/refactor/A40b-timing-tokens` (off `refactor/A40-ui-library`; made at Approve; merges back `--no-ff`, never to dev)
 Overrides: none
 
