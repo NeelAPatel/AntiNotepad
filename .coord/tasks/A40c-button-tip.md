@@ -1,7 +1,7 @@
 # A40c-button-tip: `UiButton` (four styles) and the `Tip` wrapper
 
 Tier: Medium · pad chrome, visible hover change, speed baseline, new layer rule
-State: building
+State: checking
 Branch: `refactor/A40c-button-tip` in `.claude/worktrees/refactor/A40c-button-tip` (off `refactor/A40-ui-library`; merges back `--no-ff`)
 Overrides: none
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
