@@ -1,7 +1,7 @@
 # A39b-speed-baseline-arch-doc: speed baseline, architecture doc, feature register
 
 Tier: Low (docs and one tool script; no product code) · docs-tools
-State: plan ready
+State: approved
 Branch: refactor/A39b-speed-baseline-arch-doc (child of umbrella A39-modularity-audit; made at Approve off the umbrella branch, merges back with `--no-ff`, never to dev, never pushed)
 
 ## Request
@@ -40,4 +40,12 @@ After: three docs and one script, all offline-checkable; the user runs only the 
 None.
 
 ## Approve
-(waiting for the user)
+User, 2026-11-24: "Approve"
+
+## Check
+- Gate against the umbrella base (`-Base refactor/A39-modularity-audit`): PASS (build 0 warnings, selftest, seam, tokens, contract, scope, size). A plain gate against dev fails Scope only because A39a is not on dev yet.
+- Within plan: `tools/speed-baseline.ps1 -Check` PASS; every backticked path in the three docs exists; register by read-only Codex `quick` (66 rows), spot-checked for paths and switches. No product code changed.
+- Noticed: card is over the 4 KB budget (WARN only).
+
+## Hand test
+User, 2026-11-28: "done" (ran the script in the Red slot dev copy). Session 1: 19 runs, median 24.1 ms, p95 27.9 ms, max 27.9 ms, all focused. Session 2: 19 runs, median 23.5 ms, p95 31.2 ms, all focused. Session 3: 19 runs, median 23.2 ms, p95 31.7 ms, all focused. Median of medians 23.5 ms; worst p95 31.7 ms.
