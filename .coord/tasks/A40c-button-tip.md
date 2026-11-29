@@ -1,7 +1,7 @@
 # A40c-button-tip: first real control, `UiButton` with four styles, and the `Tip` wrapper
 
 Tier: Medium · pad chrome buttons and tooltips (visible change, speed baseline, new layer rule)
-State: approved
+State: building
 Branch: `refactor/A40c-button-tip` in `.claude/worktrees/refactor/A40c-button-tip` (off `refactor/A40-ui-library`; merges back `--no-ff`, never to dev)
 Overrides: none
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
@@ -42,7 +42,13 @@ New rows: one button recipe (83 ms wash, locked steps); one tooltip wrapper.
 User, 2026-11-29: "Approve" (plan with amber answer "Yes, amber only" and the Lab match rule).
 
 ## For Codex
-Written before launch.
+Role: worker (`docs/agents.md`), many files across pad chrome and tests. Branch is checked out: never switch, merge or commit. Read `AGENTS.md`, `.claude/rules/coding.md`, the Files and `.coord/reports/A40c-button-tip-findings.md` (Plan detail) first.
+- Build exactly the Plan's "After". Read every lab constant from the files, never from memory: `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\docs\research\control-library\` (rules, principles, matrices) and lab source `C:\Users\Neel\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_fdc34f74-a5e0-4f81-8dcc-558ec877a463\control-lab\lab\Proposed\` (`ProposedPaint.cs`, `ActionButton*.cs`, `SpecialButton.cs`, `Tip.cs`).
+- Hover and press: 83 ms both ways (`MotionTokens.HoverWash`), press instant. Tip card: `TOOLTIP-PRINCIPLES.md` hard-won rules 1 to 3.
+- Build: `dotnet build product/AntiNotepad -c Debug -o build/A40c-button-tip-check -p:NuGetAudit=false` with `AVALONIA_TELEMETRY_OPTOUT=1`, run `--selftest`. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task A40c-button-tip -Base refactor/A40-ui-library -LooseScope -Umbrella refactor/A40-ui-library -Offline`.
+- Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline only.
+- Done means: "After" built, selftests pass, build 0 warnings, `SELFTEST PASS`, gate passes, contract regenerated.
+- Report `.coord/reports/A40c-button-tip.md` in template order plus section 10 "Lab match": `constant | product (file:line) | lab (file:line) | match`; list mismatches, do not hide them.
 
 ## Check
 
