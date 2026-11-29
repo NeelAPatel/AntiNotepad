@@ -448,7 +448,7 @@ internal static partial class SelfTest
             && first.Zip(first.Skip(1), (a, b) => b - a).All(pitch => pitch == ChromeTokens.PagerDotTargetWidth)
             && chipButtons.Length > 0 && chipButtons.All(b => b.Focusable && b.Width == ChromeTokens.Size.PaletteChipWidth)
             && swatchButtons.Length > 0 && swatchButtons.All(b => b.Focusable && b.Width == ChromeTokens.ButtonSize && b.Height == ChromeTokens.ButtonSize)
-            && plain.Classes.Contains("plain") && ring is not null && ring.BorderThickness == new Thickness(Shape.Thick)
+            && plain.Classes.Contains("ui-button") && ring is not null && ring.BorderThickness == new Thickness(Shape.Thick)
             && ring.Margin == new Thickness(Shape.Thin)
             && ChromeTokens.RevealHandleInset == 3;
         report = ok ? "targets, stable dot pitch, focusable choices and focus adorner hook" : "target or keyboard control check failed";
@@ -484,7 +484,7 @@ internal static partial class SelfTest
         settings.Update(s => s.Split = true);
         Invoke(fixture.Pad, "UpdateSwapButton");
         Check(Avalonia.Automation.AutomationProperties.GetName(swap) == single + " in the left pane"
-            && (ToolTip.GetTip(swap)?.ToString() ?? "").Contains(" in the left pane", StringComparison.Ordinal), "split swap label refreshes");
+            && (TipMainText(swap) ?? "").Contains(" in the left pane", StringComparison.Ordinal), "split swap label refreshes");
         settings.Update(s => s.Split = false);
         Invoke(fixture.Pad, "UpdateSwapButton");
         Check(Avalonia.Automation.AutomationProperties.GetName(swap) == single, "single swap label refreshes");

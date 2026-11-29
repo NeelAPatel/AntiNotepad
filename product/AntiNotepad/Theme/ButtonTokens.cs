@@ -22,4 +22,14 @@ internal static class ButtonTokens
     public const double PlainRadius = Shape.Control;
     public const double SaveRetryWidth = 88;
     public const double SaveQuitWidth = 104;
+
+    public const double InkRest = 0;
+    public const double InkHoverDark = .14, InkHoverLight = .11;
+    public const double InkPressedDark = .28, InkPressedLight = .24;
+    public const double InkSelectedDark = .38, InkSelectedLight = .36;
+    public const double FilledRest = 0, FilledHover = .12, FilledPressed = .24;
+    public const double TonalRestDark = .18, TonalRestLight = .14;
+    public const double TonalHoverDark = .34, TonalHoverLight = .30;
+    public const double TonalPressedDark = .52, TonalPressedLight = .48;
+    public const double TonalSelected = .60;
 }

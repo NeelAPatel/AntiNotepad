@@ -40,7 +40,7 @@ internal static partial class SelfTest
             foreach (var accent in Palette.Accents.Select(a => (string?)a.Hex).Prepend(null))
             {
                 var p = palette.Customize(accent, "default");
-                Check("primary text", p, Contrast.BestText(p.Accent), p.Accent, Contrast.Text);
+                Check("primary text", p, Contrast.OnAccent(p), p.Accent, Contrast.Text);
                 Check("field rest", p, Contrast.Over(p.Ink, Paint.RestBorder, p.Surface), p.Surface, Contrast.Mark);
                 Check("field focus", p, Contrast.FieldFocus(p), p.Surface, Contrast.Mark);
                 Check("toast text/action", p, p.Canvas, Contrast.Over(p.Ink, Paint.Toast, p.Canvas), Contrast.Text);

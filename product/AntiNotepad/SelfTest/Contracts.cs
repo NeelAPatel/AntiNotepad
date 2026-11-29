@@ -24,8 +24,22 @@ internal static partial class SelfTest
         var slotClearUndoSafety = Memoize(() => RunExistingCheck(SlotClearUndoSafetyChecks, "slot clear undo safety: "));
         var saveFailureEnter = Memoize(() => RunExistingCheck(SaveFailureEnterChecks, "save failure Enter: "));
         var searchDeleteToast = Memoize(() => RunExistingCheck(SearchDeleteToastChecks, "search delete toast: "));
+        var controlsButtons = Memoize(() => RunExistingCheck(ControlsButtonChecks, "button controls: "));
+        var controlsTooltips = Memoize(() => RunExistingCheck(ControlsTooltipChecks, "tooltip controls: "));
         ContractRow[] rows =
         [
+            new(
+                "shared-button-recipe",
+                "Plain, Outlined, Filled and Tonal buttons share the locked state steps, 83 ms wash and checked text contrast.",
+                "A40c-button-tip",
+                controlsButtons,
+                "Dev copy: compare the button state grid in light and dark palettes; confirm pin-on uses a Tonal backwash."),
+            new(
+                "shared-tooltip-card",
+                "Every tooltip uses the shared stock-popup card, 450 ms delay, disabled-anchor support and keyboard focus behavior.",
+                "A40c-button-tip",
+                controlsTooltips,
+                "Dev copy: inspect all tooltip sites and confirm Tab opens a tip, blur and Esc close it."),
             new(
                 "contrast-approved-roles",
                 "Primary text, field borders, toast text, failure details and state marks meet their contrast minimums across palettes and accents.",

@@ -149,7 +149,7 @@ internal sealed partial class SettingsWindow
     private Border?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<Border?>?[] subs)
     {
         var open = Expanded.Contains(key);
-        GlyphIcon? chevron = null;
+        Controls.GlyphIcon? chevron = null;
         var query = _searchQuery;
         var titleMatches = query is not null && SearchMatches(title, query);
         if (titleMatches) _searchQuery = null;
@@ -158,7 +158,7 @@ internal sealed partial class SettingsWindow
         if (titleMatches) foreach (var kid in kids) kid.Tag += " " + title;
         var row = Row(icon, title, description, () =>
         {
-            chevron = new GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconMedium) { RenderTransform = new RotateTransform(open ? 180 : 0), VerticalAlignment = VerticalAlignment.Center };
+            chevron = new Controls.GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconMedium) { RenderTransform = new RotateTransform(open ? 180 : 0), VerticalAlignment = VerticalAlignment.Center };
             var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M };
             right.Children.Add(Kit.Text(value, _p.Muted, Typography.Body));
             right.Children.Add(chevron);
@@ -369,7 +369,7 @@ internal sealed partial class SettingsWindow
         var label = Kit.Text(options.FirstOrDefault(o => o.Value == current).Label ?? current, _p.Ink, Typography.Body);
         var face = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(Space.M, Space.M) };
         face.Children.Add(label);
-        var chevron = new GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconSmall) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Space.M, 0, 0, 0) };
+        var chevron = new Controls.GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconSmall) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Space.M, 0, 0, 0) };
         Grid.SetColumn(chevron, 1); face.Children.Add(chevron);
         var box = new Border { Height = ChromeTokens.Size.SettingsDropdownHeight, MinWidth = minWidth, CornerRadius = new CornerRadius(Shape.Control), BorderBrush = Line, BorderThickness = new Thickness(Shape.Thin), Background = new SolidColorBrush(_p.Surface), Child = face };
         var button = Kit.Plain(box, _p, radius: Shape.Control);
@@ -520,7 +520,7 @@ internal sealed partial class SettingsWindow
             dot.HorizontalAlignment = HorizontalAlignment.Center;
             dot.VerticalAlignment = VerticalAlignment.Center;
             var button = Kit.Plain(dot, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
-            ToolTip.SetTip(button, name);
+            Controls.Tooltips.Tip.Set(button, name, palette: _p);
             Avalonia.Automation.AutomationProperties.SetName(button, "Accent " + name + (selected ? ", selected" : ""));
             button.Click += (_, _) => Set(() => S.Accent = hex);
             row.Children.Add(button);
@@ -572,7 +572,7 @@ internal sealed partial class SettingsWindow
     // ---------- icons ----------
 
     /// <summary>Draws a registered Fluent icon in the Settings row color.</summary>
-    private Control Fl(Icon icon) => new GlyphIcon(icon, IconInk, Typography.IconXLarge)
+    private Control Fl(Icon icon) => new Controls.GlyphIcon(icon, IconInk, Typography.IconXLarge)
     {
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
     };

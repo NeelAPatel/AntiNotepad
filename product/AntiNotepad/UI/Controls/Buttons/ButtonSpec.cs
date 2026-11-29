@@ -1,16 +1,18 @@
-// Describes the content and geometry of a shared chrome button.
+// Describes the content, appearance and geometry of a shared button.
 using Avalonia.Controls;
 using Avalonia.Media;
 using AntiNotepad.Theme;
 
-namespace AntiNotepad.UI.Chrome.Buttons;
+namespace AntiNotepad.UI.Controls.Buttons;
 
+/// <summary>Chooses the content shape a button should build.</summary>
 internal enum ButtonKind { Icon, Content, Text, Count, Dot }
 
-/// <summary>Supplies the state and content needed to construct a chrome button.</summary>
+/// <summary>Supplies the state and content needed to construct a shared button.</summary>
 internal sealed record ButtonSpec
 {
     public ButtonKind Kind { get; init; } = ButtonKind.Icon;
+    public ButtonStyle Style { get; init; } = ButtonStyle.Plain;
     public string? Label { get; init; }
     public int Count { get; init; }
     public bool Selected { get; init; }
