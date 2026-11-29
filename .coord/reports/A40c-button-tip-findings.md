@@ -41,3 +41,7 @@ Chrome buttons are built once per window, not in `ShowResident`/`HideResident`; 
 | 26.7 | 32.1 | 11.1 |
 | 26.8 | 29.9 | 11.0 |
 Median of medians 26.7 ms, worst p95 34.9 ms. The A39b reference (23.5 / 31.7) was measured on another day; the after-run is compared with these numbers, same machine and method.
+
+## Lab paths for Codex (moved from the card)
+- Lab record: `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\docs\research\control-library\` (`rules\LOCKED-DECISIONS.md`, `principles\BUTTON-PRINCIPLES.md`, `principles\TOOLTIP-PRINCIPLES.md`, `matrices\STATE-MATRIX-button.md`, `matrices\STATE-MATRIX-tooltip.md`).
+- Lab source: `C:\Users\Neel\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_fdc34f74-a5e0-4f81-8dcc-558ec877a463\control-lab\lab\Proposed\` (`ProposedPaint.cs`, `ActionButton*.cs`, `SpecialButton.cs`, `Tip.cs`). Lab build to compare by eye: `...\control-lab\out96\ControlLab.exe`.
