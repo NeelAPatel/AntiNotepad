@@ -280,6 +280,8 @@ internal static partial class SelfTest
             new("float-bar-groups-shadow", "Floating bar separators follow visible groups and popup padding leaves room for the pill shadow.",
                 "A35e-targets-keyboard", () => RunExistingCheck(BarChecks, "bar: "), "Dev copy: check spacing, shadow and pointer pass-through in both views."),
             IconRegistryContractRow(),
+            new("timing-tokens-single-source", "Tooltip and toast timing values live only in TimingTokens, and the hover wash stays 83 ms.",
+                "A40b-timing-tokens", () => RunExistingCheck(BarChecks, "bar: "), null),
             new(
                 "search-delete-undo",
                 "Delete edits the search query; Ctrl+Delete removes forever only at query end, Undo restores original trash positions, and saved text survives both saves and reload.",

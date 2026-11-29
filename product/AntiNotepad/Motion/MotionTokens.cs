@@ -12,6 +12,7 @@ internal static class MotionTokens
 
     // Microsoft Learn: Timing and easing, Windows 11 control durations and curves.
     public const double Win11Faster = 83, Win11Fast = 167, Win11Normal = 250;
+    public const double HoverWash = Win11Faster;
     public const double OverlayIn = Win11Fast, OverlayOut = Win11Faster, OverlayRise = 16;
     public static readonly Func<double, double> Win11Enter = Anim.CubicBezier(0, 0, 0, 1);
     public static readonly Func<double, double> Win11Exit = Anim.CubicBezier(1, 0, 1, 1);

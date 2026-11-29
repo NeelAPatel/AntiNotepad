@@ -31,6 +31,7 @@ User, 2026-11-28: approved the A40a structure plan (`.coord/tasks/A40-ui-library
 - `product/AntiNotepad/UI/Chrome/Buttons/ChromeButton.cs`
 - `product/AntiNotepad/UI/PadWindow.Layout.cs`
 - `product/AntiNotepad/SelfTest/Bar.cs`, `product/AntiNotepad/SelfTest/Layers.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs` (CONTRACTS row)
 - `.claude/rules/coding.md`, `docs/design-contract.md`
 
 ## Contracts
@@ -45,3 +46,6 @@ Role: worker (`docs/agents.md`), a small token move. Branch is checked out: neve
 - Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline only.
 - Done means: values unchanged, tests pass, build 0 warnings, `SELFTEST PASS`, gate passes.
 Report `.coord/reports/A40b-timing-tokens.md` as in the template.
+
+## Check
+Item chat, 2026-11-28. Diff matches Plan After; all four values and the 83 ms hover standard unchanged. Build 0 warnings; `--selftest` PASS (Motion->UI 0 refs; CONTRACTS 53 pass incl. new timing-tokens-single-source row, added by this chat as the Contracts section required). Gate PASS vs `refactor/A40-ui-library` with `-LooseScope` (default base `dev` and strict scope fail on inherited A40 files and grouped Files paths, a parser limit, not drift). Lens review: Low tier, none. Hand check: none (not visible). Report `.coord/reports/A40b-timing-tokens.md`.

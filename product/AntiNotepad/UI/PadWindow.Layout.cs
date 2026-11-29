@@ -72,7 +72,7 @@ internal sealed partial class PadWindow
     };
     private readonly DispatcherTimer _barsSleep = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private readonly DispatcherTimer _chromeSleep = new() { Interval = TimeSpan.FromMilliseconds(1600) };
-    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromMilliseconds(2600) };
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromMilliseconds(TimingTokens.ToastDefaultMs) };
     private bool _chromeAwake = true;
     private Anim.Handle? _chromeAnim;
     private Anim.Handle? _toastAnim;
@@ -767,7 +767,7 @@ internal sealed partial class PadWindow
             shift.Y = MotionTokens.OverlayRise * (1 - t);
         }, easing: MotionTokens.Win11Enter);
         _toastTimer.Stop();
-        _toastTimer.Interval = TimeSpan.FromMilliseconds(action is not null ? 7000 : brief ? 1300 : 2400);
+        _toastTimer.Interval = TimeSpan.FromMilliseconds(action is not null ? TimingTokens.ToastActionMs : brief ? TimingTokens.ToastBriefMs : TimingTokens.ToastDefaultMs);
         _toastTimer.Start();
     }
 
