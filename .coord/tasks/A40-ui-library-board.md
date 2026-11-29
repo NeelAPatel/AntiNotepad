@@ -4,8 +4,8 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 
 | Order | Child | Tier | State | Unblocks |
 |---|---|---|---|---|
-| 1 | A40b-timing-tokens | Low | approved, sub-chat building | all |
-| 2 | A40c-button-tip | Medium | queued | rest |
+| 1 | A40b-timing-tokens | Low | landed 18e9b62 | all |
+| 2 | A40c-button-tip | Medium | starting | rest |
 | 3 | A40d-toggles-inputs | Medium | queued | A40f |
 | 4 | A40e-lists-menus | Medium | queued | A39d |
 | 5 | A40f-settings-kit | Medium | queued | A39c |
