@@ -48,4 +48,4 @@ User, 2026-11-24: "Approve"
 - Noticed: card is over the 4 KB budget (WARN only).
 
 ## Hand test
-User, 2026-11-28: "done" (ran the script in the Red slot dev copy). Session 1: 19 runs, median 24.1 ms, p95 27.9 ms, max 27.9 ms, all focused. Two more sessions still to record.
+User, 2026-11-28: "done" (ran the script in the Red slot dev copy). Session 1: 19 runs, median 24.1 ms, p95 27.9 ms, max 27.9 ms, all focused. Session 2: 19 runs, median 23.5 ms, p95 31.2 ms, all focused. Session 3: 19 runs, median 23.2 ms, p95 31.7 ms, all focused. Median of medians 23.5 ms; worst p95 31.7 ms.

@@ -22,10 +22,12 @@ Never use the installed copy and never run `--quit` without `ANTINOTEPAD_DATA`. 
 After a step touches `PadWindow`, `PadView`, the document cache or the save path, re-run the three sessions. Compare the median of medians and the worst p95 with the baseline. Stop and report if either is worse by more than 10 percent or 3 ms, whichever is larger. A step that does not touch those files needs no re-run.
 
 ## Baseline
-Dev copy, Red slot, `open-at=remember`, 20 presses with the first dropped. Machine: the user's desktop (NeoRyzen), idle. One session only; two more sessions are still to record before the first A39 code step that touches the hot path.
+Dev copy, Red slot, `open-at=remember`, 20 presses with the first dropped. Machine: the user's desktop (NeoRyzen), idle. Three sessions, each a fresh dev launch. Reference numbers for the re-run rule: median of medians 23.5 ms, worst p95 31.7 ms.
 
 | date | commit | runs | min ms | median ms | p95 ms | max ms | sync median ms | not focused |
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-28 | 57a6666 | 19 | 19.4 | 24.1 | 27.9 | 27.9 | 10.3 | 0 |
+| 2026-11-28 | b7dae33 | 19 | 20.5 | 23.5 | 31.2 | 31.2 | 10.8 | 0 |
+| 2026-11-28 | 6ddc0bf | 19 | 19.7 | 23.2 | 31.7 | 31.7 | 10.2 | 0 |
 
 Earlier single sample: installed copy 14 ms (2026-11-06, no method recorded). The dev copy runs slower than the installed one (dev build, test data), so compare dev with dev only.
