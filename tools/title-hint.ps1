@@ -212,5 +212,5 @@ try {
             if ($phase -ne 'none' -or @($cardPaths | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }).Count) { "title-hint ${item}: NO ROW (card phase=$phase); ask the director to add the row" }
         } elseif ($session.title -and -not (Test-Title $session.title $own[0])) { 'title-hint WARN: real title differs' }
     }
-} catch { }
+} catch { try { . (Join-Path $PSScriptRoot 'loop-common.ps1'); Write-HookError 'title-hint.ps1' $_.Exception.Message } catch { } }
 exit 0

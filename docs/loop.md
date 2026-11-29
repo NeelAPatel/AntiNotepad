@@ -4,7 +4,7 @@ Who does what, and what each phase leaves behind. Start/resume: .coord/STATUS.md
 
 Every item has one **item card**, `.coord/tasks/<ID-slug>.md` (from `.coord/templates/item.md`) that grows phase by phase: request, findings, approved plan, then the check against both.
 
-**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and live director names.
+**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Bump rules: `docs/loop-sessions.md` § Loop version.
 
 **One chat per item.** The director writes the Request, starts the item chat and steps back; that chat runs Findings through Hand test and the user answers it. The director merges. Start it in the trusted main checkout (`use_worktree: false`); it works in its worktree by absolute path.
 
@@ -39,21 +39,21 @@ One line by default: `**>> <ID-slug>** · ● <phase> · <what changed>`. Use th
 
 ## Rules
 - Every bug fixed adds a `CONTRACTS` row.
-- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts children only on the user's yes at Approve or their words in the chat. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Each chat reports to its starting parent in one line, without progress FYIs; the user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word.
+- **One chat per item** (above). Split-or-linear is offered once at Plan; children start only on the user's yes; a second chat only if the first sat idle over an hour with a large context, or on the user's word. Detail: `docs/loop-sessions.md` § Split or linear.
 - **Umbrellas:** with the user's go, follow the dispatch, row, board, merge and crosstalk rules in `docs/loop-sessions.md` § Umbrellas.
 - Codex runs are background runs in the item chat; the director never launches Codex.
 
-Item chats set or clear their own title in the same step as their STATUS row (pending row before Approve): `<me emoji> [Codex word] [dev word] <ID-slug> ◆ <phase>`, empty fields left out. The `title-hint` hook gives ASCII words at each user turn; the chat writes ⁉️, brackets and ◆ and sets the title first. Codex words: Codexing, Codex failed, Codex stalled. Dev words: Merged, Dropped, Paused, Parked (Paused and Parked keep the phase; cleared on resume). Rework clears the me marker.
+Item chats set or clear their own title in the same step as their STATUS row: `docs/loop-sessions.md` § Item chat titles.
 
-- **One asker:** the user answers the item chat; it shows next-step buttons only for its own item decisions. The director asks only about merges, releases, rule changes and cross-item matters. Decisions are recorded verbatim.
+- **One asker:** the user answers the item chat; the director asks only about merges, releases, rule changes and cross-item matters. Button and recording detail: `docs/loop-sessions.md` § One asker.
 - **STATUS:** the item chat edits only its own item's row in the main checkout's `.coord/STATUS.md` (absolute path; the roadmap reads it), never other rows; branches never edit STATUS. The director edits Now and finished moves.
 - Release markers: move `main` only on the user's go (`dev-loop.md`, "Release"). Design changes are lab-first (`AGENTS.md`).
-- **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.
-- **Who builds:** Codex, role by the job (`docs/agents.md`); pstack's build, delegate and swarm steps mean "brief Codex" here (`docs/pstack.md`); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.
+- **Side tasks** (`T`, tooling): fast lane; `Loop` and `D` items keep a short card and a branch. Detail: `docs/loop-sessions.md` § Side tasks.
+- **Who builds:** Codex (`docs/agents.md`, `docs/pstack.md`; full text: `docs/loop-sessions.md` § Who builds); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.
 - **Progress checks:** two samples 30 s apart.
 - **Rule overrides:** name the rule once; on the user's go proceed and log it in `.coord/lessons.md`.
 - **Proposals go into `.coord/pending.md` at once** as unnumbered rows. Approve moves the row to STATUS; Merge to `.coord/status-archive.md`.
-- **Merging:** only directors merge, deepest child into parent first, then umbrella into dev. Never offer a merge, release or main move as a button or yes/no question. Say READY and give the exact `/merge-task <ID-slug>` for the user to type; a button click or yes is not the go. For any command or prompt the user must type, say what it does in one line, put it alone in a fenced code block, and name and link the chat as `[title](#local_<id>)` when it exists.
+- **Merging:** READY means the item-side preflight passed; the director adds no other item-side requirement. Only directors merge, deepest child into parent first, then umbrella into dev. Never offer a merge, release or main move as a button or yes/no question. Say READY and give the exact `/merge-task <ID-slug>` for the user to type; a button click or yes is not the go. For any command or prompt the user must type, say what it does in one line, put it alone in a fenced code block, and name and link the chat as `[title](#local_<id>)` when it exists.
 - Loop rules change only when `.coord/lessons.md` shows the same miss twice or the user asks.
 - **Hot-file budgets:** STATUS 8 KB, this file 8 KB, `.coord/lessons.md` 3 KB, cards 4 KB (`tools/loop-lint.ps1` warns); history goes to the `-archive.md` files.
 
@@ -73,7 +73,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 ## Branches and triggers
 One `<prefix>/<ID-slug>` per item, made at Approve, in a worktree. Tidy buildable commits plus one `--no-ff` merge commit per item. Detail: .claude/skills/merge-task/branches.md.
 - `/next-task` (Request: director; Findings to Build: item chat), `/review-task <ID-slug>` (Check; item chat), `/merge-task <ID-slug>` (Merge; director). The user answers at Approve, reports the hand test, then types `/merge-task <ID-slug>` in the director chat.
-- The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
+- The item chat launches Codex and runs `/review-task` on exit; launch and hand-over detail: `docs/loop-sessions.md` § Item chat after Build. Never launch during review or rework.
 - Any time: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug>`. CI (manual): Actions `gate`.
 
 ## Where the detail lives

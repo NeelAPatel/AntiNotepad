@@ -25,6 +25,10 @@ try {
     $files = @($patterns | ForEach-Object { Get-ChildItem -Path (Join-Path $escapedRoot $_) -File -ErrorAction SilentlyContinue } |
         Sort-Object FullName -Unique)
     if ($files.Count -eq 0) { throw "No live loop files found under: $Root" }
+    $versionText = [IO.File]::ReadAllText((Join-Path $Root 'docs/loop.md'))
+    $versionMatch = [regex]::Match($versionText, '(?im)\bLoop version:\s*(v\d+\.\d+\.\d+)\b')
+    if (-not $versionMatch.Success) { throw 'Loop version missing from docs/loop.md' }
+    $currentVersion = $versionMatch.Groups[1].Value
     $script:exceptions = @()
     $allowPath = Join-Path $Root 'tools/loop-lint.allow'
     if (Test-Path -LiteralPath $allowPath -PathType Leaf) {
@@ -47,9 +51,9 @@ try {
             if ($line -cmatch '\b(C|N|P)[0-9]+[a-z]?-[a-z]|\bS[0-9]+-status\b') {
                 Write-Problem $path $number 'stale-id' $line
             }
-            if ($line -match '(?i)\b(loop v[12]\b|(?<!/)v2\.[12]\b)') { Write-Problem $path $number 'stale-version' $line }
-            if ($line -match '\bfeat[/]' -and $line -notmatch '(fix|refactor|docs|chore)/') {
-                Write-Problem $path $number 'feat-only' $line
+            foreach ($version in [regex]::Matches($line, '(?i)\bloop\s+(v\d+\.\d+\.\d+)\b')) {
+                if ($version.Groups[1].Value -ine $currentVersion -and
+                    $line -notmatch '(?i)\b(since|introduced|history|changelog|formerly|before|until)\b') { Write-Problem $path $number 'stale-version' $line; break }
             }
 
             $missing = $false

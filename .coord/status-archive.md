@@ -235,6 +235,10 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop27-one-ready-check | One ready check: `merge-preflight -Ready` tests card state and verdict, STATUS row, tier reviews, tidy commits and file scope, then prints READY with the chat to type `/merge-task` in (user, 2026-11-28) | Medium | Medium | done |
+| Loop25-doc-budgets | `docs/loop.md` 9.2 to 8.0 KB (two blocks moved word for word to `docs/loop-sessions.md`); `.coord/lessons.md` 15.8 to 2.5 KB (older rows to `lessons-archive.md`); no rule changed (user, 2026-11-28) | Low | Small | done |
+| Loop24-loop-check-fixes | Loop23b leftovers: files-overlap empty Files fix, `merge-preflight -Check` card-section warning, shared hook error log, lint cleanup, poteto Stop hook fast exit; guard.mode unchanged (user, 2026-11-28) | Medium | Medium | done |
+| T23-ci-gate-warn | Ran the CI gate once on dev (green, 1m17s) and added a warn-only push-to-dev trigger; no Dependabot (user, 2026-11-28) | Low | Small | done |
 | Loop23-dev-loop-neostack | Umbrella: Dev Loop = pstack engine + NeoStack frame (our locked rules); precedence map, hook and lint audit, chat-tree start rule, Codex-use check, CI and PR research; children Loop23a.. merge into `chore/Loop23-dev-loop-neostack`, director merges to dev. Card `.claude/worktrees/chore/Loop23-dev-loop-neostack/.coord/tasks/Loop23-dev-loop-neostack.md`; branch `chore/Loop23-dev-loop-neostack` (user via Loop Hub 5, 2026-11-27) | Medium | Medium | done |
 | &nbsp;&nbsp;Loop23c-pstack-update | Child of Loop23: adapt our files to pstack 0.15.48; `docs/pstack.md` (precedence, Codex builds, upgrade checklist); user-scope rule fixes; name fixes; mirror. Card in `.coord/tasks/` | Low | Low | done |
 | &nbsp;&nbsp;Loop23e-codex-use | Child of Loop23: one Codex-use rule (`docs/agents.md` "When Codex runs"), Check-phase warning, long-run prompt hook, Codex no-internet answer. Cap bypassed once by the user, 2026-11-28 | Medium | Medium | done |

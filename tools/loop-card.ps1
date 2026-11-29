@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 try {
     $common = (& git -C $Root rev-parse --path-format=absolute --git-common-dir 2>$null)
     if ($LASTEXITCODE -eq 0 -and $common) { $Root = Split-Path $common.Trim() -Parent }
-} catch { }
+} catch { Write-HookError 'loop-card.ps1' $_.Exception.Message }
 $status = Join-Path $Root '.coord/STATUS.md'
 
 $live = @()

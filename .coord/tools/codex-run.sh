@@ -6,7 +6,7 @@
 #        CODEX_SANDBOX workspace-write (default) or read-only. CODEX_NETWORK=1 opts into network.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
-role="${1:?role: quick|worker|terra|director|backup|reviewer}"; task="${2:?task id, e.g. A1-function-contract-separation}"; file="${3:?task file}"; shift 3
+role="${1:?role: quick|worker|terra|director|backup|reviewer}"; task="${2:?task id, e.g. Loop24-loop-check-fixes}"; file="${3:?task file}"; shift 3
 EXTRA=("$@")
 NETWORK_ARGS=()
 if [[ "${CODEX_NETWORK:-0}" == 1 ]]; then NETWORK_ARGS=(-c sandbox_workspace_write.network_access=true); fi

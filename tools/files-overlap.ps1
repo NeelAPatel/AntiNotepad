@@ -1,11 +1,12 @@
 <#
-Loop v3.1: compares an item's Files with other item checkouts, including the main checkout.
+Compares an item's Files with other item checkouts, including the main checkout.
 Usage: pwsh -NoProfile -File tools/files-overlap.ps1 -Task <ID-slug>
 Exit 0 = no overlap or hot-file warnings only; exit 1 = a shared non-hot file or Git failure.
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$Task,
+    [string]$Task,
+    [switch]$SelfTest,
     [string[]]$HotFiles = @(
         'product/AntiNotepad/SelfTest/Contracts.cs',
         'product/AntiNotepad/SelfTest/*.cs',
@@ -24,10 +25,25 @@ function Get-CardFiles([string]$CardPath) {
     if (-not (Test-Path -LiteralPath $CardPath -PathType Leaf)) { return $null }
     $text = [IO.File]::ReadAllText($CardPath)
     $section = [regex]::Match($text, '(?ms)^## Files\s*\r?\n(.*?)(?=^##\s|\z)')
-    if (-not $section.Success) { return @() }
-    @([regex]::Matches($section.Groups[1].Value, '(?m)^\s*-\s+`([^`]+)`') |
+    if (-not $section.Success) { return ,@() }
+    return ,@([regex]::Matches($section.Groups[1].Value, '(?m)^\s*-\s+`([^`]+)`') |
         ForEach-Object { $_.Groups[1].Value.Trim().Replace('\', '/') } | Where-Object { $_.Length -gt 0 })
 }
+
+if ($SelfTest) {
+    $test = Join-Path ([IO.Path]::GetTempPath()) ('overlap-' + [guid]::NewGuid().ToString('N'))
+    try {
+        [IO.File]::WriteAllText($test, "# Card`n")
+        $files = Get-CardFiles $test
+        if ($null -eq $files -or @($files).Count -ne 0) { throw 'missing Files section' }
+        [IO.File]::WriteAllText($test, "## Files`n`n## Plan`n")
+        $files = Get-CardFiles $test
+        if ($null -eq $files -or @($files).Count -ne 0) { throw 'empty Files section' }
+        if ($null -ne (Get-CardFiles "$test-missing")) { throw 'missing card' }
+        'FILES OVERLAP SELFTEST PASS'; exit 0
+    } finally { Remove-Item -LiteralPath $test -Force -ErrorAction SilentlyContinue }
+}
+if (-not $Task) { throw 'Task is required' }
 
 $repoRoot = & git -C $PSScriptRoot rev-parse --show-toplevel
 if ($LASTEXITCODE -ne 0) { Write-Host 'FILES-OVERLAP: FAIL (cannot find repository root)'; exit 1 }

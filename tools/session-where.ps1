@@ -51,5 +51,5 @@ try {
     "Next: $($nextByPhase[$phase])"
     "Card: $cardRel"
 }
-catch { }
+catch { try { . (Join-Path $PSScriptRoot 'loop-common.ps1'); Write-HookError 'session-where.ps1' $_.Exception.Message } catch { } }
 exit 0

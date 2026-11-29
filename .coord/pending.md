@@ -5,6 +5,8 @@ Rows not in work now: proposed, needs you, planned, paused and deferred (user or
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
 | **Next up (user, 2026-11-16: higher priority than the rest; order is a proposal)** | | | | |
+| Loop22-handover-orchestrator | Director hand-over: `/handover-orchestrator` or the smaller fix in `.coord/research/handover-analysis.md` (director-notes hook fix, notes rule, successor message); scope is the user's. Card in `.coord/tasks/` (user, 2026-11-23; restarted 2026-11-28; paused by the user 2026-11-28) | Medium | Medium | paused |
+| Loop26-pr-trial | Trial one review-only PR on a Medium item, local merge unchanged (Loop23g option B). Card in `.coord/tasks/` (user, 2026-11-28) | Low | Small | approved, parked until user names a Medium item at hand test |
 | Loop15-preflight-stale-head | merge-preflight fails on "stale Head" at many merges; Findings first (may drop). Card in `.coord/tasks/` (user via Master 6, 2026-11-18) | Low | Small | request |
 | T15-ffmpeg-frame-capture-trial | Trial: record the dev window with ffmpeg, tile frames into one sheet so Claude can judge motion. Card in `.coord/tasks/`. Test 1 done; worktree `chore/T15-ffmpeg-frame-capture-trial` kept. Paused by the user 2026-11-17 | Low | Small | paused |
 | **Era 1 start (Master 2 priority, 2026-11-01: done rows first, then run order; numbers only on your yes)** | | | | |

@@ -4,6 +4,8 @@
 param(
     [string]$Task,
     [string]$Base = 'dev',
+    [switch]$Check,
+    [switch]$Ready,
     [switch]$SelfTest,
     [switch]$Offline,
     [switch]$SkipBuilds
@@ -25,12 +27,6 @@ function Test-BaseAncestry([string]$Root, [string]$BaseRef, [string]$BranchRef) 
     if ($LASTEXITCODE -eq 0) { return $true }
     if ($LASTEXITCODE -eq 1) { return $false }
     throw "cannot compare $BaseRef with item branch"
-}
-
-# Reject empty sections and template values after an optional bullet and bold field label.
-function Test-UnfilledSection([string]$Text) {
-    [string]::IsNullOrWhiteSpace($Text) -or
-        $Text -match '(?m)^[^\S\r\n]*(?:[-*][^\S\r\n]+)?(?:\*\*[^*\r\n]+:\*\*[^\S\r\n]*)?<[^>\r\n]+>(?=\s|$)'
 }
 
 # Accept the gate tip or an ancestor whose later tree changes are limited to this item's card, reports and STATUS.
@@ -146,78 +142,191 @@ if ($SelfTest) {
         $baseTip = (Invoke-Git $temp @('rev-parse', 'HEAD')) -join ''
         Invoke-Git $temp @('commit', '--allow-empty', '-qm', 'child') | Out-Null
         if (-not (Test-BaseAncestry $temp $baseTip 'HEAD') -or (Test-BaseAncestry $temp 'HEAD' $baseTip)) { throw 'base ancestry test failed' }
+        # Exercise the real command in an isolated repository, including output and independent failures.
+        $fixture = Join-Path $temp 'fixture'
+        New-Item -ItemType Directory -Force (Join-Path $fixture 'tools'), (Join-Path $fixture '.coord/tasks'), (Join-Path $fixture '.coord/reports') | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot 'merge-preflight.ps1'), (Join-Path $PSScriptRoot 'loop-common.ps1') (Join-Path $fixture 'tools')
+        Invoke-Git $fixture @('init', '-q', '-b', 'dev') | Out-Null
+        Invoke-Git $fixture @('config', 'user.name', 'Test') | Out-Null
+        Invoke-Git $fixture @('config', 'user.email', 'test@example.invalid') | Out-Null
+        Invoke-Git $fixture @('add', 'tools') | Out-Null
+        Invoke-Git $fixture @('commit', '-qm', 'base') | Out-Null
+        Invoke-Git $fixture @('checkout', '-qb', 'chore/T1-demo') | Out-Null
+        $cardPath = Join-Path $fixture '.coord/tasks/T1-demo.md'
+        $statusPath = Join-Path $fixture '.coord/STATUS.md'
+        $reviewPath = Join-Path $fixture '.coord/reports/T1-demo.review.md'
+        $gatePath = Join-Path $fixture '.coord/reports/T1-demo.gate.md'
+        $card = "Tier: Medium`nState: accepted`nDirector: Loop Hub 5 local_abc123`n## Request`nfilled`n## Plan`nfilled`n## Approve`nfilled`n## Files`n- ``example.txt```n## Check`n- Verdict: accepted.`n## Hand test`nnone needed`n"
+        [IO.File]::WriteAllText($cardPath, $card)
+        Invoke-Git $fixture @('add', '.coord/tasks/T1-demo.md') | Out-Null
+        Invoke-Git $fixture @('commit', '-qm', 'T1-demo: fixture') | Out-Null
+        function Run-Fixture([string]$body, [string]$status, [string]$review, [string]$subject = 'T1-demo: fixture') {
+            [IO.File]::WriteAllText($cardPath, $body)
+            [IO.File]::WriteAllText($statusPath, $status)
+            [IO.File]::WriteAllText($reviewPath, $review)
+            Invoke-Git $fixture @('add', '.coord/tasks/T1-demo.md') | Out-Null
+            & git -C $fixture commit -q --allow-empty --amend -m $subject 2>$null
+            if ($LASTEXITCODE -ne 0) { Invoke-Git $fixture @('commit', '-qm', $subject) | Out-Null }
+            $tip = (Invoke-Git $fixture @('rev-parse', 'HEAD')) -join ''
+            [IO.File]::WriteAllText($gatePath, "GATE: PASS`nHead: $tip`n")
+            $result = @(& pwsh -NoProfile -File (Join-Path $fixture 'tools/merge-preflight.ps1') -Task T1-demo -Ready -SkipBuilds 2>&1)
+            return [pscustomobject]@{ Output = ($result -join "`n"); Code = $LASTEXITCODE }
+        }
+        $status = '| T1-demo | x | Medium | Medium | accepted |'
+        $r = Run-Fixture $card $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 5\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'State: accepted','State: approved' -replace 'Verdict: accepted','Verdict: pending') $status 'VERDICT: accept'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'card state' -or $r.Output -notmatch 'Check verdict' -or $r.Output -notmatch 'READY: no') { throw "multiple gaps fixture failed: $($r.Output)" }
+        $r = Run-Fixture $card '| T1-demo | x | Medium | Medium | building |' 'VERDICT: rework'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'STATUS row' -or $r.Output -notmatch 'review rework') { throw "status/review fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High') $status 'VERDICT: accept'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'design review') { throw "design fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Director: Loop Hub 5 local_abc123\n','') $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'Loop Hub 5') { throw "director fallback fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Director: Loop Hub 5 local_abc123','Director: Loop Hub 5') $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'In Loop Hub 5; ask Parent for the link') { throw "title-only director fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High' -replace '## Hand test', "- Design review: accept-with-followup`n## Hand test") $status 'VERDICT: accept'
+        if ($r.Code -ne 0) { throw "accepted design fixture failed: $($r.Output)" }
+        [IO.File]::WriteAllText((Join-Path $fixture 'outside.txt'), 'outside')
+        Invoke-Git $fixture @('add', 'outside.txt') | Out-Null
+        $r = Run-Fixture $card $status 'VERDICT: accept'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'out-of-scope file') { throw "scope fixture failed: $($r.Output)" }
+        Invoke-Git $fixture @('rm', '-q', 'outside.txt') | Out-Null
+        $r = Run-Fixture $card $status 'VERDICT: accept' 'fixup! T1-demo: fixture'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'untidy commit') { throw "commit fixture failed: $($r.Output)" }
+        $umbrella = $card + "`n## Children`n- T2-child`n"
+        $r = Run-Fixture $umbrella $status 'VERDICT: accept' 'T2-child: fixture'
+        if ($r.Code -ne 0) { throw "umbrella child commit fixture failed: $($r.Output)" }
+        $r = Run-Fixture $umbrella $status 'VERDICT: accept' 'squash! T2-child: fixture'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'untidy commit') { throw "umbrella squash fixture failed: $($r.Output)" }
         'MERGE PREFLIGHT SELFTEST PASS'; exit 0
     } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+}
+if ($Check) {
+    try {
+        if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'invalid task name' }
+        $card = Join-Path (Split-Path -Parent $PSScriptRoot) ".coord/tasks/$Task.md"
+        $text = [IO.File]::ReadAllText($card)
+        foreach ($problem in @(Get-CardSectionProblems $text)) { Write-Output "WARN: $problem" }
+    } catch { Write-Output "WARN: card check failed: $($_.Exception.Message)" }
+    exit 0
 }
 try {
     if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'invalid task name' }
     if ($Base -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$') { throw 'invalid base name' }
     $root = (Invoke-Git $PSScriptRoot @('rev-parse', '--show-toplevel')) -join ''
     $trees = @(Invoke-Git $root @('worktree', 'list', '--porcelain'))
-    if ($Base -ceq 'dev' -and $trees[0].Substring(9) -ne $root.Replace('\', '/')) { throw 'run from the main checkout' }
+    $main = $trees[0].Substring(9)
+    $problems = [Collections.Generic.List[string]]::new()
+    function Check-Item([scriptblock]$Test) {
+        try { & $Test } catch { $problems.Add($_.Exception.Message) }
+    }
+    if (-not $Ready -and $Base -ceq 'dev' -and $main -ne $root.Replace('\', '/')) { $problems.Add('run from the main checkout') }
     $branches = @(Invoke-Git $root @('for-each-ref', '--format=%(refname:short)', 'refs/heads') |
         Where-Object { $_ -cmatch $branchPattern -and $Matches.slug -ceq $Task })
-    if ($branches.Count -ne 1) { throw 'expected exactly one local item branch' }
+    if ($branches.Count -ne 1) { throw 'expected exactly one local item branch; create or identify the item branch' }
     $branch = $branches[0]
     $checkout = $null; $path = $null
     foreach ($line in $trees) {
         if ($line -like 'worktree *') { $path = $line.Substring(9) }
         elseif ($line -ceq "branch refs/heads/$branch") { $checkout = $path }
     }
-    if (-not $checkout) { throw 'item branch has no checkout' }
+    if (-not $checkout) { throw 'item branch has no checkout; create its worktree' }
+    if ($Ready -and $checkout -ne $root.Replace('\', '/')) { $problems.Add('run -Ready from the item worktree') }
     $text = (Invoke-Git $root @('show', "${branch}:.coord/tasks/$Task.md")) -join "`n"
-    foreach ($phase in @('Request', 'Plan', 'Approve', 'Check', 'Hand test')) {
-        $name = if ($phase -eq 'Approve') { '(?:Approve|Go)' } else { [regex]::Escape($phase) }
-        $section = [regex]::Match($text, "(?ms)^## $name[^\S\r\n]*\r?\n(.*?)(?=^##\s|\z)")
-        if (-not $section.Success -or (Test-UnfilledSection $section.Groups[1].Value)) {
-            throw "$phase section missing or unfilled"
-        }
-        if ($phase -eq 'Check') {
-            foreach ($line in $section.Groups[1].Value -split '\r?\n') {
-                if ($line -match 'ask the user' -and $line -notmatch 'answered') { throw 'open ask the user line' }
-            }
-        }
+    foreach ($problem in @(Get-CardSectionProblems $text)) { $problems.Add("$problem; fill the card") }
+    if ($text -notmatch '(?im)^State:\s*accepted\s*$') { $problems.Add('card state is not accepted; set State: accepted') }
+    $checkSection = [regex]::Match($text, '(?ms)^## Check\s*\r?\n(.*?)(?=^##\s|\z)').Groups[1].Value
+    if ($checkSection -notmatch '(?im)^\s*[-*]?\s*Verdict:\s*accepted\.?\s*$') { $problems.Add('Check verdict is not accepted; record Verdict: accepted') }
+    Check-Item {
+        $status = [IO.File]::ReadAllText((Join-Path $main '.coord/STATUS.md'))
+        $row = @($status -split '\r?\n' | Where-Object { $_ -match ('^\|\s*(?:&nbsp;|\s)*`?' + [regex]::Escape($Task) + '`?\s*\|') })
+        if ($row.Count -ne 1 -or $row[0] -notmatch '\|\s*(?:accepted|hand-tested)\s*\|\s*$') { throw 'STATUS row missing or not accepted/hand-tested; update the main checkout STATUS row' }
     }
-    Write-Host 'CHECK: branch card phases filled; no open ask the user line'
-    $changes = @(Invoke-Git $checkout @('status', '--porcelain', '--untracked-files=no'))
-    if (@($changes | Where-Object { $_ -cnotmatch '^.. (\.coord/(STATUS|pending|lessons|status-archive)\.md|\.claude/settings\.json)$' }).Count) { throw 'dirty item checkout' }
-    if (-not (Test-BaseAncestry $root $Base $branch)) { throw "behind ${Base}: rebase the item onto $Base" }
-    $isUmbrella = $text -match '(?im)^## Children\s*\r?\n\s*[-*]\s+`?[A-Z][A-Za-z0-9]*-'
-    if (-not $isUmbrella -and @(Invoke-Git $root @('rev-list', '--merges', "$Base..$branch")).Count) {
-        throw "branch has merge commits: rebase onto $Base"
-    }
-    Write-Host "CHECK: item checkout clean except STATUS and settings.json drift; caught up with $Base"
-
+    $tier = [regex]::Match($text, '(?im)^Tier:\s*(Low|Medium|High)\b').Groups[1].Value
+    if (-not $tier) { $problems.Add('tier missing; record Low, Medium, or High') }
     $reports = Join-Path $checkout '.coord/reports'
-    $gate = @(Get-ChildItem -LiteralPath $reports -File | Where-Object {
-        $_.Name -cmatch "^$([regex]::Escape($Task))(?:-r[0-9]+)?\.gate\.md$"
-    } | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1)
-    if (-not $gate.Count) { throw 'gate report missing' }
-    $report = [IO.File]::ReadAllText($gate[0].FullName)
-    $head = (Invoke-Git $root @('rev-parse', $branch)) -join ''
-    if ($report -notmatch '(?m)^GATE: PASS\r?$') { throw 'newest gate did not pass' }
-    if ($report -match '(?m)^Head: [0-9a-f]{40}-dirty\r?$') { throw 'gate ran on a dirty tree: commit the card and re-run the gate' }
-    if (-not (Test-GateHead $root $Task $head $report)) { throw 'stale Head: re-run the gate' }
-    Write-Host "CHECK: newest gate PASS at $head ($($gate[0].Name))"
-    if ($report -cnotmatch "(?m)^Head: $head\r?`$") {
-        Write-Host 'CHECK: commits after the gate touch only the card, reports and STATUS'
+    if ($tier -in @('Medium', 'High')) {
+        Check-Item {
+            $rounds = @(Get-ChildItem -LiteralPath (Join-Path $checkout '.coord/tasks') -File | Where-Object { $_.Name -cmatch ('^' + [regex]::Escape($Task) + '-r([0-9]+)\.md$') } | ForEach-Object { [int]([regex]::Match($_.Name, '-r([0-9]+)\.md$').Groups[1].Value) } | Sort-Object -Descending)
+            $round = if ($rounds.Count) { "$Task-r$($rounds[0])" } else { $Task }
+            $reviewPath = Join-Path $reports "$round.review.md"
+            if (-not (Test-Path -LiteralPath $reviewPath -PathType Leaf)) { throw "Codex review missing for ${round}; run the review" }
+            $review = [IO.File]::ReadAllText($reviewPath)
+            $verdict = [regex]::Match($review, '(?im)^VERDICT:\s*(accept|rework|ask-user)\s*$')
+            if (-not $verdict.Success) { throw "Codex review verdict missing for ${round}; record VERDICT" }
+            Write-Host "CHECK: $round Codex review VERDICT: $($verdict.Groups[1].Value)"
+            if ($verdict.Groups[1].Value -ne 'accept') { throw "Codex review $($verdict.Groups[1].Value) for ${round}; resolve it and review again" }
+        }
     }
-
+    if ($tier -eq 'High' -and ($checkSection -match '(?im)^\s*(?:-\s*)?Design review[^\r\n]*\brework\b' -or $checkSection -notmatch '(?im)^\s*(?:-\s*)?Design review:?\s+[^\r\n]*\baccept(?:-with-followup)?\b[^\r\n]*$')) { $problems.Add('design review missing or not accepted; record its accepted verdict in Check') }
+    $isUmbrella = $text -match '(?im)^## Children\s*\r?\n\s*[-*]\s+`?[A-Z][A-Za-z0-9]*-'
+    Check-Item {
+        $subjects = @(Invoke-Git $root @('log', '--no-merges', '--format=%s', "$Base..$branch"))
+        foreach ($subject in $subjects) {
+            $valid = if ($isUmbrella) { $subject -cmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+: ' } else { $subject.StartsWith("${Task}: ", [StringComparison]::Ordinal) }
+            if (-not $valid) { throw "untidy commit subject '$subject'; squash fixup/squash commits and use an item prefix" }
+        }
+    }
+    Check-Item {
+        $filesSection = [regex]::Match($text, '(?ms)^## Files\s*\r?\n(.*?)(?=^##\s|\z)')
+        $allowed = @([regex]::Matches($filesSection.Groups[1].Value, '`([^`\r\n]+)`') | ForEach-Object { $_.Groups[1].Value })
+        if (-not $allowed.Count) { throw 'card Files list missing; list the allowed paths' }
+        $changed = @(Invoke-Git $root @('diff', '--name-only', '--no-renames', "$Base...$branch"))
+        $own = '^\.coord/(?:tasks|reports)/' + [regex]::Escape($Task) + '(?:[-.]|$)'
+        foreach ($file in $changed) { if ($file -cnotin $allowed -and $file -cnotmatch $own) { throw "out-of-scope file ${file}; resolve the Files list or remove the change" } }
+    }
+    Check-Item {
+        $changes = @(Invoke-Git $checkout @('status', '--porcelain', '--untracked-files=no'))
+        if (@($changes | Where-Object { $_ -cnotmatch '^.. (\.coord/(STATUS|pending|lessons|status-archive)\.md|\.claude/settings\.json)$' }).Count) { throw 'dirty item checkout; commit tracked changes' }
+    }
+    Check-Item { if (-not (Test-BaseAncestry $root $Base $branch)) { throw "behind ${Base}: rebase the item onto $Base" } }
+    Check-Item {
+        if (-not $isUmbrella -and @(Invoke-Git $root @('rev-list', '--merges', "$Base..$branch")).Count) { throw "branch has merge commits: rebase onto $Base" }
+    }
+    Check-Item {
+        $gate = @(Get-ChildItem -LiteralPath $reports -File | Where-Object { $_.Name -cmatch "^$([regex]::Escape($Task))(?:-r[0-9]+)?\.gate\.md$" } | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1)
+        if (-not $gate.Count) { throw 'gate report missing; run the gate' }
+        $report = [IO.File]::ReadAllText($gate[0].FullName)
+        $head = (Invoke-Git $root @('rev-parse', $branch)) -join ''
+        if ($report -notmatch '(?m)^GATE: PASS\r?$') { throw 'newest gate did not pass; fix and rerun the gate' }
+        if ($report -match '(?m)^Head: [0-9a-f]{40}-dirty\r?$') { throw 'gate ran on a dirty tree: commit the card and re-run the gate' }
+        if (-not (Test-GateHead $root $Task $head $report)) { throw 'stale Head: re-run the gate' }
+        Write-Host "CHECK: newest gate PASS ($($gate[0].Name))"
+    }
     if ($SkipBuilds) { Write-Host 'CHECK: per-commit builds skipped (-SkipBuilds)' }
-    else { Test-CommitBuilds $root $branch $Task }
-
-    & git -C $root diff --cached --quiet
-    if ($LASTEXITCODE -ne 0) { throw 'staged changes in main checkout' }
-    $path = (Invoke-Git $root @('rev-parse', '--path-format=absolute', '--git-path', 'MERGE_HEAD')) -join ''
-    if (Test-Path -LiteralPath $path) { throw 'merge in progress: MERGE_HEAD' }
-    $mainBranch = (Invoke-Git $root @('branch', '--show-current')) -join ''
-    if ($mainBranch -ceq $Base) { Write-Host "Base checkout on ${Base}: merge can run" }
-    elseif ($Base -ceq 'dev' -and $mainBranch -ceq $branch) { Write-Host 'Main checkout on item branch (-NoWorktree): switch to dev first' }
-    else { throw "run from the $Base checkout" }
-    if ($Base -ceq 'dev') { Write-Host "NEXT: in the merge, move the $Task row from STATUS Pending work to the Finished rows table in .coord/status-archive.md (state done)" }
-    Write-Host 'MERGE-PREFLIGHT: PASS (ready)'
+    else { Check-Item { Test-CommitBuilds $root $branch $Task } }
+    if (-not $Ready) {
+        Check-Item { & git -C $root diff --cached --quiet; if ($LASTEXITCODE -ne 0) { throw 'staged changes in main checkout; clear the index' } }
+        Check-Item {
+            $mergeHead = (Invoke-Git $root @('rev-parse', '--path-format=absolute', '--git-path', 'MERGE_HEAD')) -join ''
+            if (Test-Path -LiteralPath $mergeHead) { throw 'merge in progress: resolve MERGE_HEAD' }
+            $mainBranch = (Invoke-Git $root @('branch', '--show-current')) -join ''
+            if ($mainBranch -cne $Base) { throw "run from the $Base checkout" }
+        }
+    }
+    if ($problems.Count) {
+        if ($Ready) { Write-Host 'READY: no' } else { Write-Host 'MERGE-PREFLIGHT: FAIL' }
+        foreach ($problem in $problems) { Write-Host "- $problem" }
+        exit 1
+    }
+    if ($Ready) {
+        $director = Get-ReadyDirector $text $Task
+        if ($director.Fallback) { Write-Host "WARN: Director link missing; ask Parent for the link to $($director.Title)." }
+        $qualifier = if ($SkipBuilds) { ' (builds skipped)' } else { '' }
+        Write-Host "READY: $Task$qualifier. Merge the item by typing:"
+        Write-Host '```'
+        Write-Host "/merge-task $Task"
+        Write-Host '```'
+        if ($director.Fallback) { Write-Host "In $($director.Title); ask Parent for the link." }
+        else { Write-Host "In [$($director.Title)](#$($director.Id))." }
+    } else {
+        if ($Base -ceq 'dev') { Write-Host "NEXT: in the merge, move the $Task row from STATUS Pending work to the Finished rows table in .coord/status-archive.md (state done)" }
+        Write-Host 'MERGE-PREFLIGHT: PASS (ready)'
+    }
     exit 0
 } catch {
-    Write-Host "MERGE-PREFLIGHT: FAIL ($($_.Exception.Message))"
+    if ($Ready) { Write-Host 'READY: no' } else { Write-Host 'MERGE-PREFLIGHT: FAIL' }
+    Write-Host "- $($_.Exception.Message)"
     exit 1
 }
