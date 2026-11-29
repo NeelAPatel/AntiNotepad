@@ -21,7 +21,7 @@ User via A40-ui-library, 2026-11-28/29: fold A39a's button into `UI/Controls/But
 ## Plan
 - **After:** `UI/Controls/Buttons/` (`UiButton`, `ButtonSpec`+`Style`, `ButtonStyle`, pure `ButtonPaint`); steps in `ButtonTokens`; `Contrast.OnAccent`; 83 ms wash; Tonal backwash on pin; `Tip` for the 8 sites; `Kit.IconButton`/`Plain` thin callers; layer rules (Controls and UI.Motion free of feature UI and Model; Editor may use them); amber pair on Paper `#AF5B00`, Ink `#FFA554` only (user, 2026-11-29: "Yes, amber only").
 - **Must not change:** other palette values; toast, pager, menu behavior; show/hide path.
-- **Test plan:** `SelfTest/Controls.Buttons.cs`, `Controls.Tooltips.cs`; `CONTRACTS` rows. Hand test: side by side with lab build `out96\ControlLab.exe` (state grid, light and dark), each tooltip site, Tab shows a tip.
+- **Test plan:** `SelfTest/Controls.Buttons.cs`, `Controls.Tooltips.cs`; `CONTRACTS` rows. Hand test: side by side with lab build `out101\ControlLab.exe` (state grid, light and dark), each tooltip site, Tab shows a tip.
 - **Lab match (standing rule, 2026-11-29):** report table of each built constant vs lab files; Check re-runs it; mismatch is rework.
 - **Gates:** build 0 warnings; `--selftest`; gate; Tokens; contract `-Write`; speed baseline after; Codex review.
 
