@@ -89,6 +89,7 @@ Item chat review (2026-11-28), read the full diff; Codex checks were offline:
 - Within plan after three Codex stops that corrected the Plan (Loop15 already on dev; STATUS read from the main checkout; design review read from this `## Check`): `-Ready` and the director's plain run share one check body; `/merge-task` text untouched; Files respected.
 - One manager fix: restored the plain run's "NEXT: move the row to the archive" line that the build dropped.
 - Codex review (reviewer, `.coord/reports/Loop27-one-ready-check.review.md`): VERDICT rework, two proven findings (umbrella commit-prefix check; title-only Director became a bogus link). Fixed in round r2 (`.coord/reports/Loop27-one-ready-check-r2.md`), regression cases added, self-tests and gate PASS.
+- Round r2 review (`.coord/reports/Loop27-one-ready-check-r2.review.md`): VERDICT accept, both findings fixed, no new bug. The new ready check itself caught the missing r2 review before READY.
 - Tidy-up: history folded into card and tools commits; every subject starts `Loop27-one-ready-check:`.
 - Misses: none new; the Plan's wrong assumptions (Loop15 merged, STATUS location, design review report) were caught by Codex stopping, cause `plan`, lesson: read the base's archive and STATUS rules before listing a Plan.
 - Noticed: none.
