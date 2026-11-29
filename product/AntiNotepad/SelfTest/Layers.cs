@@ -45,6 +45,7 @@ internal static partial class SelfTest
         new("Model", "UI"),
         new("Model", "Editor"),
         new("Calc", null, AnyAntiNotepadNamespace: true),
+        new("Motion", "UI"),
         new("Theme", "UI"),
         new("Theme", "Editor"),
         new("Platform", "UI"),

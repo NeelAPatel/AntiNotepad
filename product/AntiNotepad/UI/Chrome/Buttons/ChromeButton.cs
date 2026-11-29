@@ -122,7 +122,7 @@ internal static class ChromeButton
         button.Click += (_, _) => click();
         Avalonia.Automation.AutomationProperties.SetName(button, name);
         ToolTip.SetTip(button, name);
-        ToolTip.SetShowDelay(button, ButtonTokens.TooltipDelayMs);
+        ToolTip.SetShowDelay(button, TimingTokens.TooltipDelayMs);
         return button;
     }
 

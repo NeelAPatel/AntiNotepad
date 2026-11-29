@@ -14,7 +14,7 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 - **Focus:** keep a visible focus ring, using the 2 px thick stroke. Field focus uses the accent if it reaches 3:1 against Surface, otherwise Ink; focus adorners must remain visible within their controls.
 - **Contrast:** model at least 4.5:1 for text and 3:1 for non-text marks. The selftest sweeps eight palettes with each default and eight accent overrides: primary text on accent; field rest and focus on Surface; toast text/action on its composited background; failure detail on Surface; empty-note hint on Surface and Canvas; markdown marker text on Canvas; placeholder text on Surface; toggle off/on on the Settings card composited over Canvas; and pager empty, filled and selected marks on Surface and Canvas. Hint and marker limitations are listed below. Clear tint over the desktop is modeled, not measured live.
 - **Labels and tooltips:** use concise, consistent US English and name the action or setting, including the current value where relevant to accessible dropdown names. Icon-only actions need an accessible name and an action-identifying tooltip; include a shortcut when one exists. Describe context that changes an action, such as the pane affected by swap, and explain disabled dependencies where applicable.
-- **Motion:** use `MotionTokens` and preserve fast show/hide; timing is outside the visual-literal ratchet.
+- **Motion:** keep durations and delays in `MotionTokens` and `TimingTokens`; `MotionTokens.HoverWash` names the 83 ms hover standard. Preserve fast show/hide; timing is outside the visual-literal ratchet.
 - **Size:** keep product C# files to 600 lines; named exceptions and their maximums are in `tools/size-exceptions.tsv`.
 
 ## How to extend
@@ -85,7 +85,6 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ButtonTokens.SaveQuitWidth` | `104` | `ButtonTokens.cs` |
 | `ButtonTokens.SaveRetryWidth` | `88` | `ButtonTokens.cs` |
 | `ButtonTokens.Target` | `ChromeTokens.ButtonSize` | `ButtonTokens.cs` |
-| `ButtonTokens.TooltipDelayMs` | `450` | `ButtonTokens.cs` |
 | `ChromeTokens.AccentDotSize` | `20` | `ChromeTokens.cs` |
 | `ChromeTokens.BadgeBottomPadding` | `2` | `ChromeTokens.cs` |
 | `ChromeTokens.BadgeCornerRadius` | `Shape.Key` | `ChromeTokens.cs` |

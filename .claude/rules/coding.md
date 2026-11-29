@@ -51,6 +51,9 @@ private static string Evaluate(string line)
 
 ## Design values
 New radius, font, color, shadow, opacity, motion and timer values go in `Theme/` or `Motion/` tokens; the gate's Tokens step counts literals.
+- Stock control templates are restyled with resources, never replaced.
+- A control is a `<Name>Spec` record plus a view.
+- Small satellite enums may share the Spec file.
 
 ## Files: one job each
 Split by **job**, not by line count. A part of a file is a separate job when at least one of these holds:

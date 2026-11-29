@@ -1,7 +1,7 @@
-// Shared dimensions and timing for chrome buttons.
+// Shared dimensions for chrome buttons.
 namespace AntiNotepad.Theme;
 
-/// <summary>Names the existing button geometry and tooltip timing.</summary>
+/// <summary>Names the existing button geometry.</summary>
 internal static class ButtonTokens
 {
     public const double CountBaseWidth = ChromeTokens.PagerCountBaseWidth;
@@ -20,7 +20,6 @@ internal static class ButtonTokens
     public const double Target = ChromeTokens.ButtonSize;
     public const double IconRadius = ChromeTokens.TopIconHoverRadius;
     public const double PlainRadius = Shape.Control;
-    public const int TooltipDelayMs = 450;
     public const double SaveRetryWidth = 88;
     public const double SaveQuitWidth = 104;
 }
