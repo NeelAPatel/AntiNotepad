@@ -1,7 +1,7 @@
 # A40b-timing-tokens: one home for UI timing values (first child of A40-ui-library)
 
 Tier: Low · tokens-tooling (constants moved, values unchanged, no pad-path logic change)
-State: pending
+State: approved
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
 Branch: `refactor/A40b-timing-tokens` in `.claude/worktrees/refactor/A40b-timing-tokens` (off `refactor/A40-ui-library`; made at Approve; merges back `--no-ff`, never to dev)
 Overrides: none
@@ -37,6 +37,7 @@ User, 2026-11-28: approved the A40a structure plan (`.coord/tasks/A40-ui-library
 Add one `CONTRACTS` row: timing values single-sourced in `TimingTokens`.
 
 ## Approve
+User, 2026-11-28 (to the A40 chat): "Build A40b~h in subchats from this chat. You will now be A40's manager". A40b plan approved as written; build in its own sub-chat (Level 1, Parent: the A40 chat).
 
 ## For Codex
 Role: worker (`docs/agents.md`), a small token move. Branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
