@@ -376,6 +376,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `TooltipTokens.ShadowRgb` | `0` | `TooltipTokens.cs` |
 | `TooltipTokens.ShadowRoom` | `8` | `TooltipTokens.cs` |
 | `TooltipTokens.ShortcutColumnWidth` | `40` | `TooltipTokens.cs` |
+| `TooltipTokens.ShortcutGap` | `16` | `TooltipTokens.cs` |
 | `Typography.Body` | `14` | `Typography.cs` |
 | `Typography.BodyEmphasis` | `14` | `Typography.cs` |
 | `Typography.Bold` | `FontWeight.Bold` | `Typography.cs` |

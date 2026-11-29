@@ -26,6 +26,8 @@ internal static partial class SelfTest
             "all four button appearances exist");
         Expect(Palette.Get("paper", false).Accent == Color.Parse("#AF5B00"), "Paper amber accent");
         Expect(Palette.Get("ink", true).Accent == Color.Parse("#FFA554"), "Ink amber accent");
+        Expect(Palette.Get("paper", false).Caret == Color.Parse("#C2571A")
+            && Palette.Get("ink", true).Caret == Color.Parse("#F2B84B"), "Paper and Ink caret colors stay unchanged");
 
         foreach (var palette in Palette.All)
             foreach (var accent in Palette.Accents.Select(value => (string?)value.Hex).Prepend(null))
@@ -55,11 +57,10 @@ internal static partial class SelfTest
                     Expect(Contrast.Ratio(face.Ink, ButtonPaint.SurfaceFill(ButtonStyle.Filled, state, p)) >= Contrast.Text,
                         $"filled {state} text contrast: {p.Name}, {p.Accent}");
                 }
-                var filledInk = Contrast.OnAccent(p);
-                var awayFromInk = Contrast.Luminance(filledInk) > .5 ? Colors.Black : Colors.White;
-                Expect(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Hover, p).Fill == Contrast.Over(awayFromInk, .12, p.Accent)
-                    && ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Pressed, p).Fill == Contrast.Over(awayFromInk, .24, p.Accent),
-                    $"filled mix steps: {p.Name}, {p.Accent}");
+                var endpoint = p.Dark ? Colors.White : Colors.Black;
+                Expect(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Hover, p).Fill == Contrast.Over(endpoint, .12, p.Accent)
+                    && ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Pressed, p).Fill == Contrast.Over(endpoint, .24, p.Accent),
+                    $"filled mix direction and steps: {p.Name}, {p.Accent}");
                 Expect(Contrast.Ratio(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Selected, p).Stroke,
                     ButtonPaint.SurfaceFill(ButtonStyle.Filled, ButtonState.Selected, p)) >= Contrast.Mark,
                     $"filled selected ring contrast: {p.Name}, {p.Accent}");
@@ -88,6 +89,11 @@ internal static partial class SelfTest
                     $"filled mode text choice: {p.Name}, {p.Accent}");
             }
 
+        var snow = Palette.Get("snow", false);
+        Expect(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Hover, snow).Fill == Color.Parse("#296DD8")
+            && ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Pressed, snow).Fill == Color.Parse("#245EBB"),
+            "Snow filled hover and pressed match the independent lab colors");
+
         var samplePalette = Palette.All[0];
         var styles = Enum.GetValues<ButtonStyle>();
         var buttons = styles.Select(style => UiButton.Create(new ButtonSpec
@@ -113,6 +119,14 @@ internal static partial class SelfTest
         if (sourceRoot is not null)
         {
             var product = Path.Combine(sourceRoot, "product", "AntiNotepad");
+            var kitSource = File.ReadAllText(Path.Combine(product, "UI", "Kit.cs"));
+            Expect(Regex.IsMatch(kitSource, @"new\[\]\s*\{\s*""plain""\s*,\s*""ui-button""\s*\}")
+                && kitSource.Contains("Class(buttonClass)", StringComparison.Ordinal),
+                "stock presenter chrome stays suppressed for menu plain and shared ui-button classes");
+            var uiButtonSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Buttons", "UiButton.cs"));
+            Expect(Regex.IsMatch(uiButtonSource, @"highlightFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
+                && !Regex.IsMatch(uiButtonSource, @"MotionTokens\.Win11Fast\b"),
+                "glyph highlight path uses the shared 83 ms hover duration without a 167 ms token");
             var builders = Directory.EnumerateFiles(product, "*.cs", SearchOption.AllDirectories)
                 .Where(path => !Path.GetRelativePath(product, path).StartsWith("SelfTest", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"\bnew\s+Button\s*(?:\(|\{)")

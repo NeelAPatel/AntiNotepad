@@ -11,6 +11,7 @@ internal static class TooltipTokens
     public const double PopupTopRoom = 2;
     public const double AnchorGap = 4;
     public const double ShortcutColumnWidth = 40;
+    public const double ShortcutGap = 16;
     public const double PopupChromeRadius = 0;
     public const byte ShadowRgb = 0;
     public const double ShadowBlur = Shape.DropdownShadowBlur / 2;

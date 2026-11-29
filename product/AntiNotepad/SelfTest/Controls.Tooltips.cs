@@ -35,6 +35,11 @@ internal static partial class SelfTest
             && first.Padding == TooltipTokens.Padding
             && first.Background is SolidColorBrush surface && surface.Color == palette.Surface,
             "card geometry and palette surface");
+        var shortcut = first?.Child is StackPanel { Children.Count: 2 } tooltipLines
+            && tooltipLines.Children[0] is Grid main && main.Children.Count > 1
+            && main.Children[1] is TextBlock shortcutText ? shortcutText : null;
+        Expect(TooltipTokens.ShortcutGap == 16 && shortcut is { } measuredShortcut
+            && measuredShortcut.Margin.Left == TooltipTokens.ShortcutGap, "shortcut margin measures the 16 px token");
         Expect(first?.Child is StackPanel { Children.Count: 2 }, "shortcut and disabled reason occupy separate lines");
 
         Tip.Set(anchor, "Open note", "Ctrl+O", "Choose a note first", palette);

@@ -73,7 +73,7 @@ internal static class Tip
         if (shortcut is not null)
         {
             var key = Text(shortcut, palette.Muted, palette);
-            key.Margin = new Thickness(Space.S, 0, 0, 0);
+            key.Margin = new Thickness(TooltipTokens.ShortcutGap, 0, 0, 0);
             Grid.SetColumn(key, 1);
             main.Children.Add(key);
         }

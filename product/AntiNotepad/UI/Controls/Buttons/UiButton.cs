@@ -139,7 +139,7 @@ internal static class UiButton
                 var active = button.IsEnabled && (button.IsPointerOver || button.IsKeyboardFocusWithin);
                 var from = glyph.HighlightOpacity;
                 var to = active ? 1.0 : 0.0;
-                highlightFade = Anim.Run(button, active ? MotionTokens.Win11Fast : MotionTokens.Win11Faster,
+                highlightFade = Anim.Run(button, MotionTokens.HoverWash,
                     t => glyph.HighlightOpacity = from + (to - from) * t,
                     easing: active ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
             }

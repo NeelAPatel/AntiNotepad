@@ -42,7 +42,7 @@ public sealed record Palette(
             C("#5B7F2A"), C("#94A08F"), C("#FBFCF8"), C("#4E8A5B")),
         new("ink", "Ink", true,
             C("#1C1B19"), C("#E8E4DA"), C("#8F897D"), C("#5E5A52"), C("#F0A05A"), C("#7FB7E6"), C("#C9A2F0"), C("#F2C46B"),
-            C("#7FB7E6"), C("#40F2B84B"), C("#6E695F"), C("#F07167"), C("#7CCB8A"), C("#1FFFFFFF"), C("#FFA554"), C("#F5F1E8"),
+            C("#7FB7E6"), C("#40F2B84B"), C("#6E695F"), C("#F07167"), C("#7CCB8A"), C("#1FFFFFFF"), C("#F2B84B"), C("#F5F1E8"),
             C("#9BD48E"), C("#7A7468"), C("#262522"), C("#FFA554")),
         new("midnight", "Midnight", true,
             C("#14171F"), C("#DCE3F0"), C("#8189A0"), C("#4E5468"), C("#FF8FB1"), C("#82AAFF"), C("#C792EA"), C("#7FE0C2"),

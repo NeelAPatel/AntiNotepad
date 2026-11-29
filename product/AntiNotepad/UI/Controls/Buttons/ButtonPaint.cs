@@ -18,7 +18,7 @@ internal static class ButtonPaint
         };
         var under = Contrast.Over(fill, fill.A / 255.0, palette.Surface);
         var ink = style == ButtonStyle.Filled
-            ? Contrast.OnAccent(palette)
+            ? Contrast.OnAccent(palette, under)
             : Contrast.EnsureOn(palette.Ink, under, Contrast.Text);
         var stroke = style switch
         {
@@ -37,7 +37,7 @@ internal static class ButtonPaint
         return Contrast.Over(fill, fill.A / 255.0, palette.Surface);
     }
 
-    /// <summary>Mixes the accent away from its selected text color by the locked state amount.</summary>
+    /// <summary>Mixes the accent toward the page's opposing color by the locked state amount.</summary>
     private static Color Filled(Palette palette, ButtonState state)
     {
         var amount = state switch
@@ -46,9 +46,8 @@ internal static class ButtonPaint
             ButtonState.Pressed or ButtonState.Selected => ButtonTokens.FilledPressed,
             _ => ButtonTokens.FilledRest,
         };
-        var ink = Contrast.OnAccent(palette);
-        var awayFromInk = Contrast.Luminance(ink) > .5 ? Colors.Black : Colors.White;
-        return Contrast.Over(awayFromInk, amount, palette.Accent);
+        var endpoint = palette.Dark ? Colors.White : Colors.Black;
+        return Contrast.Over(endpoint, amount, palette.Accent);
     }
 
     /// <summary>Returns the ink-wash alpha for a plain or outlined state.</summary>
