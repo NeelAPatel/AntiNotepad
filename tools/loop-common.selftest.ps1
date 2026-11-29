@@ -11,6 +11,13 @@ try {
     Assert (@(Get-CardSectionProblems $card).Count -eq 0) 'filled card'
     Assert (@(Get-CardSectionProblems ($card -replace '## Plan\nfilled', '## Plan`n<missing>')).Count -eq 1) 'unfilled card'
     Assert (@(Get-CardSectionProblems ($card -replace '## Check\nfilled', "## Check`nask the user")).Count -eq 1) 'open question'
+    $director = Get-ReadyDirector 'Director: Loop Hub 5 local_abc123' 'Loop1-test'
+    Assert ($director.Title -eq 'Loop Hub 5' -and $director.Id -eq 'local_abc123' -and -not $director.Fallback) 'director link'
+    $director = Get-ReadyDirector 'Director: Loop Hub 5' 'Loop1-test'
+    Assert ($director.Title -eq 'Loop Hub 5' -and $director.Id -eq '' -and $director.Fallback) 'title-only director fallback'
+    $director = Get-ReadyDirector 'Parent: Example Parent' 'A1-test'
+    Assert ($director.Title -eq 'Example Parent' -and $director.Fallback) 'parent fallback'
+    Assert ((Get-ReadyDirector '' 'A1-test').Title -eq 'Master 8') 'director prefix fallback'
     Write-HookError 'test.ps1' "failure`nline" $root
     Assert ((Get-Content (Join-Path $root 'build/hook-errors.log') -Raw) -match 'test\.ps1\tfailure line') 'hook error log'
     $blocked = Join-Path $root 'not-a-directory'; [IO.File]::WriteAllText($blocked, 'x')

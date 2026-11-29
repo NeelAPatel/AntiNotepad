@@ -53,7 +53,7 @@ Item chats set or clear their own title in the same step as their STATUS row: `d
 - **Progress checks:** two samples 30 s apart.
 - **Rule overrides:** name the rule once; on the user's go proceed and log it in `.coord/lessons.md`.
 - **Proposals go into `.coord/pending.md` at once** as unnumbered rows. Approve moves the row to STATUS; Merge to `.coord/status-archive.md`.
-- **Merging:** only directors merge, deepest child into parent first, then umbrella into dev. Never offer a merge, release or main move as a button or yes/no question. Say READY and give the exact `/merge-task <ID-slug>` for the user to type; a button click or yes is not the go. For any command or prompt the user must type, say what it does in one line, put it alone in a fenced code block, and name and link the chat as `[title](#local_<id>)` when it exists.
+- **Merging:** READY means the item-side preflight passed; the director adds no other item-side requirement. Only directors merge, deepest child into parent first, then umbrella into dev. Never offer a merge, release or main move as a button or yes/no question. Say READY and give the exact `/merge-task <ID-slug>` for the user to type; a button click or yes is not the go. For any command or prompt the user must type, say what it does in one line, put it alone in a fenced code block, and name and link the chat as `[title](#local_<id>)` when it exists.
 - Loop rules change only when `.coord/lessons.md` shows the same miss twice or the user asks.
 - **Hot-file budgets:** STATUS 8 KB, this file 8 KB, `.coord/lessons.md` 3 KB, cards 4 KB (`tools/loop-lint.ps1` warns); history goes to the `-archive.md` files.
 
