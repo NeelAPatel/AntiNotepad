@@ -33,3 +33,11 @@ Chrome buttons are built once per window, not in `ShowResident`/`HideResident`; 
 2. `PadView` tip is set on every pointer move: `Tip.Set` must be allocation-free when the text is unchanged.
 3. A stronger hover wash on every bar button (intended; hand test).
 4. Contrast sweep growth: each new check runs over 8 palettes x 9 accents; selftest time stays small (pure math).
+
+## Speed baseline before Build (2026-11-28, dev copy Blue slot, branch tip d4a195c, three fresh launches, 20 presses, first dropped)
+| median ms | p95 ms | sync median ms |
+|---|---|---|
+| 24.8 | 34.9 | 10.9 |
+| 26.7 | 32.1 | 11.1 |
+| 26.8 | 29.9 | 11.0 |
+Median of medians 26.7 ms, worst p95 34.9 ms. The A39b reference (23.5 / 31.7) was measured on another day; the after-run is compared with these numbers, same machine and method.
