@@ -23,10 +23,10 @@ User via A40-ui-library, 2026-11-28/29: build A40b to A40h in sub-chats, one wri
 - **After:** `UI/Controls/Buttons/` holds `UiButton`, `ButtonSpec` (+`Style`), `ButtonStyle`, pure `ButtonPaint`; steps in `ButtonTokens`; `Contrast.OnAccent` (light text in light, dark in dark, `BestText` under 4.5:1). Hover/press wash 83 ms both ways, press instant. Pin/keep-on-top get the Tonal backwash. `UI/Controls/Tooltips/Tip` replaces the 8 sites, delay from `TimingTokens`, focus shows it, Esc hides. `Kit.IconButton`/`Plain` stay as thin callers (deleted in A40h, callers remain). `UI/Chrome/ChromeButtons.cs` stays. Layer rules: Controls and UI.Motion free of feature UI and Model; Editor may use them.
 - **Expected time:** 2 to 3 hours with Codex and two baseline runs.
 - **Must not change:** palette values except the answered scope question; toast, pager and menu behavior; show/hide path.
-- **Scope questions:** one, below. Answer at Approve.
+
 - **Test plan:** `SelfTest/Controls.Buttons.cs`, `Controls.Tooltips.cs`: specs build; steps equal locked values and differ per state over 8 palettes x accents; Filled text 4.5:1, marks 3:1; `SetTip` only in `Tip`; `new Button` only in `Controls/Buttons` (named `PadMenu` allowance until A40e); no duration literal in `Controls/`. `CONTRACTS` row. Hand test: hover/press every bar button in both modes; hover each tooltip site (bar, delete, slots, menu, count chip, settings swatch); Tab to a button shows its tip.
 - **Gates:** build 0 warnings; `--selftest`; gate with the umbrella flags; Tokens step; design contract `-Write`; speed baseline x3 before and after (miss blocks Check); Codex review.
-- **Needs from you:** hands off the PC for about 5 minutes twice (baseline), the hand test, and the question below.
+- **Needs from you:** Approve, hands off the PC about 5 minutes twice (baseline), the hand test.
 
 ## Files
 - `product/AntiNotepad/UI/Controls/Buttons/` (moved `ChromeButton`, `ButtonSpec`; new `ButtonStyle`, `ButtonPaint`)
