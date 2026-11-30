@@ -196,26 +196,26 @@ internal static class UiButton
         switch (spec.Kind)
         {
             case ButtonKind.Icon:
-            {
-                var glyphColor = spec.Color ?? (style == ButtonStyle.Filled ? ButtonPaint.Face(style, ButtonState.Rest, palette).Ink : palette.Ink);
-                glyph = new GlyphIcon(spec.Icon!, glyphColor, ButtonTokens.IconSize)
                 {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                if (!spec.Toggled || spec.ToggledIcon is null) return glyph;
-                var pin = new GlyphIcon(spec.ToggledIcon, Color.FromArgb(Paint.PinnedGlyphAlpha, glyphColor.R, glyphColor.G, glyphColor.B), ButtonTokens.IconSize)
-                {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                return new Panel
-                {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Children = { pin, glyph },
-                };
-            }
+                    var glyphColor = spec.Color ?? (style == ButtonStyle.Filled ? ButtonPaint.Face(style, ButtonState.Rest, palette).Ink : palette.Ink);
+                    glyph = new GlyphIcon(spec.Icon!, glyphColor, ButtonTokens.IconSize)
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    };
+                    if (!spec.Toggled || spec.ToggledIcon is null) return glyph;
+                    var pin = new GlyphIcon(spec.ToggledIcon, Color.FromArgb(Paint.PinnedGlyphAlpha, glyphColor.R, glyphColor.G, glyphColor.B), ButtonTokens.IconSize)
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    };
+                    return new Panel
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Children = { pin, glyph },
+                    };
+                }
             case ButtonKind.Text:
                 text = new TextBlock
                 {

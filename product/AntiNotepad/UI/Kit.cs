@@ -93,14 +93,14 @@ internal static class Kit
         styles.Add(fg);
         // Plain buttons draw their own rounded hover; Fluent's square template fill must never show through.
         foreach (var buttonClass in new[] { "plain", "ui-button" })
-        foreach (var state in new[] { ":pointerover", ":pressed", ":focus-visible", "" })
-        {
-            var plain = new Avalonia.Styling.Style(x => (state.Length == 0 ? x.OfType<Button>().Class(buttonClass) : x.OfType<Button>().Class(buttonClass).Class(state))
-                .Template().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Name("PART_ContentPresenter"));
-            plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, Brushes.Transparent));
-            plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BorderBrushProperty, Brushes.Transparent));
-            styles.Add(plain);
-        }
+            foreach (var state in new[] { ":pointerover", ":pressed", ":focus-visible", "" })
+            {
+                var plain = new Avalonia.Styling.Style(x => (state.Length == 0 ? x.OfType<Button>().Class(buttonClass) : x.OfType<Button>().Class(buttonClass).Class(state))
+                    .Template().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Name("PART_ContentPresenter"));
+                plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, Brushes.Transparent));
+                plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BorderBrushProperty, Brushes.Transparent));
+                styles.Add(plain);
+            }
         var bar = new Avalonia.Styling.Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>());
         bar.Setters.Add(new Avalonia.Styling.Setter(Visual.OpacityProperty, .5));
         styles.Add(bar);
