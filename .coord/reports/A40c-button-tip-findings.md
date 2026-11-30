@@ -45,3 +45,12 @@ Median of medians 26.7 ms, worst p95 34.9 ms. The A39b reference (23.5 / 31.7) w
 ## Lab paths for Codex (moved from the card)
 - Lab record: `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\docs\research\control-library\` (`rules\LOCKED-DECISIONS.md`, `principles\BUTTON-PRINCIPLES.md`, `principles\TOOLTIP-PRINCIPLES.md`, `matrices\STATE-MATRIX-button.md`, `matrices\STATE-MATRIX-tooltip.md`).
 - Lab source: `C:\Users\Neel\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_fdc34f74-a5e0-4f81-8dcc-558ec877a463\control-lab\lab\Proposed\` (`ProposedPaint.cs`, `ActionButton*.cs`, `SpecialButton.cs`, `Tip.cs`). Lab build to compare by eye: `...\control-lab\out101\ControlLab.exe`.
+
+## Speed baseline after Build (2026-11-30, commit c7a53c7, Blue slot, 3 fresh launches, 19 runs each)
+| session | median ms | p95 ms | sync median ms | not focused |
+|---|---|---|---|---|
+| 1 | 21.9 | 29.3 | 10.4 | 0 |
+| 2 (first attempt read no log lines; re-run) | 27.0 | 29.8 | 10.7 | 0 |
+| 3 | 23.3 | 29.6 | 10.4 | 0 |
+
+Median of medians 23.3 ms (before 26.7); worst p95 29.8 ms (before 34.9). No miss.

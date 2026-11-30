@@ -1,7 +1,7 @@
 # A40c-button-tip: `UiButton` (four styles) and the `Tip` wrapper
 
 Tier: Medium · pad chrome, visible hover change, speed baseline, new layer rule
-State: checking
+State: accepted
 Branch: `refactor/A40c-button-tip` in `.claude/worktrees/refactor/A40c-button-tip` (off `refactor/A40-ui-library`; merges back `--no-ff`)
 Overrides: none
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
@@ -71,5 +71,8 @@ Role: worker. Branch is checked out: never switch, merge or commit. Read `AGENTS
 - Report `.coord/reports/A40c-button-tip.md` in template order plus section 10 "Lab match": `constant | product (file:line) | lab (file:line) | match`; list mismatches.
 
 ## Check
+Verdict: accepted
+Codex review r4 (`.coord/reports/A40c-button-tip-r4.review.md`): no findings; 22 locked Filled rows recomputed independently, min 4.51:1; Lab match re-read, all match. Build 0 warnings, SELFTEST PASS, gate pass (r4). Speed after Build: median of medians 23.3 ms (before 26.7), worst p95 29.8 ms (before 34.9); see findings report.
 
 ## Hand test
+User, 2026-11-30, Blue dev copy beside lab build out101: "Accept A40c --> ill try 40px as part of experimental tab." Noted outside A40c: dropdown selected row has no hover wash; expandables not in lab format.
