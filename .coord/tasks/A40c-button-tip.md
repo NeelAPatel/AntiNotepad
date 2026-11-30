@@ -37,6 +37,7 @@ User via A40-ui-library, 2026-11-28/29: fold A39a's button into `UI/Controls/But
 - `product/AntiNotepad/SelfTest/Layers.cs`
 - `product/AntiNotepad/SelfTest/UI.cs`
 - `product/AntiNotepad/Theme/ButtonTokens.cs`
+- `product/AntiNotepad/Theme/FilledFill.cs`
 - `product/AntiNotepad/Theme/Contrast.cs`
 - `product/AntiNotepad/Theme/Palette.cs`
 - `product/AntiNotepad/Theme/TooltipTokens.cs`
