@@ -10,15 +10,21 @@ internal static class ButtonPaint
     /// <summary>Calculates the palette colors for one appearance and state.</summary>
     public static (Color Fill, Color Ink, Color Stroke) Face(ButtonStyle style, ButtonState state, Palette palette)
     {
+        var filled = style == ButtonStyle.Filled ? FilledFill.Calculate(palette.Accent, palette.Dark) : default;
         var fill = style switch
         {
-            ButtonStyle.Filled => Filled(palette, state),
+            ButtonStyle.Filled => state switch
+            {
+                ButtonState.Hover => filled.HoverFill,
+                ButtonState.Pressed or ButtonState.Selected => filled.PressedFill,
+                _ => filled.RestFill,
+            },
             ButtonStyle.Tonal => Alpha(palette.Accent, TonalAlpha(palette.Dark, state)),
             _ => Alpha(palette.Ink, InkAlpha(palette.Dark, state)),
         };
         var under = Contrast.Over(fill, fill.A / 255.0, palette.Surface);
         var ink = style == ButtonStyle.Filled
-            ? Contrast.OnAccent(palette, under)
+            ? ButtonTokens.FilledText
             : Contrast.EnsureOn(palette.Ink, under, Contrast.Text);
         var stroke = style switch
         {
@@ -37,25 +43,12 @@ internal static class ButtonPaint
         return Contrast.Over(fill, fill.A / 255.0, palette.Surface);
     }
 
-    /// <summary>Mixes the accent toward the page's opposing color by the locked state amount.</summary>
-    private static Color Filled(Palette palette, ButtonState state)
-    {
-        var amount = state switch
-        {
-            ButtonState.Hover => ButtonTokens.FilledHover,
-            ButtonState.Pressed or ButtonState.Selected => ButtonTokens.FilledPressed,
-            _ => ButtonTokens.FilledRest,
-        };
-        var endpoint = palette.Dark ? Colors.White : Colors.Black;
-        return Contrast.Over(endpoint, amount, palette.Accent);
-    }
-
     /// <summary>Returns the ink-wash alpha for a plain or outlined state.</summary>
     private static double InkAlpha(bool dark, ButtonState state) => state switch
     {
         ButtonState.Hover => dark ? ButtonTokens.InkHoverDark : ButtonTokens.InkHoverLight,
         ButtonState.Pressed => dark ? ButtonTokens.InkPressedDark : ButtonTokens.InkPressedLight,
-        ButtonState.Selected => dark ? ButtonTokens.InkSelectedDark : ButtonTokens.InkSelectedLight,
+        ButtonState.Selected => dark ? ButtonTokens.SelectedTintDark : ButtonTokens.SelectedTintLight,
         _ => ButtonTokens.InkRest,
     };
 
@@ -64,7 +57,7 @@ internal static class ButtonPaint
     {
         ButtonState.Hover => dark ? ButtonTokens.TonalHoverDark : ButtonTokens.TonalHoverLight,
         ButtonState.Pressed => dark ? ButtonTokens.TonalPressedDark : ButtonTokens.TonalPressedLight,
-        ButtonState.Selected => ButtonTokens.TonalSelected,
+        ButtonState.Selected => dark ? ButtonTokens.SelectedTintDark : ButtonTokens.SelectedTintLight,
         _ => dark ? ButtonTokens.TonalRestDark : ButtonTokens.TonalRestLight,
     };
 

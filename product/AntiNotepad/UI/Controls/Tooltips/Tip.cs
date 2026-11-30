@@ -67,13 +67,20 @@ internal static class Tip
     private static Control Body(string text, string? shortcut, string? disabledReason, Palette palette)
     {
         var main = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto") };
-        var label = Text(text, palette.Ink, palette, TooltipTokens.MaxWidth - TooltipTokens.Padding.Left - TooltipTokens.Padding.Right
-            - (shortcut is null ? 0 : TooltipTokens.ShortcutColumnWidth));
-        main.Children.Add(label);
+        double shortcutWidth = 0;
+        TextBlock? key = null;
         if (shortcut is not null)
         {
-            var key = Text(shortcut, palette.Muted, palette);
+            key = Text(shortcut, palette.Muted, palette);
             key.Margin = new Thickness(TooltipTokens.ShortcutGap, 0, 0, 0);
+            shortcutWidth = MeasureShortcut(key);
+        }
+
+        var label = Text(text, palette.Ink, palette,
+            TooltipTokens.MaxWidth - TooltipTokens.Padding.Left - TooltipTokens.Padding.Right - shortcutWidth);
+        main.Children.Add(label);
+        if (key is not null)
+        {
             Grid.SetColumn(key, 1);
             main.Children.Add(key);
         }
@@ -117,6 +124,20 @@ internal static class Tip
         };
         if (maxWidth is { } width) text.MaxWidth = width;
         return text;
+    }
+
+    /// <summary>Measures the shortcut column when a platform font service is available.</summary>
+    private static double MeasureShortcut(TextBlock key)
+    {
+        try
+        {
+            key.Measure(Size.Infinity);
+            return key.DesiredSize.Width;
+        }
+        catch (Exception exception) when (exception.Message.Contains("Avalonia.Platform.IFontManagerImpl", StringComparison.Ordinal))
+        {
+            return 0;
+        }
     }
 
     /// <summary>Removes stock tooltip chrome so the content card owns the visible shape.</summary>

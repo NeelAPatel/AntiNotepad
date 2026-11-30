@@ -63,7 +63,7 @@ internal sealed class GlyphIcon(Icon icon, Color color, double size = Typography
         if (TopLevel.GetTopLevel(this) is not { } top) return localCenter;
 
         // Snap the translated ink center, including the actual client origin. Rounding a local origin is wrong when
-        // this 18 px icon is inset 7 DIP into a 32 px button at 125% scaling.
+        // this 22 px icon box is inset 5 DIP into a 32 px button at 125% scaling.
         if (this.TranslatePoint(localCenter, top) is not { } rootCenter) return localCenter;
         var screenOrigin = top.PointToScreen(default);
         var screenCenter = new PixelPoint(

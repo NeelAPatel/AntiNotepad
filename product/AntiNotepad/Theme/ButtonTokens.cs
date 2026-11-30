@@ -1,7 +1,9 @@
 // Shared dimensions for chrome buttons.
+using Avalonia.Media;
+
 namespace AntiNotepad.Theme;
 
-/// <summary>Names the existing button geometry.</summary>
+/// <summary>Names shared button dimensions, colors and state amounts.</summary>
 internal static class ButtonTokens
 {
     public const double CountBaseWidth = ChromeTokens.PagerCountBaseWidth;
@@ -18,7 +20,9 @@ internal static class ButtonTokens
     public const double DotRadius = ChromeTokens.PagerDotRadius;
     public const double DotBorderThickness = ChromeTokens.PagerDotBorderThickness;
     public const double Target = ChromeTokens.ButtonSize;
-    public const double IconRadius = ChromeTokens.TopIconHoverRadius;
+    public const double LargeTarget = 40;
+    public const double IconSize = 20;
+    public const double IconRadius = Shape.Control;
     public const double PlainRadius = Shape.Control;
     public const double SaveRetryWidth = 88;
     public const double SaveQuitWidth = 104;
@@ -26,10 +30,13 @@ internal static class ButtonTokens
     public const double InkRest = 0;
     public const double InkHoverDark = .14, InkHoverLight = .11;
     public const double InkPressedDark = .28, InkPressedLight = .24;
-    public const double InkSelectedDark = .38, InkSelectedLight = .36;
-    public const double FilledRest = 0, FilledHover = .12, FilledPressed = .24;
+    public const double SelectedTintDark = .30, SelectedTintLight = .24;
+    public static readonly Color FilledText = Color.Parse("#111111");
+    public const double FilledHover = .24, FilledPressed = .12;
+    public const double FilledPastelLift = .25, FilledPastelLightness = .86, FilledPastelChroma = .09;
+    public const double FilledPinkStart = .06;
+    public const double FilledTuneStep = .005;
     public const double TonalRestDark = .18, TonalRestLight = .14;
     public const double TonalHoverDark = .34, TonalHoverLight = .30;
     public const double TonalPressedDark = .52, TonalPressedLight = .48;
-    public const double TonalSelected = .60;
 }

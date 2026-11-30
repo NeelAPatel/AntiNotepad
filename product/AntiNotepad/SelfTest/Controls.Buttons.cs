@@ -1,45 +1,99 @@
 // Checks the shared button recipe, palette steps and build boundary.
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI;
+using AntiNotepad.UI.Controls;
 using AntiNotepad.UI.Controls.Buttons;
 
 namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    /// <summary>Checks the four appearances, locked state steps and contrast across every palette and accent.</summary>
+    /// <summary>Checks the four appearances, locked Filled colors and shared button behavior.</summary>
     private static bool ControlsButtonChecks(out string report)
     {
         var failures = new List<string>();
+        var lockedMinimum = double.MaxValue;
         void Expect(bool condition, string name)
         {
             if (!condition) failures.Add(name);
         }
 
         bool Near(double actual, double expected) => Math.Abs(actual - expected) <= 1.0 / 255;
+        bool NearColor(Color actual, Color expected) => Math.Abs(actual.R - expected.R) <= 1
+            && Math.Abs(actual.G - expected.G) <= 1 && Math.Abs(actual.B - expected.B) <= 1;
         double Alpha(Color color) => color.A / 255.0;
         Expect(MotionTokens.HoverWash == 83, "hover wash is 83 ms");
         Expect(Enum.GetValues<ButtonStyle>().SequenceEqual([ButtonStyle.Plain, ButtonStyle.Outlined, ButtonStyle.Filled, ButtonStyle.Tonal]),
             "all four button appearances exist");
+        Expect(ButtonTokens.IconRadius == 4 && ButtonTokens.IconSize == 20 && ButtonTokens.Target == 32 && ButtonTokens.LargeTarget == 40,
+            "icon radius, icon size and default/large targets match the lab");
+        Expect(ButtonTokens.SelectedTintDark == .30 && ButtonTokens.SelectedTintLight == .24,
+            "one selected tint is shared by button styles");
         Expect(Palette.Get("paper", false).Accent == Color.Parse("#AF5B00"), "Paper amber accent");
         Expect(Palette.Get("ink", true).Accent == Color.Parse("#FFA554"), "Ink amber accent");
         Expect(Palette.Get("paper", false).Caret == Color.Parse("#C2571A")
             && Palette.Get("ink", true).Caret == Color.Parse("#F2B84B"), "Paper and Ink caret colors stay unchanged");
+
+        var lockedRows = new (string Name, bool Dark, string Accent, string RestHex, string HoverHex, string PressedHex)[]
+        {
+            ("Paper default", false, "#AF5B00", "#C67C40", "#D49B6E", "#AE6D38"),
+            ("Snow default", false, "#2F7CF6", "#5193FD", "#7BADFD", "#4781DF"),
+            ("Sage default", false, "#4E8A5B", "#649F70", "#89B692", "#588C63"),
+            ("Amber", false, "#D9822B", "#E2934A", "#E9AD75", "#C78141"),
+            ("Red", false, "#E5484D", "#EF6867", "#F38C8B", "#D25C5B"),
+            ("Pink", false, "#D6409F", "#E163AE", "#E888C1", "#C65799"),
+            ("Violet", false, "#8E4EC6", "#A977D8", "#BE98E1", "#9569BE"),
+            ("Indigo", false, "#3E63DD", "#6688EB", "#8BA5F0", "#5A78CF"),
+            ("Blue", false, "#0090FF", "#4BA2FD", "#76B8FD", "#428FDF"),
+            ("Teal", false, "#12A594", "#3DB5A4", "#6CC7BA", "#369F90"),
+            ("Green", false, "#46A758", "#61B66E", "#87C891", "#55A061"),
+            ("Ink default", true, "#FFA554", "#FFA554", "#FFBB7D", "#E0914A"),
+            ("Midnight default", true, "#82AAFF", "#82AAFF", "#A0BEFF", "#7296E0"),
+            ("Graphite default", true, "#9DA5B4", "#9DA5B4", "#B5BBC6", "#8A919E"),
+            ("Amber", true, "#D9822B", "#D9822B", "#E2A05E", "#BF7226"),
+            ("Red", true, "#E5484D", "#E96165", "#EE878A", "#CD5559"),
+            ("Pink", true, "#D6409F", "#DC5FAF", "#E485C2", "#C2549A"),
+            ("Violet", true, "#8E4EC6", "#A978D3", "#BE98DE", "#956ABA"),
+            ("Indigo", true, "#3E63DD", "#6B88E5", "#8FA5EB", "#5E78CA"),
+            ("Blue", true, "#0090FF", "#0090FF", "#3DABFF", "#007FE0"),
+            ("Teal", true, "#12A594", "#12A594", "#4BBBAE", "#109182"),
+            ("Green", true, "#46A758", "#46A758", "#72BC80", "#3E934D"),
+        };
+        Expect(lockedRows.Count(row => !row.Dark) == 11 && lockedRows.Count(row => row.Dark) == 11,
+            "all 22 locked rows cover both modes");
+        foreach (var row in lockedRows)
+        {
+            var result = FilledFill.Calculate(Color.Parse(row.Accent), row.Dark);
+            var expected = new[] { Color.Parse(row.RestHex), Color.Parse(row.HoverHex), Color.Parse(row.PressedHex) };
+            var actual = new[] { result.RestFill, result.HoverFill, result.PressedFill };
+            for (var index = 0; index < actual.Length; index++)
+            {
+                Expect(NearColor(actual[index], expected[index]), $"filled {row.Name} state {index} differs: {actual[index]}");
+                var ratio = Contrast.Ratio(ButtonTokens.FilledText, actual[index]);
+                lockedMinimum = Math.Min(lockedMinimum, ratio);
+                Expect(ratio >= Contrast.Text, $"filled {row.Name} state {index} contrast: {ratio:F4}:1");
+            }
+        }
+        Expect(lockedMinimum >= 4.5 && lockedMinimum < 4.55, $"locked fills retain the 4.5:1 floor and ~4.51 minimum: {lockedMinimum:F4}:1");
 
         foreach (var palette in Palette.All)
             foreach (var accent in Palette.Accents.Select(value => (string?)value.Hex).Prepend(null))
             {
                 var p = palette.Customize(accent, "default");
                 var dark = p.Dark;
+                var highContrast = p.Id is "contrast-light" or "contrast-dark";
+                var selectedTint = dark ? ButtonTokens.SelectedTintDark : ButtonTokens.SelectedTintLight;
                 var inkSteps = new[]
                 {
                     (ButtonState.Rest, 0.0),
                     (ButtonState.Hover, dark ? .14 : .11),
                     (ButtonState.Pressed, dark ? .28 : .24),
-                    (ButtonState.Selected, dark ? .38 : .36),
+                    (ButtonState.Selected, selectedTint),
                 };
                 foreach (var (state, expected) in inkSteps)
                 {
@@ -50,27 +104,27 @@ internal static partial class SelfTest
                         $"plain {state} text contrast: {p.Name}, {p.Accent}");
                 }
 
-                var filledStates = new[] { ButtonState.Rest, ButtonState.Hover, ButtonState.Pressed, ButtonState.Selected };
-                foreach (var state in filledStates)
+                if (!highContrast)
                 {
-                    var face = ButtonPaint.Face(ButtonStyle.Filled, state, p);
-                    Expect(Contrast.Ratio(face.Ink, ButtonPaint.SurfaceFill(ButtonStyle.Filled, state, p)) >= Contrast.Text,
-                        $"filled {state} text contrast: {p.Name}, {p.Accent}");
+                    var filledStates = new[] { ButtonState.Rest, ButtonState.Hover, ButtonState.Pressed, ButtonState.Selected, ButtonState.Disabled };
+                    foreach (var state in filledStates)
+                    {
+                        var face = ButtonPaint.Face(ButtonStyle.Filled, state, p);
+                        var ratio = Contrast.Ratio(face.Ink, ButtonPaint.SurfaceFill(ButtonStyle.Filled, state, p));
+                        Expect(face.Ink == ButtonTokens.FilledText, $"filled {state} text changes: {p.Name}, {p.Accent}");
+                        Expect(ratio >= Contrast.Text, $"filled {state} text contrast: {p.Name}, {p.Accent}: {ratio:F4}:1");
+                    }
+                    Expect(Contrast.Ratio(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Selected, p).Stroke,
+                        ButtonPaint.SurfaceFill(ButtonStyle.Filled, ButtonState.Selected, p)) >= Contrast.Mark,
+                        $"filled selected ring contrast: {p.Name}, {p.Accent}");
                 }
-                var endpoint = p.Dark ? Colors.White : Colors.Black;
-                Expect(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Hover, p).Fill == Contrast.Over(endpoint, .12, p.Accent)
-                    && ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Pressed, p).Fill == Contrast.Over(endpoint, .24, p.Accent),
-                    $"filled mix direction and steps: {p.Name}, {p.Accent}");
-                Expect(Contrast.Ratio(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Selected, p).Stroke,
-                    ButtonPaint.SurfaceFill(ButtonStyle.Filled, ButtonState.Selected, p)) >= Contrast.Mark,
-                    $"filled selected ring contrast: {p.Name}, {p.Accent}");
 
                 var tonalSteps = new[]
                 {
                     (ButtonState.Rest, dark ? .18 : .14),
                     (ButtonState.Hover, dark ? .34 : .30),
                     (ButtonState.Pressed, dark ? .52 : .48),
-                    (ButtonState.Selected, .60),
+                    (ButtonState.Selected, selectedTint),
                 };
                 foreach (var (state, expected) in tonalSteps)
                 {
@@ -85,14 +139,23 @@ internal static partial class SelfTest
 
                 Expect(ButtonPaint.Face(ButtonStyle.Outlined, ButtonState.Rest, p).Stroke == p.Faint,
                     $"outlined rest border: {p.Name}, {p.Accent}");
-                Expect(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Rest, p).Ink == Contrast.OnAccent(p),
-                    $"filled mode text choice: {p.Name}, {p.Accent}");
             }
 
-        var snow = Palette.Get("snow", false);
-        Expect(ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Hover, snow).Fill == Color.Parse("#296DD8")
-            && ButtonPaint.Face(ButtonStyle.Filled, ButtonState.Pressed, snow).Fill == Color.Parse("#245EBB"),
-            "Snow filled hover and pressed match the independent lab colors");
+        foreach (var dark in new[] { false, true })
+        {
+            var custom = Palette.Get(dark ? "ink" : "paper", dark).Customize("#7651A8", "default");
+            var fill = FilledFill.Calculate(custom.Accent, dark);
+            foreach (var color in new[] { fill.RestFill, fill.HoverFill, fill.PressedFill })
+                Expect(Contrast.Ratio(ButtonTokens.FilledText, color) >= Contrast.Text,
+                    $"custom {(dark ? "dark" : "light")} accent reaches 4.5:1: {color}");
+            foreach (var state in Enum.GetValues<ButtonState>())
+            {
+                var face = ButtonPaint.Face(ButtonStyle.Filled, state, custom);
+                Expect(face.Ink == ButtonTokens.FilledText
+                    && Contrast.Ratio(face.Ink, ButtonPaint.SurfaceFill(ButtonStyle.Filled, state, custom)) >= Contrast.Text,
+                    $"custom {(dark ? "dark" : "light")} Filled text stays fixed and readable in {state}");
+            }
+        }
 
         var samplePalette = Palette.All[0];
         var styles = Enum.GetValues<ButtonStyle>();
@@ -106,6 +169,16 @@ internal static partial class SelfTest
         Expect(buttons.All(button => button.Content is Border && button.Classes.Contains("ui-button")), "every appearance builds the shared face");
         Expect(buttons.Select(Avalonia.Automation.AutomationProperties.GetName).SequenceEqual(styles.Select(style => style.ToString())),
             "all appearances expose their accessible name");
+        var iconButton = Kit.IconButton(Icons.Delete, "Delete", samplePalette, () => { });
+        var iconFace = (Border)iconButton.Content!;
+        var glyph = (GlyphIcon)iconFace.Child!;
+        glyph.Measure(Size.Infinity);
+        var largeIconButton = Kit.IconButton(Icons.Delete, "Large delete", samplePalette, () => { }, size: ButtonTokens.LargeTarget);
+        Expect(iconButton.Width == ButtonTokens.Target && iconButton.Height == ButtonTokens.Target
+            && iconFace.CornerRadius.TopLeft == ButtonTokens.IconRadius
+            && glyph.DesiredSize.Width == ButtonTokens.IconSize + ChromeTokens.GlyphIconBoxExtra
+            && largeIconButton.Width == ButtonTokens.LargeTarget && largeIconButton.Height == ButtonTokens.LargeTarget,
+            "icon-only buttons use 20 px glyphs in 32 px default and 40 px opt-in targets");
         var disabledButton = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Disabled", Name = "Disabled" }, samplePalette);
         disabledButton.IsEnabled = false;
         Expect(!disabledButton.Focusable && disabledButton.Content is Border disabledFace && Near(disabledFace.Opacity, Paint.DisabledIcon),
@@ -125,8 +198,11 @@ internal static partial class SelfTest
                 "stock presenter chrome stays suppressed for menu plain and shared ui-button classes");
             var uiButtonSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Buttons", "UiButton.cs"));
             Expect(Regex.IsMatch(uiButtonSource, @"highlightFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
+                && Regex.IsMatch(uiButtonSource, @"focusFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
+                && uiButtonSource.Contains("e.NavigationMethod == NavigationMethod.Tab", StringComparison.Ordinal)
+                && uiButtonSource.Contains("SetState(ButtonState.Pressed, true)", StringComparison.Ordinal)
                 && !Regex.IsMatch(uiButtonSource, @"MotionTokens\.Win11Fast\b"),
-                "glyph highlight path uses the shared 83 ms hover duration without a 167 ms token");
+                "focus ring is Tab-only, hover/focus fades use 83 ms and press stays immediate");
             var builders = Directory.EnumerateFiles(product, "*.cs", SearchOption.AllDirectories)
                 .Where(path => !Path.GetRelativePath(product, path).StartsWith("SelfTest", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"\bnew\s+Button\s*(?:\(|\{)")
@@ -138,7 +214,8 @@ internal static partial class SelfTest
                 "button builders stay in UiButton and the planned PadMenu allowance");
         }
 
-        report = failures.Count == 0 ? "four appearances, locked steps, disabled opacity and 72 palette/accent combinations pass" : string.Join("; ", failures.Take(12));
+        Console.WriteLine($"BUTTON filled states: {lockedMinimum:F4}:1 minimum across 22 locked rows");
+        report = failures.Count == 0 ? "four appearances, 22 locked Filled rows, custom accents and lab geometry pass" : string.Join("; ", failures);
         return failures.Count == 0;
     }
 

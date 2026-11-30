@@ -409,7 +409,7 @@ internal static partial class SelfTest
         return failures.Count == 0;
     }
 
-    /// <summary>Checks target geometry, selectable Settings controls and the shared focus adorner hook.</summary>
+    /// <summary>Checks target geometry, selectable Settings controls and the shared focus ring layer.</summary>
     private static bool TargetKeyboardChecks(out string report)
     {
         using var fixture = new DataSafetyFixture();
@@ -441,15 +441,13 @@ internal static partial class SelfTest
         bar.Update(context with { ViewSlot = 2 }, actions);
         var second = Positions();
         var plain = UI.Kit.Plain(new TextBlock(), Palette.All[0]);
-        var ring = plain.FocusAdorner?.Build() as Border;
         var ok = segments.Length == 2 && segments.All(b => b.Height >= ChromeTokens.ButtonSize)
             && text.Height >= ChromeTokens.ButtonSize
             && first.Length == 9 && first.SequenceEqual(second)
             && first.Zip(first.Skip(1), (a, b) => b - a).All(pitch => pitch == ChromeTokens.PagerDotTargetWidth)
             && chipButtons.Length > 0 && chipButtons.All(b => b.Focusable && b.Width == ChromeTokens.Size.PaletteChipWidth)
             && swatchButtons.Length > 0 && swatchButtons.All(b => b.Focusable && b.Width == ChromeTokens.ButtonSize && b.Height == ChromeTokens.ButtonSize)
-            && plain.Classes.Contains("ui-button") && ring is not null && ring.BorderThickness == new Thickness(Shape.Thick)
-            && ring.Margin == new Thickness(Shape.Thin)
+            && plain.Classes.Contains("ui-button") && plain.FocusAdorner is null && plain.Template is not null
             && ChromeTokens.RevealHandleInset == 3;
         report = ok ? "targets, stable dot pitch, focusable choices and focus adorner hook" : "target or keyboard control check failed";
         return ok;

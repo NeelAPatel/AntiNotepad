@@ -38,8 +38,14 @@ internal static partial class SelfTest
         var shortcut = first?.Child is StackPanel { Children.Count: 2 } tooltipLines
             && tooltipLines.Children[0] is Grid main && main.Children.Count > 1
             && main.Children[1] is TextBlock shortcutText ? shortcutText : null;
-        Expect(TooltipTokens.ShortcutGap == 16 && shortcut is { } measuredShortcut
-            && measuredShortcut.Margin.Left == TooltipTokens.ShortcutGap, "shortcut margin measures the 16 px token");
+        var measuredLabel = first?.Child is StackPanel { Children.Count: 2 } measuredLines
+            && measuredLines.Children[0] is Grid measuredMain
+            && measuredMain.Children[0] is TextBlock labelText ? labelText : null;
+        var maxLabelWidth = TooltipTokens.MaxWidth - TooltipTokens.Padding.Left - TooltipTokens.Padding.Right;
+        Expect(TooltipTokens.ShortcutGap == 16 && shortcut is { } gapShortcut
+            && gapShortcut.Margin.Left == TooltipTokens.ShortcutGap
+            && measuredLabel is not null && measuredLabel.MaxWidth >= 0 && measuredLabel.MaxWidth <= maxLabelWidth,
+            "shortcut gap and measured width reserve space for the label");
         Expect(first?.Child is StackPanel { Children.Count: 2 }, "shortcut and disabled reason occupy separate lines");
 
         Tip.Set(anchor, "Open note", "Ctrl+O", "Choose a note first", palette);
@@ -74,9 +80,14 @@ internal static partial class SelfTest
             Expect(wrapperCalls == 8, "all eight tooltip sites use Tip.Set");
             Expect(tipSource.Contains("NavigationMethod.Tab", StringComparison.Ordinal)
                 && tipSource.Contains("NavigationMethod.Directional", StringComparison.Ordinal)
+                && tipSource.Contains("ToolTip.SetShowOnDisabled(anchor, true)", StringComparison.Ordinal)
                 && tipSource.Contains("Key.Escape", StringComparison.Ordinal)
                 && tipSource.Contains("ToolTip.SetIsOpen(anchor, false)", StringComparison.Ordinal),
                 "keyboard focus, blur and Escape behavior");
+            Expect(tipSource.Contains("key.Measure(Size.Infinity)", StringComparison.Ordinal)
+                && tipSource.Contains("- shortcutWidth", StringComparison.Ordinal)
+                && !File.ReadAllText(Path.Combine(product, "Theme", "TooltipTokens.cs")).Contains("ShortcutColumnWidth", StringComparison.Ordinal),
+                "shortcut width is measured instead of reserved by a fixed column token");
         }
 
         report = failures.Count == 0 ? "shared card, cache, theme, delay and eight call sites pass" : string.Join("; ", failures);

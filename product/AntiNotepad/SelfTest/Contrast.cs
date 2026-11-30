@@ -37,10 +37,16 @@ internal static partial class SelfTest
         }
 
         foreach (var palette in Palette.All)
-            foreach (var accent in Palette.Accents.Select(a => (string?)a.Hex).Prepend(null))
+            foreach (var accent in Palette.Accents.Select(a => (string?)a.Hex).Prepend(null).Append("#7651A8"))
             {
                 var p = palette.Customize(accent, "default");
                 Check("primary text", p, Contrast.OnAccent(p), p.Accent, Contrast.Text);
+                if (p.Id is not ("contrast-light" or "contrast-dark"))
+                {
+                    var filled = FilledFill.Calculate(p.Accent, p.Dark);
+                    foreach (var fill in new[] { filled.RestFill, filled.HoverFill, filled.PressedFill })
+                        Check("Filled button text", p, ButtonTokens.FilledText, fill, Contrast.Text);
+                }
                 Check("field rest", p, Contrast.Over(p.Ink, Paint.RestBorder, p.Surface), p.Surface, Contrast.Mark);
                 Check("field focus", p, Contrast.FieldFocus(p), p.Surface, Contrast.Mark);
                 Check("toast text/action", p, p.Canvas, Contrast.Over(p.Ink, Paint.Toast, p.Canvas), Contrast.Text);

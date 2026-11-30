@@ -41,6 +41,15 @@ internal static class UiButton
             Width = width,
             Height = height,
         };
+        var focusRing = new Border
+        {
+            Margin = new Thickness(Shape.Thin),
+            CornerRadius = new CornerRadius(radius),
+            BorderThickness = new Thickness(Shape.Thick),
+            BorderBrush = new SolidColorBrush(palette.Ink, Paint.FocusBorder),
+            IsHitTestVisible = false,
+            Opacity = 0,
+        };
         var button = new Button
         {
             Content = face,
@@ -53,25 +62,38 @@ internal static class UiButton
             Focusable = true,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
-            FocusAdorner = new FuncTemplate<Control>(() => new Border
+            FocusAdorner = null,
+            Template = new FuncControlTemplate<Button>((parent, _) =>
             {
-                Margin = new Thickness(Shape.Thin),
-                CornerRadius = new CornerRadius(radius),
-                BorderThickness = new Thickness(Shape.Thick),
-                BorderBrush = new SolidColorBrush(palette.Ink, Paint.FocusBorder),
-                IsHitTestVisible = false,
-            }),
-            Template = new FuncControlTemplate<Button>((parent, _) => new ContentPresenter
-            {
-                Content = parent.Content,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch,
+                var layers = new Grid();
+                layers.Children.Add(new ContentPresenter
+                {
+                    Content = parent.Content,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                });
+                layers.Children.Add(focusRing);
+                return layers;
             }),
         };
         button.Classes.Add("ui-button");
         if (spec.Name is { } name) AutomationProperties.SetName(button, name);
         if (spec.Click is { } click) button.Click += (_, _) => click();
         if (spec.Name is { } tip) Tip.Set(button, tip, palette: palette);
+
+        Anim.Handle? focusFade = null;
+        void SetFocusRing(bool visible)
+        {
+            focusFade?.Cancel();
+            var from = focusRing.Opacity;
+            var to = visible && button.IsEnabled ? 1.0 : 0.0;
+            focusFade = Anim.Run(button, MotionTokens.HoverWash,
+                amount => focusRing.Opacity = from + (to - from) * amount,
+                easing: to > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
+        }
+
+        button.GotFocus += (_, e) => SetFocusRing(e.NavigationMethod == NavigationMethod.Tab);
+        button.LostFocus += (_, _) => SetFocusRing(false);
 
         Anim.Handle? wash = null;
         void SetState(ButtonState state, bool immediate = false)
@@ -127,6 +149,7 @@ internal static class UiButton
         {
             if (e.Property != InputElement.IsEnabledProperty) return;
             button.Focusable = button.IsEnabled;
+            if (!button.IsEnabled) SetFocusRing(false);
             SetState(button.IsEnabled ? ButtonState.Rest : ButtonState.Disabled);
         };
 
@@ -158,7 +181,7 @@ internal static class UiButton
     public static void SetIcon(Button button, ButtonSpec spec, Palette palette)
     {
         if (button.Content is not Border face) return;
-        face.Child = new GlyphIcon(spec.Icon!, spec.Color ?? palette.Ink, ChromeTokens.IconGlyphSize)
+        face.Child = new GlyphIcon(spec.Icon!, spec.Color ?? palette.Ink, ButtonTokens.IconSize)
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
@@ -175,13 +198,13 @@ internal static class UiButton
             case ButtonKind.Icon:
             {
                 var glyphColor = spec.Color ?? (style == ButtonStyle.Filled ? ButtonPaint.Face(style, ButtonState.Rest, palette).Ink : palette.Ink);
-                glyph = new GlyphIcon(spec.Icon!, glyphColor, ChromeTokens.IconGlyphSize)
+                glyph = new GlyphIcon(spec.Icon!, glyphColor, ButtonTokens.IconSize)
                 {
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 if (!spec.Toggled || spec.ToggledIcon is null) return glyph;
-                var pin = new GlyphIcon(spec.ToggledIcon, Color.FromArgb(Paint.PinnedGlyphAlpha, glyphColor.R, glyphColor.G, glyphColor.B), ChromeTokens.IconGlyphSize)
+                var pin = new GlyphIcon(spec.ToggledIcon, Color.FromArgb(Paint.PinnedGlyphAlpha, glyphColor.R, glyphColor.G, glyphColor.B), ButtonTokens.IconSize)
                 {
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,

@@ -125,7 +125,7 @@ internal static partial class SelfTest
             && Avalonia.Automation.AutomationProperties.GetName(dot) == "Slot 1" && calls == 3
             && ((Border)nonPin.Content!).Child is GlyphIcon;
         return variants && toggled && disabled && ReferenceEquals(face.Background, custom) && ButtonTokens.Target == 32
-            && ButtonTokens.IconRadius == 8 && ButtonTokens.PlainRadius == 4 && TimingTokens.TooltipDelayMs == 450
+            && ButtonTokens.IconRadius == 4 && ButtonTokens.IconSize == 20 && ButtonTokens.PlainRadius == 4 && TimingTokens.TooltipDelayMs == 450
             && TimingTokens.ToastBriefMs == 1300 && TimingTokens.ToastDefaultMs == 2400 && TimingTokens.ToastActionMs == 7000
             && typeof(ButtonTokens).GetField("TooltipDelayMs") is null && MotionTokens.HoverWash == 83
             && ButtonTokens.SaveRetryWidth == 88 && ButtonTokens.SaveQuitWidth == 104;
