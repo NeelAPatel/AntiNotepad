@@ -9,7 +9,8 @@ using AntiNotepad.Motion;
 using AntiNotepad.Model;
 using AntiNotepad.Theme;
 using AntiNotepad.UI;
-using AntiNotepad.UI.Chrome.Buttons;
+using AntiNotepad.UI.Controls;
+using AntiNotepad.UI.Controls.Buttons;
 
 namespace AntiNotepad;
 
@@ -44,7 +45,7 @@ internal static partial class SelfTest
         lazyBar.Update(stackContext with { ViewKind = BarViewKind.Slot, ViewSlot = 1 }, actions);
         var dots = ((StackPanel)((StackPanel)lazyBar.Pager.Child!).Children[0]).Children;
         var slotTitles = titleCalls == 8 && Enumerable.Range(1, 9).All(i =>
-            Equals(ToolTip.GetTip(dots[i - 1]), $"Slot {i} · {(i == 9 ? "empty" : $"Title {i}")}"));
+            TipMainText(dots[i - 1]) == $"Slot {i} · {(i == 9 ? "empty" : $"Title {i}")}");
         var first = new PadBar(BarPane.Left, BarContextForTest(0, true, true, false, 2, false), actions);
         var firstHost = new Grid();
         firstHost.Children.Add(first.Root);
@@ -71,7 +72,7 @@ internal static partial class SelfTest
         var twoBarsParented = ReferenceEquals(first.Root.Parent, firstHost)
             && ReferenceEquals(second.Root.Parent, secondHost)
             && first.Pane == BarPane.Left && second.Pane == BarPane.Right;
-        var ok = FloatBarLayoutChecks(actions) && ButtonWashChecks() && ChromeButtonChecks() && enabledOpacity == 1 && disabledOpacity == Paint.DisabledIcon && restoredOpacity == enabledOpacity
+        var ok = FloatBarLayoutChecks(actions) && ButtonWashChecks() && UiButtonChecks() && enabledOpacity == 1 && disabledOpacity == Paint.DisabledIcon && restoredOpacity == enabledOpacity
             && !stack.Slots && stack.ShowNew && stack.NewEnabled && stack.DeleteEnabled
             && slot.Slots && !slot.ShowNew && !slot.DeleteEnabled && slot.DeleteName == "Clear slot 3"
             && !blank.DeleteEnabled && !blank.NewEnabled && !hidden.ShowDelete && !hidden.ShowNew
@@ -90,22 +91,23 @@ internal static partial class SelfTest
     }
 
     /// <summary>Checks the button specification's toggle, disabled state and token values.</summary>
-    private static bool ChromeButtonChecks()
+    private static bool UiButtonChecks()
     {
         var palette = Palette.All[0];
-        var button = ChromeButton.Create(new ButtonSpec { Icon = Icons.KeepOnTop, Name = "Pin", Click = () => { }, Toggled = true, ToggledIcon = Icons.KeepOnTopFilled }, palette);
+        var button = UiButton.Create(new ButtonSpec { Icon = Icons.KeepOnTop, Name = "Pin", Click = () => { }, Toggled = true, ToggledIcon = Icons.KeepOnTopFilled }, palette);
         var face = (Border)button.Content!;
         var toggled = face.Child is Panel panel && panel.Children.Count == 2;
         button.IsEnabled = false;
-        var disabled = face.Opacity == Paint.DisabledIcon;
+        var disabled = face.Opacity == Paint.DisabledIcon && !button.Focusable && face.Child is Panel disabledPanel
+            && disabledPanel.Children.OfType<GlyphIcon>().All(icon => icon.Opacity == 1);
         var custom = new SolidColorBrush(palette.Accent);
         face.Background = custom;
         var calls = 0;
-        var text = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Retry", Color = palette.Accent, Name = "Retry", Click = () => calls++ }, palette);
-        var count = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = "2 / 12", Count = 12, Name = "Note 2 of 12", Click = () => calls++ }, palette);
-        var dot = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = true, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint, Name = "Slot 1", Click = () => calls++ }, palette);
-        var emptyDot = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint }, palette);
-        var filledDot = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Filled = true, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint }, palette);
+        var text = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Retry", Color = palette.Accent, Name = "Retry", Click = () => calls++ }, palette);
+        var count = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = "2 / 12", Count = 12, Name = "Note 2 of 12", Click = () => calls++ }, palette);
+        var dot = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = true, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint, Name = "Slot 1", Click = () => calls++ }, palette);
+        var emptyDot = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint }, palette);
+        var filledDot = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Filled = true, Color = palette.Accent, FilledColor = palette.Muted, EmptyColor = palette.Faint }, palette);
         foreach (var variant in new[] { text, count, dot }) variant.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         var countLabel = (TextBlock)((Border)count.Content!).Child!;
         var dotMark = (Border)((Border)dot.Content!).Child!;
@@ -123,7 +125,7 @@ internal static partial class SelfTest
             && Avalonia.Automation.AutomationProperties.GetName(dot) == "Slot 1" && calls == 3
             && ((Border)nonPin.Content!).Child is GlyphIcon;
         return variants && toggled && disabled && ReferenceEquals(face.Background, custom) && ButtonTokens.Target == 32
-            && ButtonTokens.IconRadius == 8 && ButtonTokens.PlainRadius == 4 && TimingTokens.TooltipDelayMs == 450
+            && ButtonTokens.IconRadius == 4 && ButtonTokens.IconSize == 20 && ButtonTokens.PlainRadius == 4 && TimingTokens.TooltipDelayMs == 450
             && TimingTokens.ToastBriefMs == 1300 && TimingTokens.ToastDefaultMs == 2400 && TimingTokens.ToastActionMs == 7000
             && typeof(ButtonTokens).GetField("TooltipDelayMs") is null && MotionTokens.HoverWash == 83
             && ButtonTokens.SaveRetryWidth == 88 && ButtonTokens.SaveQuitWidth == 104;
@@ -173,12 +175,13 @@ internal static partial class SelfTest
                 button.RaiseEvent(args);
             }
             Pointer(InputElement.PointerEnteredEvent);
-            var entered = face.Background is SolidColorBrush wash && wash.Opacity == Paint.Hover(palette.Dark);
+            var entered = face.Background is SolidColorBrush wash
+                && Math.Abs(wash.Color.A / 255.0 - ButtonTokens.InkHoverLight) <= 1.0 / 255;
             Pointer(InputElement.PointerExitedEvent);
-            var exited = ReferenceEquals(face.Background, Brushes.Transparent);
+            var exited = face.Background is SolidColorBrush rest && rest.Color.A == 0;
             button.IsEnabled = false;
             Pointer(InputElement.PointerEnteredEvent);
-            var disabled = ReferenceEquals(face.Background, Brushes.Transparent);
+            var disabled = face.Background is SolidColorBrush off && off.Color != Colors.Transparent;
             button.IsEnabled = true;
             button.PointerEntered += (_, _) => face.Background = Brushes.Transparent;
             Pointer(InputElement.PointerEnteredEvent);

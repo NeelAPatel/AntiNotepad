@@ -4,7 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad.Theme;
-using AntiNotepad.UI.Chrome.Buttons;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.UI;
 
@@ -129,8 +130,8 @@ internal sealed class PadBar
     internal void Rebuild(BarContext context, BarActions actions)
     {
         var size = context.Style == BarStyle.Float ? ChromeTokens.ButtonSize : ChromeTokens.BarCornerSize;
-        _deleteButton = ChromeButton.Create(new ButtonSpec { Icon = Icons.Delete, Name = "Delete note", Click = actions.Delete, Width = size, Height = size, Highlight = context.Palette.Error }, context.Palette);
-        _newButton = ChromeButton.Create(new ButtonSpec { Icon = Icons.NewNote, Name = context.TooltipFor("New note", "new-note"), Click = actions.NewNote, Width = size, Height = size, Highlight = context.Palette.Accent }, context.Palette);
+        _deleteButton = UiButton.Create(new ButtonSpec { Icon = Icons.Delete, Name = "Delete note", Click = actions.Delete, Width = size, Height = size, Highlight = context.Palette.Error }, context.Palette);
+        _newButton = UiButton.Create(new ButtonSpec { Icon = Icons.NewNote, Name = context.TooltipFor("New note", "new-note"), Click = actions.NewNote, Width = size, Height = size, Highlight = context.Palette.Accent }, context.Palette);
         ReplaceItem(new("delete", BarItemContainer.Left, 0, _deleteButton,
             static state => state.ShowDeleteButton,
             static state => !state.IsBlank || state.ViewKind == BarViewKind.Stack && state.StackCount > 1));
@@ -155,7 +156,7 @@ internal sealed class PadBar
         _deleteButton.IsVisible = state.ShowDelete;
         _deleteButton.IsEnabled = state.DeleteEnabled;
         var deleteName = context.TooltipFor(state.DeleteName, "delete-note");
-        ToolTip.SetTip(_deleteButton, deleteName);
+        Tip.Set(_deleteButton, deleteName, palette: context.Palette);
         Avalonia.Automation.AutomationProperties.SetName(_deleteButton, state.DeleteName);
         _newButton.IsVisible = state.ShowNew;
         _newButton.IsEnabled = state.NewEnabled;
@@ -214,10 +215,10 @@ internal sealed class PadBar
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = ChromeTokens.PagerRowSpacing, VerticalAlignment = VerticalAlignment.Center };
         if (!state.Slots)
         {
-            row.Children.Add(ChromeButton.Create(new ButtonSpec { Icon = Icons.Back, Name = context.TooltipFor("Previous note", "previous-note"), Click = actions.Previous, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
-            var countButton = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = $"{context.CurrentIndex + 1} / {context.StackCount}", Count = context.StackCount, Name = $"Note {context.CurrentIndex + 1} of {context.StackCount}", Click = actions.OpenSearch }, p);
+            row.Children.Add(UiButton.Create(new ButtonSpec { Icon = Icons.Back, Name = context.TooltipFor("Previous note", "previous-note"), Click = actions.Previous, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
+            var countButton = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = $"{context.CurrentIndex + 1} / {context.StackCount}", Count = context.StackCount, Name = $"Note {context.CurrentIndex + 1} of {context.StackCount}", Click = actions.OpenSearch }, p);
             row.Children.Add(countButton);
-            row.Children.Add(ChromeButton.Create(new ButtonSpec { Icon = Icons.Forward, Name = context.TooltipFor("Next note · past the last one starts a new note", "next-note"), Click = actions.Next, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
+            row.Children.Add(UiButton.Create(new ButtonSpec { Icon = Icons.Forward, Name = context.TooltipFor("Next note · past the last one starts a new note", "next-note"), Click = actions.Next, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
         }
         else
         {
@@ -232,8 +233,8 @@ internal sealed class PadBar
                 var slot = context.Slots[i - 1];
                 var filled = !slot.IsEmpty;
                 var current = context.ViewSlot == i || context.OtherPaneSlot == i;
-                var button = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = current, Filled = filled, Color = selectedColor, FilledColor = filledColor, EmptyColor = emptyColor, Name = $"Slot {i}", Click = () => actions.SelectSlot(target) }, p);
-                ToolTip.SetTip(button, context.TooltipFor($"Slot {i} · {(filled ? slot.Title() : "empty")}", "open-slot"));
+                var button = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = current, Filled = filled, Color = selectedColor, FilledColor = filledColor, EmptyColor = emptyColor, Name = $"Slot {i}", Click = () => actions.SelectSlot(target) }, p);
+                Tip.Set(button, context.TooltipFor($"Slot {i} · {(filled ? slot.Title() : "empty")}", "open-slot"), palette: p);
                 dots.Children.Add(button);
             }
             row.Children.Add(dots);

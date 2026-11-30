@@ -23,12 +23,13 @@ internal static partial class SelfTest
         {
             LayerTargetKind.PInvokeHolder => $"{From}->pinvoke-holder",
             LayerTargetKind.RawType => $"{From}->{RawTypeName}",
+            LayerTargetKind.UiFeatureNamespace => $"{From}->UI feature",
             LayerTargetKind.WindowsNamespace => $"{From}->Windows.*",
             _ => AnyAntiNotepadNamespace ? $"{From}->*any other AntiNotepad namespace*" : $"{From}->{To}"
         };
     }
 
-    private enum LayerTargetKind { Namespace, PInvokeHolder, RawType, WindowsNamespace }
+    private enum LayerTargetKind { Namespace, PInvokeHolder, RawType, UiFeatureNamespace, WindowsNamespace }
 
     private sealed record SettingsSetterAllowance(Type CallerType, string[] Methods);
 
@@ -41,11 +42,14 @@ internal static partial class SelfTest
 
     private static LayerRule[] CreateLayerRules() =>
     [
-        new("Editor", "UI"),
+        new("Editor", null, TargetKind: LayerTargetKind.UiFeatureNamespace),
         new("Model", "UI"),
         new("Model", "Editor"),
         new("Calc", null, AnyAntiNotepadNamespace: true),
         new("Motion", "UI"),
+        new("Motion", "Model"),
+        new("UI.Controls", null, TargetKind: LayerTargetKind.UiFeatureNamespace),
+        new("UI.Controls", "Model"),
         new("Theme", "UI"),
         new("Theme", "Editor"),
         new("Platform", "UI"),
@@ -527,6 +531,8 @@ internal static partial class SelfTest
         if (!MatchesSource(rule, from)) return false;
         if (rule.TargetKind == LayerTargetKind.PInvokeHolder) return IsPInvokeHolder(to);
         if (rule.TargetKind == LayerTargetKind.RawType) return IsRawInteropType(to, rule.RawTypeName!);
+        if (rule.TargetKind == LayerTargetKind.UiFeatureNamespace)
+            return InNamespace(to.Namespace, "UI") && !InNamespace(to.Namespace, "UI.Controls");
         if (rule.TargetKind == LayerTargetKind.WindowsNamespace)
             return to.Namespace == "Windows" || to.Namespace?.StartsWith("Windows.", StringComparison.Ordinal) == true;
         if (rule.AnyAntiNotepadNamespace)

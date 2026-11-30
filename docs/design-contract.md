@@ -9,12 +9,12 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 - **Spacing and targets:** `Space` steps are Nudge 2, Xs 4, S 8, M 12, L 16, Xl 24 and Xxl 32. Nudge handles optical alignment and small clearances; free layout sizes follow the 4 px grid where practical. Use the 32 px `ChromeTokens.ButtonSize` control target, with stable, non-overlapping hit areas. Preserve the editor text insets (36 left, 30 right) to avoid rewrapping notes, and the named chrome measurements: 40 px docked row, 4 px pill inset and bottom gap, 8 px float gap, 12 px text fade, and derived 42 px pill and 50 px pager strip. The 24 px pager dot target width is a deliberate compact exception; its height is 32 px.
 - **Typography:** the UI ramp is 12 px (Micro, Caption, Small, Label), 14 px (Body, BodyEmphasis, Large), 16 px Input, 18 px DialogTitle and PanelTitle, and 28 px Display. Use regular and strong weights for chrome; bold is for editor content. Editor text follows the user's font settings; the result chip scales with that text.
 - **Corners and strokes:** use `Shape.Hairline` 2 px for the smallest corner, `Control` and `Key` 4, `Card` and `Popup` 8, and `Dialog` 12; round elements derive their radius from their size. Use `Shape.Thin` 1 px and `Shape.Thick` 2 px strokes. The 8 px icon hover radius distinguishes the hit area; the prominent search input also uses 8 px. Checkbox pens 1.6 and 1.9 scale with drawn editor geometry.
-- **Color:** use palette roles and `Paint` for chrome, not literal colors or opacity. User-selected tint is a setting. Preserve the lab-tuned top backdrop: stops 40 and 52, blur 10 and tint 0.4.
+- **Color:** use palette roles and `Paint` for chrome, not literal colors or opacity. User-selected tint is a setting. The default Amber accent uses `#AF5B00` on Paper and `#FFA554` on Ink. Preserve the lab-tuned top backdrop: stops 40 and 52, blur 10 and tint 0.4.
 - **Icons:** use the typed `Icons` registry and its specified font. `Typography` sizes are 14 px for IconBody and IconSmall, 16 px for IconInput and IconMedium, and 20 px for IconLarge and IconXLarge. Choose a glyph whose meaning matches the action.
 - **Focus:** keep a visible focus ring, using the 2 px thick stroke. Field focus uses the accent if it reaches 3:1 against Surface, otherwise Ink; focus adorners must remain visible within their controls.
-- **Contrast:** model at least 4.5:1 for text and 3:1 for non-text marks. The selftest sweeps eight palettes with each default and eight accent overrides: primary text on accent; field rest and focus on Surface; toast text/action on its composited background; failure detail on Surface; empty-note hint on Surface and Canvas; markdown marker text on Canvas; placeholder text on Surface; toggle off/on on the Settings card composited over Canvas; and pager empty, filled and selected marks on Surface and Canvas. Hint and marker limitations are listed below. Clear tint over the desktop is modeled, not measured live.
+- **Contrast:** model at least 4.5:1 for text and 3:1 for non-text marks. The selftest sweeps eight palettes with each default and eight accent overrides: primary text on accent; button text, washes and selected rings; field rest and focus on Surface; toast text/action on its composited background; failure detail on Surface; empty-note hint on Surface and Canvas; markdown marker text on Canvas; placeholder text on Surface; toggle off/on on the Settings card composited over Canvas; and pager empty, filled and selected marks on Surface and Canvas. Hint and marker limitations are listed below. Clear tint over the desktop is modeled, not measured live.
 - **Labels and tooltips:** use concise, consistent US English and name the action or setting, including the current value where relevant to accessible dropdown names. Icon-only actions need an accessible name and an action-identifying tooltip; include a shortcut when one exists. Describe context that changes an action, such as the pane affected by swap, and explain disabled dependencies where applicable.
-- **Motion:** keep durations and delays in `MotionTokens` and `TimingTokens`; `MotionTokens.HoverWash` names the 83 ms hover standard. Preserve fast show/hide; timing is outside the visual-literal ratchet.
+- **Motion:** keep durations and delays in `MotionTokens` and `TimingTokens`; `MotionTokens.HoverWash` names the 83 ms hover wash in and out, with press immediate. `TimingTokens.TooltipDelayMs` is the shared 450 ms tooltip delay. Preserve fast show/hide; timing is outside the visual-literal ratchet.
 - **Size:** keep product C# files to 600 lines; named exceptions and their maximums are in `tools/size-exceptions.tsv`.
 
 ## How to extend
@@ -40,7 +40,7 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 | `product/AntiNotepad/SelfTest/Editor.cs` | 635 | Groups editor behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/Store.cs` | 697 | Groups store behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/UI.cs` | 1485 | Groups UI behavior checks and their shared test helpers. |
-| `product/AntiNotepad/UI/PadWindow.Layout.cs` | 903 | Builds and wires the pad window layout and its controls. |
+| `product/AntiNotepad/UI/PadWindow.Layout.cs` | 895 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 683 | Owns pad window behavior and coordinates its partial implementations. |
 | `product/AntiNotepad/UI/SettingsParts.cs` | 698 | Builds shared settings controls and their presentation helpers. |
 | `product/AntiNotepad/UI/SettingsWindow.cs` | 1016 | Owns settings window navigation, page construction, and interaction. |
@@ -58,6 +58,8 @@ Drawn controls use the same roles as equivalent controls. Their geometry may sca
 | Settings swatches and sample artwork | `Shape` and `Paint` roles; round swatches and sample shapes use geometry-specific radii. |
 | Pager and pill | `ChromeTokens` pager and pill sizes, radii and strokes; round dots derive their radius from their size. |
 | Editor structural marks | `Shape.Thin`, `Paint.MarkerFaint` and `Paint.MarkerStrong`; drawn marks follow content geometry. |
+| UiButton | `ButtonTokens`, palette roles and `MotionTokens.HoverWash`; Plain, Outlined, Filled and Tonal share the approved state recipe. |
+| Tip | `TooltipTokens`, `TimingTokens.TooltipDelayMs`, `Shape` and `Typography`; stock popup with one card content. |
 
 
 ## Token and icon registry
@@ -80,11 +82,33 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ButtonTokens.DotTargetHeight` | `ChromeTokens.PagerDotButtonHeight` | `ButtonTokens.cs` |
 | `ButtonTokens.DotTargetWidth` | `ChromeTokens.PagerDotTargetWidth` | `ButtonTokens.cs` |
 | `ButtonTokens.DotWidth` | `ChromeTokens.PagerDotWidth` | `ButtonTokens.cs` |
-| `ButtonTokens.IconRadius` | `ChromeTokens.TopIconHoverRadius` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledHover` | `.24` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledPastelChroma` | `.09` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledPastelLift` | `.25` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledPastelLightness` | `.86` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledPinkStart` | `.06` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledPressed` | `.12` | `ButtonTokens.cs` |
+| `ButtonTokens.FilledTuneStep` | `.005` | `ButtonTokens.cs` |
+| `ButtonTokens.IconRadius` | `Shape.Control` | `ButtonTokens.cs` |
+| `ButtonTokens.IconSize` | `20` | `ButtonTokens.cs` |
+| `ButtonTokens.InkHoverDark` | `.14` | `ButtonTokens.cs` |
+| `ButtonTokens.InkHoverLight` | `.11` | `ButtonTokens.cs` |
+| `ButtonTokens.InkPressedDark` | `.28` | `ButtonTokens.cs` |
+| `ButtonTokens.InkPressedLight` | `.24` | `ButtonTokens.cs` |
+| `ButtonTokens.InkRest` | `0` | `ButtonTokens.cs` |
+| `ButtonTokens.LargeTarget` | `40` | `ButtonTokens.cs` |
 | `ButtonTokens.PlainRadius` | `Shape.Control` | `ButtonTokens.cs` |
 | `ButtonTokens.SaveQuitWidth` | `104` | `ButtonTokens.cs` |
 | `ButtonTokens.SaveRetryWidth` | `88` | `ButtonTokens.cs` |
+| `ButtonTokens.SelectedTintDark` | `.30` | `ButtonTokens.cs` |
+| `ButtonTokens.SelectedTintLight` | `.24` | `ButtonTokens.cs` |
 | `ButtonTokens.Target` | `ChromeTokens.ButtonSize` | `ButtonTokens.cs` |
+| `ButtonTokens.TonalHoverDark` | `.34` | `ButtonTokens.cs` |
+| `ButtonTokens.TonalHoverLight` | `.30` | `ButtonTokens.cs` |
+| `ButtonTokens.TonalPressedDark` | `.52` | `ButtonTokens.cs` |
+| `ButtonTokens.TonalPressedLight` | `.48` | `ButtonTokens.cs` |
+| `ButtonTokens.TonalRestDark` | `.18` | `ButtonTokens.cs` |
+| `ButtonTokens.TonalRestLight` | `.14` | `ButtonTokens.cs` |
 | `ChromeTokens.AccentDotSize` | `20` | `ChromeTokens.cs` |
 | `ChromeTokens.BadgeBottomPadding` | `2` | `ChromeTokens.cs` |
 | `ChromeTokens.BadgeCornerRadius` | `Shape.Key` | `ChromeTokens.cs` |
@@ -349,6 +373,14 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Space.Xl` | `24` | `Space.cs` |
 | `Space.Xs` | `4` | `Space.cs` |
 | `Space.Xxl` | `32` | `Space.cs` |
+| `TooltipTokens.AnchorGap` | `4` | `TooltipTokens.cs` |
+| `TooltipTokens.MaxWidth` | `320` | `TooltipTokens.cs` |
+| `TooltipTokens.PopupChromeRadius` | `0` | `TooltipTokens.cs` |
+| `TooltipTokens.PopupTopRoom` | `2` | `TooltipTokens.cs` |
+| `TooltipTokens.ShadowBlur` | `Shape.DropdownShadowBlur / 2` | `TooltipTokens.cs` |
+| `TooltipTokens.ShadowRgb` | `0` | `TooltipTokens.cs` |
+| `TooltipTokens.ShadowRoom` | `8` | `TooltipTokens.cs` |
+| `TooltipTokens.ShortcutGap` | `16` | `TooltipTokens.cs` |
 | `Typography.Body` | `14` | `Typography.cs` |
 | `Typography.BodyEmphasis` | `14` | `Typography.cs` |
 | `Typography.Bold` | `FontWeight.Bold` | `Typography.cs` |

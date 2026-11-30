@@ -277,7 +277,7 @@ internal sealed partial class SettingsWindow : Window
             VerticalContentAlignment = VerticalAlignment.Center,
             Foreground = new SolidColorBrush(_p.Ink),
             CaretBrush = new SolidColorBrush(_p.Caret),
-            InnerLeftContent = new GlyphIcon(Icons.SettingsSearch, _p.Muted, Typography.IconInput) { Margin = new Thickness(Space.M, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
+            InnerLeftContent = new Controls.GlyphIcon(Icons.SettingsSearch, _p.Muted, Typography.IconInput) { Margin = new Thickness(Space.M, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
         };
         Avalonia.Automation.AutomationProperties.SetName(_find, "Find a setting");
         // Results build matching rows, so they wait for a pause in typing; clearing the box is instant.
@@ -309,7 +309,7 @@ internal sealed partial class SettingsWindow : Window
         {
             var on = id == selected;
             var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, Margin = new Thickness(Space.M, 0), VerticalAlignment = VerticalAlignment.Center };
-            face.Children.Add(new GlyphIcon(glyph, on ? IconInk : _p.Muted, Typography.IconLarge) { VerticalAlignment = VerticalAlignment.Center });
+            face.Children.Add(new Controls.GlyphIcon(glyph, on ? IconInk : _p.Muted, Typography.IconLarge) { VerticalAlignment = VerticalAlignment.Center });
             face.Children.Add(Kit.Text(name, on ? _p.Ink : _p.Muted, Typography.Large, on ? Typography.Strong : Typography.Regular));
             var item = Kit.Plain(face, _p, height: 36, radius: Shape.Popup);
             item.HorizontalAlignment = HorizontalAlignment.Stretch;

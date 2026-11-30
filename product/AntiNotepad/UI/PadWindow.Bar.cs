@@ -3,7 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using AntiNotepad.Theme;
 using AntiNotepad.Editor;
-using AntiNotepad.UI.Chrome.Buttons;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.UI;
 
@@ -74,7 +75,7 @@ internal sealed partial class PadWindow
     /// <summary>Builds the persistent top-row button that switches the left pane's view.</summary>
     private void BuildSwapButton()
     {
-        _swapButton = ChromeButton.Create(new ButtonSpec { Icon = Icons.Grid, Name = "Show slots", Click = () => SwapView(BarPane.Left) }, _palette);
+        _swapButton = UiButton.Create(new ButtonSpec { Icon = Icons.Grid, Name = "Show slots", Click = () => SwapView(BarPane.Left) }, _palette);
         _swapIconSlot = -1;
     }
 
@@ -85,9 +86,9 @@ internal sealed partial class PadWindow
         _swapIconSlot = Data.ViewSlot;
         _swapSplit = Settings.Split;
         var glyph = Data.ViewSlot == 0 ? Icons.Grid : Icons.Stack;
-        ChromeButton.SetIcon(_swapButton, new ButtonSpec { Icon = glyph }, _palette);
+        UiButton.SetIcon(_swapButton, new ButtonSpec { Icon = glyph }, _palette);
         var destination = (Data.ViewSlot == 0 ? "Show slots" : "Show stack") + (Settings.Split ? " in the left pane" : "");
-        ToolTip.SetTip(_swapButton, ShortcutTooltip(destination, _shortcuts.GetLabel("swap-view")));
+        Tip.Set(_swapButton, ShortcutTooltip(destination, _shortcuts.GetLabel("swap-view")), palette: _palette);
         Avalonia.Automation.AutomationProperties.SetName(_swapButton, destination);
     }
 

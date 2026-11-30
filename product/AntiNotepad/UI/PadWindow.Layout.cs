@@ -14,7 +14,8 @@ using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
 using AntiNotepad.Theme;
-using AntiNotepad.UI.Chrome.Buttons;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.UI;
 
@@ -309,7 +310,7 @@ internal sealed partial class PadWindow
         BuildSwapButton();
         _icons.Children.Add(_swapButton!);
         foreach (var item in ChromeButtons().Where(item => item.Button is not null))
-            _icons.Children.Add(ChromeButton.Create(item.Button!, p));
+            _icons.Children.Add(UiButton.Create(item.Button!, p));
         _divider.Background = new SolidColorBrush(p.Faint, ChromeTokens.DividerAlpha);
         _toast.Background = new SolidColorBrush(p.Ink, Paint.Toast);
         _toast.BoxShadow = PadBar.PillShadow(p);
@@ -445,7 +446,7 @@ internal sealed partial class PadWindow
             ? MixColor(selected, _palette.Ink, ChromeTokens.DevBadgeLightTextInkMix)
             : badgeColor;
         var chip = Chip(shortText, badgeColor, textColor);
-        ToolTip.SetTip(chip, fullText);
+        Tip.Set(chip, fullText, palette: _palette);
         Avalonia.Automation.AutomationProperties.SetName(chip, fullText);
         if (shortText == "dev") return chip;
 
@@ -736,7 +737,7 @@ internal sealed partial class PadWindow
         _withdrawToastUndoOnEdit = onAction is null ? null : withdrawUndoOnEdit;
         if (action is not null && onAction is not null)
         {
-            var button = ChromeButton.Create(new ButtonSpec
+            var button = UiButton.Create(new ButtonSpec
             {
                 Kind = ButtonKind.Text,
                 Label = action,
@@ -807,9 +808,9 @@ internal sealed partial class PadWindow
         };
         Avalonia.Automation.AutomationProperties.SetName(detail, "Save error reason");
 
-        var retryButton = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Retry", Color = p.Accent, Weight = Typography.Strong, Name = "Retry", Click = retry, Width = ButtonTokens.SaveRetryWidth, Height = ChromeTokens.ButtonSize, Radius = ButtonTokens.PlainRadius }, p);
+        var retryButton = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Retry", Color = p.Accent, Weight = Typography.Strong, Name = "Retry", Click = retry, Width = ButtonTokens.SaveRetryWidth, Height = ChromeTokens.ButtonSize, Radius = ButtonTokens.PlainRadius }, p);
         if (retryButton.Content is Border retryFace) retryFace.Padding = new Thickness(Space.S, Space.Nudge);
-        var quitButton = ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Quit anyway", Color = p.Muted, Name = "Quit anyway", Click = quitAnyway, Width = ButtonTokens.SaveQuitWidth, Height = ChromeTokens.ButtonSize, Radius = ButtonTokens.PlainRadius }, p);
+        var quitButton = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Quit anyway", Color = p.Muted, Name = "Quit anyway", Click = quitAnyway, Width = ButtonTokens.SaveQuitWidth, Height = ChromeTokens.ButtonSize, Radius = ButtonTokens.PlainRadius }, p);
         if (quitButton.Content is Border quitFace) quitFace.Padding = new Thickness(Space.S, Space.Nudge);
         var buttons = new StackPanel
         {

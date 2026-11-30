@@ -5,94 +5,25 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 using AntiNotepad;
 using AntiNotepad.Theme;
 using AntiNotepad.Motion;
-using AntiNotepad.UI.Chrome.Buttons;
+using AntiNotepad.UI.Controls;
+using AntiNotepad.UI.Controls.Buttons;
 
 namespace AntiNotepad.UI;
 
 /// <summary>Draws a registered icon with its declared font and palette color.</summary>
-internal sealed class GlyphIcon(Icon icon, Color color, double size = Typography.IconBody) : Control
-{
-    private readonly string _glyph = icon.Character;
-    private readonly Typeface _face = new(Icons.FontFamily(icon.Font));
-    private readonly IBrush _brush = new ImmutableSolidColorBrush(color);
-    private Geometry? _geometry;
-    private Rect _inkBounds;
-    private double _textScale = double.NaN;
-    private double _highlightOpacity;
-    public Color? Highlight { get; set; }
-    public double HighlightOpacity
-    {
-        get => _highlightOpacity;
-        set { _highlightOpacity = value; InvalidateVisual(); }
-    }
-
-    /// <summary>Caches the icon outline for the current scale so repeated draws can reuse it.</summary>
-    private Geometry Geometry(double scale)
-    {
-        if (_geometry is not null && _textScale.Equals(scale)) return _geometry;
-        var text = new FormattedText(_glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            _face, size, new ImmutableSolidColorBrush(color));
-        _geometry = text.BuildGeometry(default)!;
-        _inkBounds = _geometry.Bounds;
-        _textScale = scale;
-        return _geometry;
-    }
-
-    protected override Size MeasureOverride(Size availableSize) => new(size + ChromeTokens.GlyphIconBoxExtra, size + ChromeTokens.GlyphIconBoxExtra);
-
-    public override void Render(DrawingContext context)
-    {
-        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        var geometry = Geometry(scale);
-        var localCenter = new Point(Bounds.Width / 2, Bounds.Height / 2);
-        var inkCenter = DevicePixelCenter(localCenter);
-        var origin = inkCenter - _inkBounds.Center;
-
-        Draw(context, geometry, origin);
-        if (Highlight is { } highlight && HighlightOpacity > 0)
-        {
-            using (context.PushOpacity(HighlightOpacity))
-            using (context.PushTransform(Matrix.CreateTranslation(origin.X, origin.Y)))
-                context.DrawGeometry(new ImmutableSolidColorBrush(highlight), null, geometry);
-        }
-    }
-
-    private Point DevicePixelCenter(Point localCenter)
-    {
-        if (TopLevel.GetTopLevel(this) is not { } top) return localCenter;
-
-        // Snap the translated ink center, including the actual client origin. Rounding a local origin is wrong when
-        // this 18 px icon is inset 7 DIP into a 32 px button at 125% scaling.
-        if (this.TranslatePoint(localCenter, top) is not { } rootCenter) return localCenter;
-        var screenOrigin = top.PointToScreen(default);
-        var screenCenter = new PixelPoint(
-            (int)Math.Round(screenOrigin.X + rootCenter.X * top.RenderScaling, MidpointRounding.AwayFromZero),
-            (int)Math.Round(screenOrigin.Y + rootCenter.Y * top.RenderScaling, MidpointRounding.AwayFromZero));
-        var snappedRootCenter = top.PointToClient(screenCenter);
-        return top.TranslatePoint(snappedRootCenter, this) ?? localCenter;
-    }
-
-    private void Draw(DrawingContext context, Geometry geometry, Point origin)
-    {
-        using (context.PushTransform(Matrix.CreateTranslation(origin.X, origin.Y)))
-            context.DrawGeometry(_brush, null, geometry);
-    }
-}
-
 /// <summary>Small hand-built controls so the chrome follows the palette exactly (no Fluent theme chrome).</summary>
 internal static class Kit
 {
-    public static Button IconButton(Icon icon, string name, Palette p, Action click, double size = ChromeTokens.ButtonSize, bool filled = false, Color? color = null, double radius = ChromeTokens.TopIconHoverRadius, Color? hoverColor = null) =>
-        ChromeButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size, Height = size, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
+    public static Button IconButton(Icon icon, string name, Palette p, Action click, double size = ButtonTokens.Target, bool filled = false, Color? color = null, double radius = ButtonTokens.IconRadius, Color? hoverColor = null) =>
+        UiButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size, Height = size, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
 
     /// <summary>A borderless button with a soft rounded hover fill.</summary>
     public static Button Plain(Control content, Palette p, double width = double.NaN, double height = double.NaN, double radius = ButtonTokens.PlainRadius) =>
-        ChromeButton.Create(new ButtonSpec { Kind = ButtonKind.Content, Content = content, Width = width, Height = height, Radius = radius }, p);
+        UiButton.Create(new ButtonSpec { Kind = ButtonKind.Content, Content = content, Width = width, Height = height, Radius = radius }, p);
 
     public static TextBlock Text(string text, Color color, double size = Typography.Body, FontWeight weight = Typography.Regular) =>
         new() { Text = text, Foreground = new SolidColorBrush(color), FontSize = size, FontWeight = weight, VerticalAlignment = VerticalAlignment.Center };
@@ -161,14 +92,15 @@ internal static class Kit
         fg.Setters.Add(new Avalonia.Styling.Setter(TextBox.ForegroundProperty, new SolidColorBrush(p.Ink)));
         styles.Add(fg);
         // Plain buttons draw their own rounded hover; Fluent's square template fill must never show through.
-        foreach (var state in new[] { ":pointerover", ":pressed", ":focus-visible", "" })
-        {
-            var plain = new Avalonia.Styling.Style(x => (state.Length == 0 ? x.OfType<Button>().Class("plain") : x.OfType<Button>().Class("plain").Class(state))
-                .Template().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Name("PART_ContentPresenter"));
-            plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, Brushes.Transparent));
-            plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BorderBrushProperty, Brushes.Transparent));
-            styles.Add(plain);
-        }
+        foreach (var buttonClass in new[] { "plain", "ui-button" })
+            foreach (var state in new[] { ":pointerover", ":pressed", ":focus-visible", "" })
+            {
+                var plain = new Avalonia.Styling.Style(x => (state.Length == 0 ? x.OfType<Button>().Class(buttonClass) : x.OfType<Button>().Class(buttonClass).Class(state))
+                    .Template().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Name("PART_ContentPresenter"));
+                plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, Brushes.Transparent));
+                plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BorderBrushProperty, Brushes.Transparent));
+                styles.Add(plain);
+            }
         var bar = new Avalonia.Styling.Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>());
         bar.Setters.Add(new Avalonia.Styling.Setter(Visual.OpacityProperty, .5));
         styles.Add(bar);
