@@ -6,7 +6,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 |---|---|---|---|---|
 | 1 | A40b-timing-tokens | Low | landed 18e9b62 | all |
 | 2 | A40c-button-tip | Medium | landed 3750526 | rest |
-| 3 | A40d-toggles-inputs | Medium | queued | A40f |
+| 3 | A40d-toggles-inputs | Medium | starting (chat local_bf11fc5e-c7ce-408b-a609-d954e3a43851) | A40f |
 | 4 | A40e-lists-menus | Medium | queued | A39d |
 | 5 | A40f-settings-kit | Medium | queued | A39c |
 | 6 | A40g-status-feedback | Medium | queued | |
