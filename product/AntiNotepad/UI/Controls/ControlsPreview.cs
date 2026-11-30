@@ -1,0 +1,122 @@
+// Dev-slot gallery for comparing the control library with the approved Control Lab.
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using AntiNotepad;
+using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Toggles;
+
+namespace AntiNotepad.UI.Controls;
+
+/// <summary>Opens a dev-only gallery with representative control states for lab comparison.</summary>
+internal static class ControlsPreview
+{
+    private static bool IsDevSlot => AppInfo.IsDevBuild && AppInfo.ActiveSlotName is not null;
+
+    /// <summary>Whether Settings may show the gallery in this isolated dev-slot process.</summary>
+    public static bool IsAvailable => IsDevSlot;
+
+    /// <summary>Shows a scrollable control-state gallery owned by the current Settings window.</summary>
+    public static void Show(Window owner, Palette p)
+    {
+        if (!IsDevSlot) return;
+
+        var content = new StackPanel { Spacing = Space.L, Margin = new Thickness(Space.L) };
+        content.Children.Add(Heading("Toggles and inputs", p, Typography.PanelTitle));
+        content.Children.Add(Description("Each state is a separate live control. Disabled rows sit beside enabled examples for direct comparison.", p));
+        AddGroup(content, p, "Toggle", ["Rest", "On", "Hover", "Pressed", "Focus", "Disabled", "Disabled-on"], state =>
+            new UiToggle(p, new UiToggleSpec { Name = "Preview toggle", Value = state is "On" or "Disabled-on", Changed = _ => { } }).Also(state));
+        AddGroup(content, p, "Segmented control", ["Rest", "On", "Hover", "Pressed", "Focus", "Disabled", "Disabled-on"], state =>
+            new SegmentedControl(p, new SegmentedSpec { Options = ["One", "Two", "Three"], Selected = state == "On" || state == "Disabled-on" ? 0 : 1, Changed = _ => { } }).Also(state));
+        AddGroup(content, p, "Chip group", ["Rest", "On", "Hover", "Pressed", "Focus", "Disabled", "Disabled-on"], state =>
+            new ChipGroup(p, new ChipSpec { Options = ["Alpha", "Beta", "Gamma"], Selected = state == "On" || state == "Disabled-on" ? [true, false, true] : [false, true, false], Changed = (_, _) => { } }).Also(state));
+        AddGroup(content, p, "Text field", ["Placeholder", "Hover", "Focus", "Typing", "Clear hover", "Clear pressed", "Error", "Disabled"], state =>
+            new TextField(p, new TextFieldSpec(Text: "Example", Placeholder: "Type here", Search: true, ClearButton: true, Name: "Preview text field")).Also(state));
+        AddGroup(content, p, "Read-only path", ["Rest", "Hover", "Disabled"], state =>
+            new TextField(p, new TextFieldSpec(Text: @"C:\Users\Example\Notes", ReadOnly: true, Name: "Preview read-only path")).Also(state));
+        AddGroup(content, p, "Number field", ["Rest", "Hover", "Focus", "Invalid", "Pressed (stepper)", "At min", "At max", "Disabled"], state =>
+            new NumberField(p, new NumberSpec(Min: 0, Max: 100, Step: 5, Value: 45)).Also(state));
+        AddGroup(content, p, "Slider", ["Rest", "Hover", "Focus", "Pressed/Dragging", "At min", "At max", "Disabled"], state =>
+            new SliderField(p, new SliderSpec(Min: 0, Max: 100, Step: 5, Value: 45, Ticks: true)).Also(state));
+        AddGroup(content, p, "Slider without ticks", ["Rest", "Hover", "Focus", "Pressed/Dragging", "At min", "At max", "Disabled"], state =>
+            new SliderField(p, new SliderSpec(Min: 0, Max: 100, Step: 5, Value: 45, Ticks: false)).Also(state));
+
+        var window = new Window
+        {
+            Title = "Control Lab Preview",
+            Width = ChromeTokens.Size.SettingsWindowWidth,
+            Height = ChromeTokens.Size.SettingsWindowHeight,
+            MinWidth = ChromeTokens.Size.SettingsWindowMinWidth,
+            MinHeight = ChromeTokens.Size.SettingsWindowMinHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = new SolidColorBrush(p.Canvas),
+            RequestedThemeVariant = p.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+            Content = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
+        };
+        window.Show(owner);
+    }
+
+    /// <summary>Adds labeled rows of equivalent control instances in the requested states.</summary>
+    private static void AddGroup(StackPanel host, Palette p, string name, string[] states, Func<string, Control> build)
+    {
+        var card = new StackPanel { Spacing = Space.S, Margin = new Thickness(0, Space.S) };
+        card.Children.Add(Heading(name, p, Typography.BodyEmphasis));
+        foreach (var state in states)
+        {
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions($"{FieldTokens.RailWidth},*"), MinHeight = FieldTokens.RailHeight, VerticalAlignment = VerticalAlignment.Center };
+            var label = Description(state, p);
+            label.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(label);
+            var control = build(state);
+            control.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(control, 1);
+            row.Children.Add(control);
+            card.Children.Add(row);
+        }
+        host.Children.Add(new Border
+        {
+            Padding = new Thickness(Space.M),
+            CornerRadius = new CornerRadius(Shape.Card),
+            Background = new SolidColorBrush(p.Surface),
+            Child = card,
+        });
+    }
+
+    /// <summary>Creates a palette-aware gallery heading.</summary>
+    private static TextBlock Heading(string text, Palette p, double size) => new()
+    {
+        Text = text,
+        FontSize = size,
+        FontWeight = Typography.Strong,
+        Foreground = new SolidColorBrush(p.Ink),
+    };
+
+    /// <summary>Creates secondary gallery copy.</summary>
+    private static TextBlock Description(string text, Palette p) => new()
+    {
+        Text = text,
+        FontSize = Typography.Small,
+        Foreground = new SolidColorBrush(p.Muted),
+    };
+}
+
+/// <summary>Sets a preview state before returning the constructed control.</summary>
+internal static class ControlsPreviewState
+{
+    public static T Also<T>(this T control, string state) where T : Control
+    {
+        switch (control)
+        {
+            case UiToggle toggle: toggle.ForcePreview(state); break;
+            case SegmentedControl segment: segment.ForcePreview(state); break;
+            case ChipGroup chips: chips.ForcePreview(state); break;
+            case TextField text: text.ForcePreview(state); break;
+            case NumberField number: number.ForcePreview(state); break;
+            case SliderField slider: slider.ForcePreview(state); break;
+        }
+        return control;
+    }
+}

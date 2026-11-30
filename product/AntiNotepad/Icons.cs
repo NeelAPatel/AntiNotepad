@@ -56,6 +56,8 @@ internal static class Icons
     public static readonly Icon StorageTab = Fluent("Storage tab", 0xE466, "ic_fluent_database_20_regular", "Open Storage settings");
     public static readonly Icon NotesFolder = Fluent("Notes folder", 0xF418, "ic_fluent_folder_20_regular", "Open the notes folder");
     public static readonly Icon About = Fluent("About", 0xF4A3, "ic_fluent_info_20_regular", "Open About settings");
+    public static readonly Icon FieldSearch = Fluent("Field search", 0xF68F, "ic_fluent_search_20_regular", "Search a text field");
+    public static readonly Icon FieldDismiss = Fluent("Field dismiss", 0xF369, "ic_fluent_dismiss_20_regular", "Clear a text field");
     public static readonly Icon SettingsSearch = Fluent("Settings search", 0xEA7C, "ic_fluent_search_16_regular", "Search Settings");
     public static readonly Icon LightMode = Fluent("Light mode", 0xF8A1, "ic_fluent_weather_sunny_20_regular", "Choose the light palette");
     public static readonly Icon DarkMode = Fluent("Dark mode", 0xF87D, "ic_fluent_weather_moon_20_regular", "Choose the dark palette");
@@ -95,7 +97,7 @@ internal static class Icons
         SidePane, Tint, Font, FontSize, LineSpacing, PaperTone, Backing, Answers, CleanMarkdown, Folding, ShortLinks,
         CodeLanguages, VerticalScroll, HorizontalScroll, ReduceMotion, NewNoteHotkey, OpenAt, FreshNote,
         KeepOnTopSetting, HideWhenClickAway, StartWithWindows, RestoreDefaults, SettingsChevron, RecoveredNotes, AppData,
-        OpenTrash
+        OpenTrash, FieldSearch, FieldDismiss
     ];
 
     /// <summary>Returns the font family declared by an icon.</summary>

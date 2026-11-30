@@ -30,7 +30,7 @@ internal static class ButtonTokens
     public const double InkRest = 0;
     public const double InkHoverDark = .14, InkHoverLight = .11;
     public const double InkPressedDark = .28, InkPressedLight = .24;
-    public const double SelectedTintDark = .30, SelectedTintLight = .24;
+    public const double SelectedTintDark = Paint.SelectedTintDark, SelectedTintLight = Paint.SelectedTintLight;
     public static readonly Color FilledText = Color.Parse("#111111");
     public const double FilledHover = .24, FilledPressed = .12;
     public const double FilledPastelLift = .25, FilledPastelLightness = .86, FilledPastelChroma = .09;

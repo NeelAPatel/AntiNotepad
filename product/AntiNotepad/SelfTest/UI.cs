@@ -420,7 +420,7 @@ internal static partial class SelfTest
         object Invoke(string name, params object?[] args) => typeof(UI.SettingsWindow)
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args)!;
         var options = new List<(string Value, string Label)> { ("a", "A"), ("b", "B") };
-        var segment = (Control)Invoke("Seg", options, "a", (Action<string>)(_ => { }));
+        var segment = (Control)Invoke("Choices", options, "a", (Action<string>)(_ => { }));
         var segments = segment.GetLogicalDescendants().OfType<Button>().ToArray();
         var text = (Button)Invoke("TextButton", "Test", (Action)(() => { }), false);
         var chips = (Control)Invoke("PaletteChips", false, Palette.For(false).First().Id, (Action<string>)(_ => { }));
@@ -441,7 +441,7 @@ internal static partial class SelfTest
         bar.Update(context with { ViewSlot = 2 }, actions);
         var second = Positions();
         var plain = UI.Kit.Plain(new TextBlock(), Palette.All[0]);
-        var ok = segments.Length == 2 && segments.All(b => b.Height >= ChromeTokens.ButtonSize)
+        var ok = segments.Length == 2 && segments.All(b => b.MinHeight >= ChromeTokens.ButtonSize)
             && text.Height >= ChromeTokens.ButtonSize
             && first.Length == 9 && first.SequenceEqual(second)
             && first.Zip(first.Skip(1), (a, b) => b - a).All(pitch => pitch == ChromeTokens.PagerDotTargetWidth)

@@ -18,6 +18,35 @@ namespace AntiNotepad.UI.Controls.Buttons;
 /// <summary>Creates buttons with a shared face, state wash and keyboard focus ring.</summary>
 internal static class UiButton
 {
+    /// <summary>Hosts a compound control's own face and feedback in the stock button template.</summary>
+    public static Button CreateHost(Control content, double width = double.NaN, double height = double.NaN,
+        bool focusable = true, double minHeight = 0, double minWidth = 0)
+    {
+        var button = new Button
+        {
+            Content = content,
+            Width = width,
+            Height = height,
+            MinHeight = minHeight,
+            MinWidth = minWidth,
+            Focusable = focusable,
+            Padding = default,
+            BorderThickness = default,
+            Background = Brushes.Transparent,
+            FocusAdorner = null,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
+        };
+        foreach (var key in new[]
+        {
+            "ButtonBackground", "ButtonBackgroundPointerOver", "ButtonBackgroundPressed", "ButtonBackgroundDisabled",
+            "ButtonBorderBrush", "ButtonBorderBrushPointerOver", "ButtonBorderBrushPressed", "ButtonBorderBrushDisabled"
+        }) button.Resources[key] = Brushes.Transparent;
+        // The compound owner fades its whole face, so the stock disabled presenter must not fade it a second time.
+        button.Resources["ButtonDisabledOpacity"] = 1.0;
+        return button;
+    }
+
     /// <summary>Builds a button from its content, appearance and palette.</summary>
     public static Button Create(ButtonSpec spec, Palette palette)
     {

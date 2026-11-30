@@ -26,6 +26,8 @@ internal static partial class SelfTest
         var searchDeleteToast = Memoize(() => RunExistingCheck(SearchDeleteToastChecks, "search delete toast: "));
         var controlsButtons = Memoize(() => RunExistingCheck(ControlsButtonChecks, "button controls: "));
         var controlsTooltips = Memoize(() => RunExistingCheck(ControlsTooltipChecks, "tooltip controls: "));
+        var controlsToggles = Memoize(() => RunExistingCheck(ControlsToggleChecks, "toggle controls: "));
+        var controlsInputs = Memoize(() => RunExistingCheck(ControlsInputChecks, "input controls: "));
         ContractRow[] rows =
         [
             new(
@@ -319,7 +321,16 @@ internal static partial class SelfTest
                 "Search deletion counts only notes moved to trash and says when slot results were skipped.",
                 "A35a-data-safety",
                 searchDeleteToast,
-                "Dev copy: select only a slot and press Ctrl+Delete; confirm the editor hint. Select two notes and one slot; confirm the note count and skipped-slot count.")
+                "Dev copy: select only a slot and press Ctrl+Delete; confirm the editor hint. Select two notes and one slot; confirm the note count and skipped-slot count."),
+            new("switch-slide-interruption", "Hover feedback cannot cancel a switch value slide.", "A40d-toggles-inputs", controlsToggles, "Click a switch then move away immediately; the knob reaches its endpoint."),
+            new("segment-slide-destination", "Layout updates do not restart an unchanged segment slide destination.", "A40d-toggles-inputs", controlsToggles, "Change segments repeatedly and confirm the indicator settles."),
+            new("segment-rebuild-arrow-focus", "Arrow navigation focuses the new option before Settings rebuilds its rows.", "A40d-toggles-inputs", controlsToggles, "Use Right twice on a row whose options rebuild dependent rows; focus and selection advance twice."),
+            new("slider-tick-extent", "Sliders reserve layout space for their tick labels.", "A40d-toggles-inputs", controlsInputs, null),
+            new("numeric-format-round-trip", "Grouped and fractional numeric edits commit without corrupting the value; nonfinite edits revert.", "A40d-toggles-inputs", controlsInputs, null),
+            new("segment-stable-width", "Segments reserve semibold width so selection never shifts the group.", "A40d-toggles-inputs", controlsToggles, "Compare long and short labels beside the lab."),
+            new("shared-control-hover", "Selection and field hover washes use the single 83 ms duration.", "A40d-toggles-inputs", controlsInputs, null),
+            new("field-bottom-focus", "Text and number focus use a 2 px bottom accent line.", "A40d-toggles-inputs", controlsInputs, "Tab and click both fields in the dev preview."),
+            new("control-disabled-opacity", "Disabled controls fade as a whole to .5 over 160 ms.", "A40d-toggles-inputs", controlsToggles, "Disable parent groups and compare the lab."),
         ];
 
         var passed = 0;

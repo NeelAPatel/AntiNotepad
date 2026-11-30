@@ -7,6 +7,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Controls.Inputs;
 
 namespace AntiNotepad.UI;
 
@@ -141,7 +143,8 @@ internal sealed partial class SettingsWindow
             MinHeight = ChromeTokens.Size.SettingsSecondaryRowMinHeight,
             Padding = new Thickness(ChromeTokens.Size.SettingsSubrowIndent, Space.M, Space.L, Space.M),
             Background = new SolidColorBrush(_p.Ink, Paint.RowWash(_p.Dark)),
-            Child = grid, Tag = tag,
+            Child = grid,
+            Tag = tag,
         };
     }
 
@@ -200,166 +203,28 @@ internal sealed partial class SettingsWindow
         !reduced && previous is not null && previous.Value != current && now >= previous.Time && now - previous.Time <= 1000
             ? previous.Bounds : target;
 
-    /// <summary>Choices share a moving highlight while each pill fades its hover wash.</summary>
-    private Control Seg(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick)
+    /// <summary>Maps stored values to the shared segmented face without changing setting callbacks.</summary>
+    private Control Choices(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick)
     {
-        var row = new WrapPanel { Orientation = Orientation.Horizontal };
-        var highlight = new Border { Background = new SolidColorBrush(_p.Accent, AntiNotepad.Theme.Paint.Selected(_p.Dark)), CornerRadius = new CornerRadius(Shape.Control), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, IsVisible = false };
-        var root = new Grid { Children = { highlight, row } };
-        var items = new List<(string Value, Border Face, TextBlock Text)>();
-        var signature = string.Join("|", options.Select(option => option.Value));
-        var owner = new object();
+        var signature = _controlTitle + "|" + string.Join("|", options.Select(option => option.Value));
+        _segmentPositions.TryGetValue(signature, out var previous);
+        var start = SegmentStart(previous, current, default, Environment.TickCount64, Anim.Reduced);
         var chosen = current;
-        Rect position = default, target = default;
-        var initialized = false;
-        Anim.Handle? slide = null;
-        void Place(Rect bounds)
+        SegmentedControl? control = null;
+        control = new SegmentedControl(_p, new SegmentedSpec
         {
-            position = bounds;
-            highlight.Margin = new Thickness(bounds.X, bounds.Y, 0, 0);
-            highlight.Width = bounds.Width;
-            highlight.Height = bounds.Height;
-            highlight.IsVisible = true;
-            if (!_segmentPositions.TryGetValue(signature, out var saved) || ReferenceEquals(saved.Owner, owner))
-                _segmentPositions[signature] = new SegmentPosition(chosen, bounds, Environment.TickCount64, owner);
-        }
-        void UpdateTarget()
-        {
-            var face = items.FirstOrDefault(item => item.Value == chosen).Face;
-            if (face is null || face.Bounds.Width <= 0 || face.TranslatePoint(default, root) is not { } origin) return;
-            var next = SegmentTarget(origin, face.Bounds.Size);
-            if (!initialized)
+            Options = options.Select(option => option.Label).ToArray(),
+            Selected = Math.Max(0, options.ToList().FindIndex(option => option.Value == current)),
+            Name = _controlTitle,
+            InitialPosition = start.Width > 0 ? start : null,
+            Changed = index =>
             {
-                initialized = true;
-                _segmentPositions.TryGetValue(signature, out var previous);
-                var start = SegmentStart(previous, chosen, next, Environment.TickCount64, Anim.Reduced);
-                _segmentPositions[signature] = new SegmentPosition(chosen, start, Environment.TickCount64, owner);
-                Place(start);
-                if (start == next) { target = next; return; }
+                _segmentPositions[signature] = new SegmentPosition(chosen, control!.IndicatorBounds, Environment.TickCount64, control);
+                chosen = options[index].Value;
+                pick(chosen);
             }
-            if (next == target) return;
-            target = next;
-            slide?.Cancel();
-            var from = position;
-            slide = Anim.Run(root, MotionTokens.Win11Fast, t => Place(new Rect(
-                from.X + (next.X - from.X) * t, from.Y + (next.Y - from.Y) * t,
-                from.Width + (next.Width - from.Width) * t, from.Height + (next.Height - from.Height) * t)), easing: MotionTokens.Win11Enter);
-        }
-        void Paint(string selected)
-        {
-            foreach (var (value, _, text) in items)
-            {
-                var on = value == selected;
-                text.Foreground = new SolidColorBrush(on ? _p.Ink : _p.Muted);
-                text.FontWeight = on ? Typography.Strong : Typography.Regular;
-            }
-        }
-        foreach (var (value, label) in options)
-        {
-            var text = Kit.Text(label, _p.Muted, Typography.Body);
-            text.Margin = new Thickness(Space.M, Space.Xs);
-            var button = Kit.Plain(text, _p, height: ChromeTokens.ButtonSize, radius: Shape.Control);
-            button.Margin = new Thickness(0, 0, Space.Xs, 0);
-            var face = (Border)button.Content!;
-            items.Add((value, face, text));
-            var hover = new Border { Background = new SolidColorBrush(_p.Ink, AntiNotepad.Theme.Paint.Hover(_p.Dark)), CornerRadius = new CornerRadius(Shape.Control), Opacity = 0, IsHitTestVisible = false };
-            face.Child = null;
-            face.Child = new Grid { Children = { hover, text } };
-            Anim.Handle? fade = null;
-            void Hover(bool on)
-            {
-                face.Background = Brushes.Transparent;
-                fade?.Cancel();
-                var from = hover.Opacity;
-                var to = on ? 1.0 : 0.0;
-                fade = Anim.Run(button, on ? MotionTokens.Win11Fast : MotionTokens.Win11Faster,
-                    t => hover.Opacity = from + (to - from) * t, easing: on ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
-            }
-            button.PointerEntered += (_, _) => Hover(true);
-            button.PointerExited += (_, _) => Hover(false);
-            button.AddHandler(InputElement.PointerPressedEvent, (_, _) => face.Background = Brushes.Transparent, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-            button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => face.Background = Brushes.Transparent, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-            var v = value;
-            button.Click += (_, _) =>
-            {
-                if (v != chosen) { slide?.Cancel(); target = default; }
-                if (initialized) _segmentPositions[signature] = new SegmentPosition(chosen, position, Environment.TickCount64, owner);
-                chosen = v; Paint(v); pick(v);
-            };
-            Avalonia.Automation.AutomationProperties.SetName(button, label);
-            row.Children.Add(button);
-        }
-        Paint(current);
-        root.LayoutUpdated += (_, _) => UpdateTarget();
-        return root;
-    }
-
-    /// <summary>A Windows-style toggle with its On/Off word, flipping itself before the setting applies.</summary>
-    private Control Toggle(bool on, Action<bool> set, string name)
-    {
-        var word = Kit.Text(on ? "On" : "Off", _p.Muted, Typography.Body);
-        var surface = Contrast.SettingsCard(_p);
-        var knob = new Border { Width = MotionTokens.ToggleRest, Height = MotionTokens.ToggleRest, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-        var outline = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.ToggleTrackHeight)), BorderBrush = new SolidColorBrush(Contrast.EnsureOn(_p.Faint, surface, Contrast.Mark)), BorderThickness = new Thickness(Shape.Thin), Opacity = on ? 0 : 1 };
-        var fill = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.ToggleTrackHeight)), Background = new SolidColorBrush(Contrast.EnsureOn(_p.Accent, surface, Contrast.Mark)), Opacity = on ? 1 : 0 };
-        var track = new Grid { Width = ChromeTokens.Size.ToggleTrackWidth, Height = ChromeTokens.Size.ToggleTrackHeight, VerticalAlignment = VerticalAlignment.Center, Children = { outline, fill, knob } };
-        var position = on ? 1.0 : 0.0;
-        var hovering = false;
-        var pressed = false;
-        Anim.Handle? slide = null, resize = null, fade = null;
-        void Place()
-        {
-            knob.Margin = new Thickness(Space.ToggleKnobInset + (ChromeTokens.Size.ToggleTrackWidth - Space.Xs - knob.Width - Space.ToggleKnobInset) * position, 0, 0, 0);
-            knob.CornerRadius = new CornerRadius(Shape.Round(knob.Height));
-        }
-        void Resize()
-        {
-            resize?.Cancel();
-            var width = Anim.Reduced ? MotionTokens.ToggleRest : pressed ? MotionTokens.TogglePressedWidth : hovering ? MotionTokens.ToggleHover : MotionTokens.ToggleRest;
-            var height = Anim.Reduced ? MotionTokens.ToggleRest : pressed || hovering ? MotionTokens.ToggleHover : MotionTokens.ToggleRest;
-            var fromWidth = knob.Width; var fromHeight = knob.Height;
-            resize = Anim.Run(track, MotionTokens.Win11Faster, t =>
-            {
-                knob.Width = fromWidth + (width - fromWidth) * t;
-                knob.Height = fromHeight + (height - fromHeight) * t;
-                Place();
-            }, easing: MotionTokens.Win11Enter);
-            NoFill();
-        }
-        knob.Background = new SolidColorBrush(on ? _p.Surface : _p.Muted);
-        Place();
-        var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, Margin = new Thickness(Space.S, Space.Xs) };
-        face.Children.Add(word);
-        face.Children.Add(track);
-        var button = Kit.Plain(face, _p, radius: Shape.Popup);
-        // Plain paints a grey hover fill on pointer events; the toggle keeps the hit area but not the fill.
-        var plainFill = (Border)button.Content!;
-        void NoFill() => plainFill.Background = Brushes.Transparent;
-        button.PointerEntered += (_, _) => { hovering = true; Resize(); };
-        button.PointerExited += (_, _) => { hovering = false; pressed = false; Resize(); };
-        button.AddHandler(InputElement.PointerPressedEvent, (_, e) => { if (e.GetCurrentPoint(button).Properties.IsLeftButtonPressed) { pressed = true; Resize(); } NoFill(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => { pressed = false; Resize(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.PointerCaptureLost += (_, _) => { pressed = false; Resize(); };
-        button.Click += (_, _) =>
-        {
-            on = !on;
-            word.Text = on ? "On" : "Off";
-            knob.Background = new SolidColorBrush(on ? _p.Surface : _p.Muted);
-            slide?.Cancel(); fade?.Cancel();
-            var from = position; var target = on ? 1.0 : 0.0; var fromFill = fill.Opacity;
-            slide = Anim.Run(track, MotionTokens.Win11Fast, t => { position = from + (target - from) * t; Place(); }, easing: MotionTokens.Win11Enter);
-            fade = Anim.Run(track, MotionTokens.Win11Faster, t => { fill.Opacity = fromFill + (target - fromFill) * t; outline.Opacity = 1 - fill.Opacity; }, easing: MotionTokens.Win11Enter);
-            set(on);
-            if (Anim.Reduced)
-            {
-                slide.Cancel(); fade.Cancel(); resize?.Cancel();
-                position = target; fill.Opacity = target; outline.Opacity = 1 - target;
-                knob.Width = knob.Height = MotionTokens.ToggleRest;
-                Place();
-            }
-        };
-        Avalonia.Automation.AutomationProperties.SetName(button, name);
-        return button;
+        });
+        return control;
     }
 
     /// <summary>A dropdown in the pad's own colours: the current choice and a chevron, opening a short list.</summary>
@@ -376,7 +241,10 @@ internal sealed partial class SettingsWindow
         var list = new StackPanel { Spacing = Space.Nudge };
         var popup = new Popup
         {
-            PlacementTarget = button, Placement = PlacementMode.BottomEdgeAlignedLeft, IsLightDismissEnabled = true, VerticalOffset = 4,
+            PlacementTarget = button,
+            Placement = PlacementMode.BottomEdgeAlignedLeft,
+            IsLightDismissEnabled = true,
+            VerticalOffset = 4,
             Child = new Border
             {
                 Background = new SolidColorBrush(_p.Surface),
@@ -427,20 +295,12 @@ internal sealed partial class SettingsWindow
     }
 
     /// <summary>A palette-styled, selectable path field that cannot be edited.</summary>
-    private TextBox ReadOnlyPath(string path) => new()
+    private Control ReadOnlyPath(string path) => new TextField(_p, new TextFieldSpec
     {
         Text = path,
-        IsReadOnly = true,
-        AcceptsReturn = true,
-        TextWrapping = TextWrapping.Wrap,
-        MinHeight = ChromeTokens.Size.SettingsTextBoxMinHeight,
-        MaxHeight = ChromeTokens.Size.SettingsTextBoxMaxHeight,
-        FontSize = Typography.Body,
-        Padding = new Thickness(Space.M, Space.S),
-        Foreground = new SolidColorBrush(_p.Ink),
-        CaretBrush = new SolidColorBrush(_p.Caret),
-        CornerRadius = new CornerRadius(Shape.Control),
-    };
+        ReadOnly = true,
+        Name = "Read-only path"
+    });
 
     // ---------- pictures ----------
 
@@ -453,7 +313,8 @@ internal sealed partial class SettingsWindow
             Width = width,
             CornerRadius = new CornerRadius(Shape.Popup),
             Padding = new Thickness(ring),
-            BorderBrush = selected ? new SolidColorBrush(_p.Accent) : Line, BorderThickness = new Thickness(ring),
+            BorderBrush = selected ? new SolidColorBrush(_p.Accent) : Line,
+            BorderThickness = new Thickness(ring),
             // The picture is clipped to the ring's inner curve, so its corners never show outside the frame.
             Child = new Border { CornerRadius = new CornerRadius(Shape.Popup - ring), ClipToBounds = true, Child = picture },
         };
@@ -574,7 +435,8 @@ internal sealed partial class SettingsWindow
     /// <summary>Draws a registered Fluent icon in the Settings row color.</summary>
     private Control Fl(Icon icon) => new Controls.GlyphIcon(icon, IconInk, Typography.IconXLarge)
     {
-        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
     };
 
     /// <summary>An icon the Segoe set doesn't have, drawn in the same 1.4 px line on a 20 px square.</summary>

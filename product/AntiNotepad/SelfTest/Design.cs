@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "3b451f8d74fe023b70b702bc9d4fdcf519dde39ca108870eefea0aa812232dfe";
+    private const string DesignHash = "81919a2cdeb368809373957e9914e70e4dfe8a0340610f94fc0f93df2bcb695e";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
@@ -116,6 +116,9 @@ internal static partial class SelfTest
         AddType(typeof(Typography));
         AddType(typeof(ChromeTokens));
         AddType(typeof(Paint));
+        AddType(typeof(ToggleTokens));
+        AddType(typeof(FieldTokens));
+        AddType(typeof(Marks));
 
         var tokens = direct.Select(TokenKey).ToHashSet();
         var numbers = direct.Where(double.IsFinite).ToArray();

@@ -18,6 +18,8 @@ using AntiNotepad.Editor;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Controls.Inputs;
 
 namespace AntiNotepad.UI;
 
@@ -43,6 +45,7 @@ internal sealed partial class SettingsWindow : Window
     private readonly ShortcutMap _shortcuts;
     private readonly ISettingsHost _host;
     private readonly bool _softwareRendering;
+    private readonly bool _devControls;
     private readonly NotesSession _notes;
     private Palette _p;
     private readonly MotionPreview _preview;
@@ -66,13 +69,14 @@ internal sealed partial class SettingsWindow : Window
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
     private Settings S => _settings.Current;
 
-    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes)
+    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false)
     {
         _settings = settings;
         _shortcuts = new ShortcutMap(settings.Current);
         _smoothScroll = new SmoothScroll(_scroll, Typography.PanelTitle, () => S);
         _host = host;
         _softwareRendering = softwareRendering;
+        _devControls = devControls;
         _notes = notes;
         _p = host.CurrentPalette;
         Title = $"{AppInfo.DisplayName} Settings";
@@ -110,7 +114,7 @@ internal sealed partial class SettingsWindow : Window
         RequestedThemeVariant = _p.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
         if (_appliedMaterial != S.Material) { TransparencyLevelHint = Kit.Material(S.Material); _appliedMaterial = S.Material; }
         TransparencyBackgroundFallback = new SolidColorBrush(_p.Canvas);
-        if (!Equals(_stylesPalette, _p)) { Kit.InputStyles(Styles, _p); _stylesPalette = _p; }
+        if (!Equals(_stylesPalette, _p)) { Kit.InputStyles(Styles, _p, legacyFields: false); _stylesPalette = _p; }
         // A little denser than the pad: settings are read, not written over the desktop.
         if (_tint is not null) _tint.Background = new SolidColorBrush(_p.Canvas, S.Material == "solid" ? 1 : Math.Max(0.86, S.Tint));
     }
@@ -267,19 +271,14 @@ internal sealed partial class SettingsWindow : Window
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("214,*") };
         Grid.SetRow(body, 1);
         var railHost = new StackPanel { Margin = new Thickness(Space.M, Space.Xs, Space.M, Space.M), Spacing = Space.M };
-        _find = new TextBox
+        var find = new TextField(_p, new TextFieldSpec
         {
-            PlaceholderText = "Find a setting",
-            FontSize = Typography.Body,
-            Height = ChromeTokens.Size.SettingsSearchFieldHeight,
-            CornerRadius = new CornerRadius(Shape.Control),
-            Padding = new Thickness(Space.S, 0),
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(_p.Ink),
-            CaretBrush = new SolidColorBrush(_p.Caret),
-            InnerLeftContent = new Controls.GlyphIcon(Icons.SettingsSearch, _p.Muted, Typography.IconInput) { Margin = new Thickness(Space.M, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
-        };
-        Avalonia.Automation.AutomationProperties.SetName(_find, "Find a setting");
+            Placeholder = "Find a setting",
+            Search = true,
+            ClearButton = true,
+            Name = "Find a setting"
+        });
+        _find = find.Box;
         // Results build matching rows, so they wait for a pause in typing; clearing the box is instant.
         var findPause = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         findPause.Tick += (_, _) => { findPause.Stop(); if (!string.IsNullOrWhiteSpace(_find.Text)) ShowResults(_find.Text); };
@@ -290,10 +289,12 @@ internal sealed partial class SettingsWindow : Window
             else findPause.Start();
         };
         Closed += (_, _) => findPause.Stop();
-        railHost.Children.Add(_find);
+        railHost.Children.Add(find);
         // The rail and the scroller outlive a rebuild (theme change): take them off the old frame first.
         if (_rail.Parent is Panel oldRail) oldRail.Children.Remove(_rail);
         railHost.Children.Add(_rail);
+        if (_devControls && Controls.ControlsPreview.IsAvailable)
+            railHost.Children.Add(TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p)));
         body.Children.Add(railHost);
         Grid.SetColumn(_scroll, 1);
         if (_scroll.Parent is Panel old) old.Children.Remove(_scroll);
@@ -416,7 +417,7 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Group("Colors"));
         page.Children.Add(Card([
             Row(() => ModeIcon(), "Mode", "Follow Windows, or stay light or dark",
-                () => Seg([("system", "System"), ("light", "Light"), ("dark", "Dark")], S.Theme, v => Set(() => S.Theme = v))),
+                () => Choices([("system", "System"), ("light", "Light"), ("dark", "Dark")], S.Theme, v => Set(() => S.Theme = v))),
             .. Expander("light-palette", () => Fl(Icons.LightMode), "Light mode palette", null, Palette.Get(S.LightPalette, false).Name,
                 () => SubRow(null, () => PaletteChips(false, S.LightPalette, v => Set(() => { S.LightPalette = v; if (S.Theme == "dark") S.Theme = "light"; }, rows: true)), wide: true)),
             .. Expander("dark-palette", () => Fl(Icons.DarkMode), "Dark mode palette", null, Palette.Get(S.DarkPalette, true).Name,
@@ -434,8 +435,8 @@ internal sealed partial class SettingsWindow : Window
         }
         page.Children.Add(Card(
             Row(() => CursorIcon("Ab", clock: false), "Caret style", null, CaretStyles),
-            Row(() => CursorIcon("A", clock: true), "Blink", null, () => Toggle(S.CaretBlink, v => Set(() => S.CaretBlink = v), "Blink")),
-            Row(() => Fl(Icons.CaretGlide), "Glide between positions", null, () => Toggle(S.CaretGlide, v => Set(() => S.CaretGlide = v), "Glide between positions"))));
+            Row(() => CursorIcon("A", clock: true), "Blink", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.CaretBlink, Changed = v => Set(() => S.CaretBlink = v), Name = "Blink" })),
+            Row(() => Fl(Icons.CaretGlide), "Glide between positions", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.CaretGlide, Changed = v => Set(() => S.CaretGlide = v), Name = "Glide between positions" }))));
 
         page.Children.Add(Group("Split view"));
         page.Children.Add(Card(
@@ -463,7 +464,7 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Group("Controls"));
         page.Children.Add(Card([
             .. Expander("toolbar", () => ToolbarIcon(), "Toolbar and pager", null, S.Chrome == "fade" ? "Fade while typing" : "Always visible",
-                () => SubRow("Show", () => Seg([("fade", "Fade while typing"), ("always", "Always visible")], S.Chrome, v => Set(() => S.Chrome = v, rows: true))),
+                () => SubRow("Show", () => Choices([("fade", "Fade while typing"), ("always", "Always visible")], S.Chrome, v => Set(() => S.Chrome = v, rows: true))),
                 S.Chrome != "fade" ? null : () => SubRow("Fade after",
                     () => Dropdown([("800", "0.8 seconds"), ("1600", "1.6 seconds"), ("3000", "3 seconds"), ("6000", "6 seconds")], Closest(S.FadeAfterMs, 800, 1600, 3000, 6000), v => Set(() => S.FadeAfterMs = int.Parse(v))))),
             Row(null, "Bar style", S.Bars switch
@@ -472,14 +473,14 @@ internal sealed partial class SettingsWindow : Window
                     "float" => "The top bar slides in at the top; the pager floats just below the window from the bottom edge",
                     _ => "A top bar above the note and the pager below it",
                 },
-                () => Seg([("docked", "Docked"), ("overlay", "Overlay"), ("float", "Float below")], S.Bars, v => Set(() => S.Bars = v, rows: true))),
-            Row(null, "Show Delete button", "Show the Delete button on the bottom bar", () => Toggle(S.ShowDeleteButton, v => Set(() => S.ShowDeleteButton = v), "Show Delete button")),
-            Row(null, "Show New note button", "Show the New note button on the bottom bar", () => Toggle(S.ShowNewNoteButton, v => Set(() => S.ShowNewNoteButton = v), "Show New note button")),
-            Row(null, "Slot dots", "Choose the appearance of the slot pager", () => Seg([("pill", "Pill"), ("quiet", "Quiet")], S.SlotDots, v => Set(() => S.SlotDots = v))),
-            Row(null, "Edge fade", "Text fades into the top and bottom edges where there is more to scroll", () => Toggle(S.EdgeFade, v => Set(() => S.EdgeFade = v), "Edge fade")),
-            Row(null, "Menu action row", "Cut, copy, paste and delete as buttons across the top", () => Toggle(S.MenuActionRow, v => Set(() => S.MenuActionRow = v), "Menu action row")),
-            Row(null, "Colored menu icons", "Tint a few menu icons with your accent", () => Toggle(S.MenuColorIcons, v => Set(() => S.MenuColorIcons = v), "Colored menu icons")),
-            Row(null, "Dim when pinned", "A pinned pad fades back while you work elsewhere", () => Toggle(S.DimWhenPinned, v => Set(() => S.DimWhenPinned = v), "Dim when pinned")),
+                () => Choices([("docked", "Docked"), ("overlay", "Overlay"), ("float", "Float below")], S.Bars, v => Set(() => S.Bars = v, rows: true))),
+            Row(null, "Show Delete button", "Show the Delete button on the bottom bar", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShowDeleteButton, Changed = v => Set(() => S.ShowDeleteButton = v), Name = "Show Delete button" })),
+            Row(null, "Show New note button", "Show the New note button on the bottom bar", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShowNewNoteButton, Changed = v => Set(() => S.ShowNewNoteButton = v), Name = "Show New note button" })),
+            Row(null, "Slot dots", "Choose the appearance of the slot pager", () => Choices([("pill", "Pill"), ("quiet", "Quiet")], S.SlotDots, v => Set(() => S.SlotDots = v))),
+            Row(null, "Edge fade", "Text fades into the top and bottom edges where there is more to scroll", () => new UiToggle(_p, new UiToggleSpec { Value = S.EdgeFade, Changed = v => Set(() => S.EdgeFade = v), Name = "Edge fade" })),
+            Row(null, "Menu action row", "Cut, copy, paste and delete as buttons across the top", () => new UiToggle(_p, new UiToggleSpec { Value = S.MenuActionRow, Changed = v => Set(() => S.MenuActionRow = v), Name = "Menu action row" })),
+            Row(null, "Colored menu icons", "Tint a few menu icons with your accent", () => new UiToggle(_p, new UiToggleSpec { Value = S.MenuColorIcons, Changed = v => Set(() => S.MenuColorIcons = v), Name = "Colored menu icons" })),
+            Row(null, "Dim when pinned", "A pinned pad fades back while you work elsewhere", () => new UiToggle(_p, new UiToggleSpec { Value = S.DimWhenPinned, Changed = v => Set(() => S.DimWhenPinned = v), Name = "Dim when pinned" })),
         ]));
     }
 
@@ -503,7 +504,7 @@ internal sealed partial class SettingsWindow : Window
             Row(null, "Text width", "Wide windows center the column",
                 () => Dropdown([("0", "Full width"), ("60", "60 characters"), ("72", "72 characters"), ("88", "88 characters"), ("110", "110 characters")], Closest(S.TextWidth, 0, 60, 72, 88, 110), v => Set(() => S.TextWidth = int.Parse(v)))),
             Row(() => Fl(Icons.LineSpacing), "Line spacing", null,
-                () => Seg([("1.15", "Tight"), ("1.32", "Normal"), ("1.5", "Relaxed"), ("1.7", "Airy")], Closest(S.LineSpacing, 1.15, 1.32, 1.5, 1.7), v => Set(() => S.LineSpacing = Num(v))))));
+                () => Choices([("1.15", "Tight"), ("1.32", "Normal"), ("1.5", "Relaxed"), ("1.7", "Airy")], Closest(S.LineSpacing, 1.15, 1.32, 1.5, 1.7), v => Set(() => S.LineSpacing = Num(v))))));
 
         page.Children.Add(Group("Page"));
         Control Backings()
@@ -519,25 +520,29 @@ internal sealed partial class SettingsWindow : Window
             .. Expander("backing", () => Fl(Icons.Backing), "Backing", null, Label(S.Paper),
                 () => SubRow(null, Backings, wide: true),
                 S.Paper == "blank" ? null : () => SubRow("Pattern weight",
-                    () => Seg([("0", "Subtle"), ("1", "Clear"), ("2", "Bold")], S.PaperStrength.ToString(), v => Set(() => S.PaperStrength = int.Parse(v))))),
+                    () => Choices([("0", "Subtle"), ("1", "Clear"), ("2", "Bold")], S.PaperStrength.ToString(), v => Set(() => S.PaperStrength = int.Parse(v))))),
         ]));
 
         page.Children.Add(Group("Writing aids"));
         var enabled = Editor.CodeColors.Languages.Count(l => !S.DisabledLanguages.Contains(l.Id));
         page.Children.Add(Card([
             Row(null, "New list lines", "What the list keyword makes",
-                () => Seg([("bullet", "Bullets"), ("check", "Checkboxes"), ("number", "Numbers")], S.ListDefault, v => Set(() => S.ListDefault = v))),
-            Row(() => Fl(Icons.Answers), "Answers", "Lines ending in = show their result", () => Toggle(S.InlineMath, v => Set(() => S.InlineMath = v), "Answers")),
+                () => Choices([("bullet", "Bullets"), ("check", "Checkboxes"), ("number", "Numbers")], S.ListDefault, v => Set(() => S.ListDefault = v))),
+            Row(() => Fl(Icons.Answers), "Answers", "Lines ending in = show their result", () => new UiToggle(_p, new UiToggleSpec { Value = S.InlineMath, Changed = v => Set(() => S.InlineMath = v), Name = "Answers" })),
             Row(null, "Answer position", null,
                 () => Dropdown([("column", "One column"), ("edge", "Right edge")], S.Bubbles, v => Set(() => S.Bubbles = v))),
-            Row(() => Fl(Icons.CleanMarkdown), "Clean markdown", "Hide ** and # except on the line you're editing", () => Toggle(S.CleanMarkdown, v => Set(() => S.CleanMarkdown = v), "Clean markdown")),
-            Row(() => IndentIcon(), "Indent guides", null, () => Toggle(S.IndentGuides, v => Set(() => S.IndentGuides = v), "Indent guides")),
-            Row(() => Fl(Icons.Folding), "Folding", null, () => Toggle(S.Folding, v => Set(() => S.Folding = v), "Folding")),
-            Row(() => Fl(Icons.ShortLinks), "Short links", "The full address stays in the text", () => Toggle(S.ShortenLinks, v => Set(() => S.ShortenLinks = v), "Short links")),
+            Row(() => Fl(Icons.CleanMarkdown), "Clean markdown", "Hide ** and # except on the line you're editing", () => new UiToggle(_p, new UiToggleSpec { Value = S.CleanMarkdown, Changed = v => Set(() => S.CleanMarkdown = v), Name = "Clean markdown" })),
+            Row(() => IndentIcon(), "Indent guides", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.IndentGuides, Changed = v => Set(() => S.IndentGuides = v), Name = "Indent guides" })),
+            Row(() => Fl(Icons.Folding), "Folding", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Folding, Changed = v => Set(() => S.Folding = v), Name = "Folding" })),
+            Row(() => Fl(Icons.ShortLinks), "Short links", "The full address stays in the text", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShortenLinks, Changed = v => Set(() => S.ShortenLinks = v), Name = "Short links" })),
             .. Expander("code", () => Fl(Icons.CodeLanguages), "Code languages", "Off: plain text, not offered after ```",
                 enabled == Editor.CodeColors.Languages.Length ? $"All {enabled} on" : $"{enabled} of {Editor.CodeColors.Languages.Length} on",
-                () => SubRow(null, () => Kit.Toggles(_p, Editor.CodeColors.Languages.Select(l => (l.Id, l.Name)).ToList(),
-                    id => !S.DisabledLanguages.Contains(id), SetLanguageEnabled), wide: true)),
+                () => SubRow(null, () => new ChipGroup(_p, new ChipSpec
+                {
+                    Options = Editor.CodeColors.Languages.Select(l => l.Name).ToArray(),
+                    Selected = Editor.CodeColors.Languages.Select(l => !S.DisabledLanguages.Contains(l.Id)).ToArray(),
+                    Changed = (index, _) => SetLanguageEnabled(Editor.CodeColors.Languages[index].Id)
+                }), wide: true)),
         ]));
     }
 
@@ -547,7 +552,7 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Group("Scrolling"));
         page.Children.Add(Card([
             .. Expander("scrolling", () => Fl(Icons.VerticalScroll), "Vertical scroll style", ScrollHint(S.Scrolling), ScrollName(S.Scrolling),
-                [() => SubRow("Style", () => Seg([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
+                [() => SubRow("Style", () => Choices([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
                  .. TuningRows()]),
         ]));
 
@@ -556,28 +561,28 @@ internal sealed partial class SettingsWindow : Window
             .. Expander("switching", () => Fl(Icons.HorizontalScroll), "Horizontal scroll style",
                 "Swipe sideways to change notes. The page follows your swipe and springs back at the first and last note.",
                 "Follow-through",
-                () => SubRow("Style", () => Seg([("follow", "Follow-through")], S.HorizontalScrollStyle,
+                () => SubRow("Style", () => Choices([("follow", "Follow-through")], S.HorizontalScrollStyle,
                     v => Set(() => S.Swipe = v, rows: true)))),
         ]));
 
         page.Children.Add(Group("Motion"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.ReduceMotion), "Reduce motion", "No glides, coasts, slides or horizontal overscroll", () => Toggle(S.ReduceMotion, v => Set(() => S.ReduceMotion = v), "Reduce motion"))));
+            Row(() => Fl(Icons.ReduceMotion), "Reduce motion", "No glides, coasts, slides or horizontal overscroll", () => new UiToggle(_p, new UiToggleSpec { Value = S.ReduceMotion, Changed = v => Set(() => S.ReduceMotion = v), Name = "Reduce motion" }))));
     }
 
     /// <summary>Presets for the chosen scroll style, shown under it.</summary>
     private Func<Border?>[] TuningRows() => S.Scrolling switch
     {
-        "lines" => [() => SubRow("Lines per notch", () => Seg([("2", "2"), ("3", "3"), ("4", "4"), ("6", "6")], Closest(S.LinesPerNotch, 2, 3, 4, 6), v => Set(() => S.LinesPerNotch = int.Parse(v))))],
+        "lines" => [() => SubRow("Lines per notch", () => Choices([("2", "2"), ("3", "3"), ("4", "4"), ("6", "6")], Closest(S.LinesPerNotch, 2, 3, 4, 6), v => Set(() => S.LinesPerNotch = int.Parse(v))))],
         "free" =>
         [
-            () => SubRow("Push per notch", () => Seg([("0.65", "Gentle"), ("1", "Normal"), ("1.5", "Strong")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
-            () => SubRow("Coast", () => Seg([("10", "Short"), ("6", "Normal"), ("3.5", "Long")], Closest(S.FreeFriction, 10, 6, 3.5), v => Set(() => S.FreeFriction = Num(v)))),
+            () => SubRow("Push per notch", () => Choices([("0.65", "Gentle"), ("1", "Normal"), ("1.5", "Strong")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
+            () => SubRow("Coast", () => Choices([("10", "Short"), ("6", "Normal"), ("3.5", "Long")], Closest(S.FreeFriction, 10, 6, 3.5), v => Set(() => S.FreeFriction = Num(v)))),
         ],
         _ =>
         [
-            () => SubRow("Distance per click", () => Seg([("0.65", "Short"), ("1", "Normal"), ("1.5", "Long")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
-            () => SubRow("Speed boost", () => Seg([("0", "None"), ("0.5", "A little"), ("1", "Normal"), ("1.6", "A lot")], Closest(S.ScrollBoost, 0, 0.5, 1, 1.6), v => Set(() => S.ScrollBoost = Num(v)))),
+            () => SubRow("Distance per click", () => Choices([("0.65", "Short"), ("1", "Normal"), ("1.5", "Long")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
+            () => SubRow("Speed boost", () => Choices([("0", "None"), ("0.5", "A little"), ("1", "Normal"), ("1.6", "A lot")], Closest(S.ScrollBoost, 0, 0.5, 1, 1.6), v => Set(() => S.ScrollBoost = Num(v)))),
         ],
     };
 
@@ -779,19 +784,19 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Card([
             .. Expander("open-at", () => Fl(Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true)),
             Row(() => Fl(Icons.TaskbarIcon), "Taskbar icon", "The tray icon stays available while the pad is hidden",
-                () => Seg([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
+                () => Choices([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
             Row(() => Fl(Icons.FreshNote), "Fresh note after", "Away this long, the hotkey opens a new page",
                 () => Dropdown([("0", "Never"), ("5", "5 minutes"), ("15", "15 minutes"), ("30", "30 minutes"), ("120", "2 hours")], S.FreshNoteAfterMinutes.ToString(), v => Set(() => S.FreshNoteAfterMinutes = int.Parse(v)))),
         ]));
 
         page.Children.Add(Group("Window"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.KeepOnTopSetting), "Keep on top", null, () => Toggle(S.Pinned, v => Set(() => S.Pinned = v), "Keep on top")),
-            Row(() => Fl(Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => Toggle(S.HideOnBlur, v => Set(() => S.HideOnBlur = v), "Hide when I click away")),
+            Row(() => Fl(Icons.KeepOnTopSetting), "Keep on top", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Pinned, Changed = v => Set(() => S.Pinned = v), Name = "Keep on top" })),
+            Row(() => Fl(Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => new UiToggle(_p, new UiToggleSpec { Value = S.HideOnBlur, Changed = v => Set(() => S.HideOnBlur = v), Name = "Hide when I click away" })),
             Row(() => Fl(Icons.StartWithWindows), "Start with Windows", null, () =>
             {
                 bool startup = false; try { startup = Startup.IsEnabled; } catch { }
-                return Toggle(startup, v => { try { Startup.SetEnabled(v); } catch (Exception ex) { _host.Toast(ex.Message); } }, "Start with Windows");
+                return new UiToggle(_p, new UiToggleSpec { Value = startup, Changed = v => { try { Startup.SetEnabled(v); } catch (Exception ex) { _host.Toast(ex.Message); } }, Name = "Start with Windows" });
             })));
 
         page.Children.Add(Group("Saving"));
@@ -804,7 +809,11 @@ internal sealed partial class SettingsWindow : Window
 
     private static string OpenAtName(string id) => id switch
     {
-        "center" => "Center", "mouse" => "Mouse", "tray" => "Above the tray", "dropdown" => "Drop down from the top", _ => "Where I left it",
+        "center" => "Center",
+        "mouse" => "Mouse",
+        "tray" => "Above the tray",
+        "dropdown" => "Drop down from the top",
+        _ => "Where I left it",
     };
 
     private bool Store(System.Action change) { _settings.Update(_ => change()); return true; }
