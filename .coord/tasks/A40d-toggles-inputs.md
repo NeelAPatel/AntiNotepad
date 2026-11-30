@@ -1,9 +1,9 @@
 # A40d-toggles-inputs: Toggles, Slider, Number entry and Text input as library controls
 
 Tier: Medium · new library families, Settings controls, lab match
-State: building
+State: accepted (hand test pending)
 Branch: `refactor/A40d-toggles-inputs` in `.claude/worktrees/refactor/A40d-toggles-inputs` (off `refactor/A40-ui-library` 0efa966; merges back `--no-ff`)
-Overrides: none
+Overrides: user, 2026-11-30: Claude Sonnet and Haiku subagents (no Opus) build round r2 instead of Codex (Codex usage limit); atomic commits per part; Codex review resumes when available. Normal rule: Codex implements.
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
 Parent: A40-ui-library manager chat, local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
 
@@ -56,9 +56,16 @@ New rows: segment same width selected or not; one hover duration (83 ms); text a
 ## Approve
 User, 2026-11-30: "approve. start building, prioritize codex use ... I expect it to work and look like the lab and schematics we planned." Dev preview page chosen for number field and slider (same day). Branch and worktree already exist (umbrella child), so `tools/approve.ps1` was not run.
 
+Scope change, user, 2026-11-30 (after the review): "i want to say match whatever colors i decided last. I would fold in Experiments tab into A40d's build as well." Round r2 (`.coord/tasks/A40d-toggles-inputs-r2.md`): lab-raw colors by default, an Experimental Settings tab with Control colors (Lab / Stricter contrast) and Chrome button size (32 / 40 px).
+
 ## For Codex
 Role: director (gpt-6.1-sol; Sol orchestrates, Luna and Terra subagents write), because the work splits into parallel parts with shared tokens first. Branch is checked out: never switch, merge or commit. Read `AGENTS.md`, `.claude/rules/coding.md`, the Files, the findings report. Read every lab constant from `.coord/scratch/a40d-lab/proposed` (copy of lab `labProposed`), never memory. Offline only; never launch AntiNotepad. Order: (1) tokens and `Marks`, `Paint.SelectedTint`, Fluent Search/Dismiss 20 px; (2) in parallel `Toggles/`, `Inputs/`, `ControlsPreview`; (3) migrate Settings callers, delete `Seg`, `Toggle`, `Kit.Toggles`, `InputStyles` TextBox and scrollbar styles; (4) selftests, contract rows, docs; (5) section 10 Lab match, re-read row by row. Optical: Codex cannot see the screen, so add selftest layout probes (measured sizes, bounds, positions of each control vs lab constants); the Claude chat does the visual check. Report `.coord/reports/A40d-toggles-inputs.md` in template order plus section 10 "Lab match": `constant | product (file:line) | lab (file:line) | match`.
 
 ## Check
+- Gate (r1): build, selftest, tokens, contract, format, size pass; Survival FAIL on 3 A40c lines changed on purpose: `SelfTest/Design.cs` DesignHash (changes with any token change), `ButtonTokens.SelectedTintDark/Light` (now aliased to `Paint`, same values), `SettingsWindow` search glyph (replaced by `TextField`). Reasons accepted by the A40 manager, 2026-11-30; `survival.py` not edited.
+- Review r1: Codex hit its usage limit; Claude reviewer instead (`.coord/reports/A40d-toggles-inputs.review.md`): VERDICT rework (pressed selected label flips dark; fades ignore reduced motion; stricter-than-lab colors). r2 in progress.
+- Round r2 (Claude Sonnet/Haiku build, atomic commits b5358bd5, 29d94570, 42062c05): build 0 warnings, selftest PASS, gate PASS except Survival, which now lists 5 A40c lines changed on purpose: DesignHash, SelectedTint alias, search glyph, plus the top-row icon buttons and swap button (`PadWindow.Layout.cs`, `PadWindow.Bar.cs`) now sized by `ButtonTokens.Box` (Experimental 40 px). Reasons accepted by the A40 manager for the first three; the last two are the same class. Review r2 (Claude Sonnet, `.coord/reports/A40d-toggles-inputs-r2.review.md`): accept, 4 minors. Codex review of A40d still pending when its limit lifts.
+- Bounds: within plan except the r2 scope change the user gave (lab colors, Experimental tab); out-of-Files edits justified in the reports.
+
 
 ## Hand test
