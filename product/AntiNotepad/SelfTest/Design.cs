@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "c42685e3bec82545117d5100bed3e10d03e1ba204b20368452c415eafb5939cf";
+    private const string DesignHash = "093dff13fb10f32da8e10fbfb84a1e049bb442318778314ad09c72a17ab8d70d";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
@@ -248,7 +248,7 @@ internal static partial class SelfTest
                 Capture(new SearchOverlay(pad, palette, store, "", false), palette.Id + "/search", lines, tokenValues);
                 IReadOnlyList<MenuEntry> entries = [new("New note", "Ctrl+N", Icons.NewNote), new("Search notes", "Ctrl+F", Icons.Search), new("Split view", "Ctrl+OemBackslash", Icons.Split), new("Keep on top", "Ctrl+T", Icons.KeepOnTop), MenuEntry.Separator, new("Settings", "Ctrl+OemComma", Icons.Settings), new($"Hide {AppInfo.Name}", "Escape")];
                 var builder = typeof(PadMenu).GetMethod("BuildMenu", BindingFlags.NonPublic | BindingFlags.Static)!;
-                var menu = (Border)builder.Invoke(null, [entries, palette, settings.Current, (Action)(() => { })])!;
+                var menu = (Control)builder.Invoke(null, [entries, palette, settings.Current, (Action)(() => { })])!;
                 Capture(menu, palette.Id + "/menu", lines);
             }
             lines.Sort(StringComparer.Ordinal);

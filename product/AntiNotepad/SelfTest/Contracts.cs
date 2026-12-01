@@ -28,6 +28,14 @@ internal static partial class SelfTest
         var controlsTooltips = Memoize(() => RunExistingCheck(ControlsTooltipChecks, "tooltip controls: "));
         var controlsToggles = Memoize(() => RunExistingCheck(ControlsToggleChecks, "toggle controls: "));
         var controlsInputs = Memoize(() => RunExistingCheck(ControlsInputChecks, "input controls: "));
+        var controlsLists = Memoize(() => RunExistingCheck(ControlsListsChecks, "list controls: "));
+        var controlsMenus = Memoize(() => RunExistingCheck(ControlsMenusChecks, "menu controls: "));
+        var controlsListsAndMenus = Memoize(() =>
+        {
+            var lists = controlsLists();
+            var menus = controlsMenus();
+            return new ContractResult(lists.Passed && menus.Passed, lists.Detail + "; " + menus.Detail);
+        });
         ContractRow[] rows =
         [
             new(
@@ -287,8 +295,8 @@ internal static partial class SelfTest
                 "Dev copy: Tab and pointer through controls, check focus rings and 320 px pager fit."),
             new("recorder-backspace", "Backspace clears optional shortcuts and preserves required ones.",
                 "A35e-targets-keyboard", () => RunExistingCheck(HotkeyRecorderEscapeChecks, "recorder commands: "), null),
-            new("menu-order", "Menu actions follow Delete, Cut, Copy, Paste.",
-                "A35e-targets-keyboard", () => RunExistingCheck(ShortcutMapChecks, "shortcuts and menu: "), "Dev copy: verify menu action order."),
+            new("menu-order", "Menu action specs keep Delete, Cut, Copy, Paste; the hero row puts Delete fourth after Cut, Copy, Paste.",
+                "A40e-lists-menus", () => RunExistingCheck(ShortcutMapChecks, "shortcuts and menu: "), "Dev copy: verify the Cut, Copy, Paste, Delete hero cells and the matching menu commands."),
             new("settings-focus-restore", "Settings rebuilds restore rail focus and page focus by name or position, using the first control only when nothing was focused.",
                 "A35e-targets-keyboard", () => RunExistingCheck(ShortcutMapChecks, "focus selection: "), "Dev copy: switch pages, clear search from the rail, change palette and reset shortcuts with the keyboard."),
             new("bar-reveal-cancel", "Bar mode changes cancel outstanding reveal and floating pager fades before resetting handles.",
@@ -335,6 +343,30 @@ internal static partial class SelfTest
             new("experimental-defaults", "Experimental settings (control colors, chrome button size) default to lab and 32 px when absent.", "A40d-toggles-inputs", controlsToggles, null),
             new("experimental-persist", "Control colors and chrome button size save and load.", "A40d-toggles-inputs", controlsToggles, null),
             new("experimental-live", "Changing an experimental setting sets ControlContrast.Strict and the chrome button box at once.", "A40d-toggles-inputs", controlsToggles, "Open Settings, Experimental; switch both rows and watch the pad's top buttons."),
+            new(
+                "choice-selected-row-hover",
+                "A selected dropdown row keeps its accent tint under the pointer wash.",
+                "A40e-lists-menus",
+                controlsLists,
+                "Dev copy: open each Settings dropdown and hover the selected option; both tint and wash stay visible."),
+            new(
+                "list-menu-hover-timing",
+                "List and menu row washes share the 83 ms fade; the choice face keeps immediate press feedback.",
+                "A40e-lists-menus",
+                controlsListsAndMenus,
+                "Dev copy: compare the 83 ms dropdown and menu row fades; field-face press feedback is immediate."),
+            new(
+                "stock-menu-keyboard",
+                "The native flyout keeps Up, Down, Left, Right, and Escape menu navigation.",
+                "A40e-lists-menus",
+                controlsListsAndMenus,
+                "Dev copy: move through menu rows with Up/Down, open and close the submenu with Right/Left, then close with Esc."),
+            new(
+                "lists-disabled-opacity",
+                "Disabled choice fields and menu hero cells fade as a whole to .5 over 160 ms.",
+                "A40e-lists-menus",
+                controlsListsAndMenus,
+                "Dev copy: compare disabled controls in the preview and confirm every hero cell's full face fades together."),
         ];
 
         var passed = 0;

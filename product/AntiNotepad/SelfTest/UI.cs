@@ -11,6 +11,7 @@ using AntiNotepad.Editor;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Lists;
 
 namespace AntiNotepad;
 
@@ -493,12 +494,10 @@ internal static partial class SelfTest
         Check(tags.Any(t => t!.Contains("sub Style", StringComparison.Ordinal) && t.Contains("Vertical scroll style", StringComparison.Ordinal))
             && tags.Any(t => t!.Contains("sub Style", StringComparison.Ordinal) && t.Contains("Horizontal scroll style", StringComparison.Ordinal)), "matched expanders include rows");
         var editor = (StackPanel)Invoke(window, "BuildSection", "editor", false, null)!;
-        var dropdown = editor.GetLogicalDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Answer position, One column");
-        var panel = (Panel)dropdown.Parent!;
-        var popup = panel.Children.OfType<Avalonia.Controls.Primitives.Popup>().Single();
-        var option = popup.GetLogicalDescendants().OfType<Button>().First(b => b.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Right edge"));
-        option.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Check(Avalonia.Automation.AutomationProperties.GetName(dropdown) == "Answer position, Right edge", "dropdown name follows pick");
+        var dropdown = editor.GetLogicalDescendants().OfType<ChoiceField>()
+            .First(field => Avalonia.Automation.AutomationProperties.GetName(field.Combo) == "Answer position, One column");
+        dropdown.Combo.SelectedIndex = 1;
+        Check(Avalonia.Automation.AutomationProperties.GetName(dropdown.Combo) == "Answer position, Right edge", "dropdown name follows pick");
 
         window.ShowSection("theme");
         var scroll = (ScrollViewer)DataSafetyFixture.Get(window, "_scroll")!;

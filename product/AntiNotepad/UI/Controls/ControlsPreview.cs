@@ -6,7 +6,10 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Buttons;
 using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Lists;
+using AntiNotepad.UI.Controls.Menus;
 using AntiNotepad.UI.Controls.Toggles;
 
 namespace AntiNotepad.UI.Controls;
@@ -43,6 +46,46 @@ internal static class ControlsPreview
             new SliderField(p, new SliderSpec(Min: 0, Max: 100, Step: 5, Value: 45, Ticks: true)).Also(state));
         AddGroup(content, p, "Slider without ticks", ["Rest", "Hover", "Focus", "Pressed/Dragging", "At min", "At max", "Disabled"], state =>
             new SliderField(p, new SliderSpec(Min: 0, Max: 100, Step: 5, Value: 45, Ticks: false)).Also(state));
+
+        content.Children.Add(Heading("Lists and menus", p, Typography.PanelTitle));
+        AddGroup(content, p, "Choice field", ["Rest", "Hover", "Focus", "Open", "Disabled"], state =>
+            new ChoiceField(p, new ChoiceSpec
+            {
+                Options = [new("one", "Option one"), new("two", "Option two"), new("three", "Option three")],
+                SelectedValue = "two",
+                Name = "Preview choice",
+            }).Also(state));
+        AddGroup(content, p, "List row", ["Rest", "Selected", "Hover", "Selected hover", "Pressed", "Selected pressed", "Keyboard highlighted", "Disabled"], state =>
+            new ListRow(p, new ListRowSpec { Label = "Option one", Icon = Icons.List }).Also(state));
+        var menu = MenuStyle.CreateFlyout(p,
+        [
+            new("Delete", "Delete", Icons.Delete),
+            new("Cut", "Ctrl+X", Icons.Cut),
+            new("Copy", "Ctrl+C", Icons.Copy),
+            new("Paste", "Ctrl+V", Icons.Paste),
+            MenuSpec.Separator,
+            new("Convert to list", Children: [new("Bullet list"), new("Checklist"), new("Numbered list")]),
+            new("Disabled command", Enabled: false),
+        ], actionRow: true, coloredIcons: true, configurePopup: null);
+        var openMenu = UiButton.Create(new ButtonSpec
+        {
+            Kind = ButtonKind.Text,
+            Label = "Open sample menu",
+            Name = "Open sample menu",
+            Width = MenuTokens.HeroColumnsMinWidth,
+        }, p);
+        openMenu.Click += (_, _) => menu.ShowAt(openMenu);
+        var menuCard = new StackPanel { Spacing = Space.S, Margin = new Thickness(0, Space.S) };
+        menuCard.Children.Add(Heading("Menu flyout", p, Typography.BodyEmphasis));
+        menuCard.Children.Add(Description("Open the native flyout to compare rows, hero cells, a disabled item, and a submenu.", p));
+        menuCard.Children.Add(openMenu);
+        content.Children.Add(new Border
+        {
+            Padding = new Thickness(Space.M),
+            CornerRadius = new CornerRadius(Shape.Card),
+            Background = new SolidColorBrush(p.Surface),
+            Child = menuCard,
+        });
 
         var window = new Window
         {
@@ -116,6 +159,8 @@ internal static class ControlsPreviewState
             case TextField text: text.ForcePreview(state); break;
             case NumberField number: number.ForcePreview(state); break;
             case SliderField slider: slider.ForcePreview(state); break;
+            case ChoiceField choice: choice.ForcePreview(state); break;
+            case ListRow listRow: listRow.ForcePreview(state); break;
         }
         return control;
     }
