@@ -1,7 +1,7 @@
 # A40d-toggles-inputs: Toggles, Slider, Number entry and Text input as library controls
 
 Tier: Medium · new library families, Settings controls, lab match
-State: accepted (hand test pending)
+State: hand-tested
 Branch: `refactor/A40d-toggles-inputs` in `.claude/worktrees/refactor/A40d-toggles-inputs` (off `refactor/A40-ui-library` 0efa966; merges back `--no-ff`)
 Overrides: user, 2026-11-30: Claude Sonnet and Haiku subagents (no Opus) build round r2 instead of Codex (Codex usage limit); atomic commits per part; Codex review resumes when available. Normal rule: Codex implements.
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
@@ -66,6 +66,9 @@ Role: director (gpt-6.1-sol; Sol orchestrates, Luna and Terra subagents write), 
 - Review r1: Codex hit its usage limit; Claude reviewer instead (`.coord/reports/A40d-toggles-inputs.review.md`): VERDICT rework (pressed selected label flips dark; fades ignore reduced motion; stricter-than-lab colors). r2 in progress.
 - Round r2 (Claude Sonnet/Haiku build, atomic commits b5358bd5, 29d94570, 42062c05): build 0 warnings, selftest PASS, gate PASS except Survival, which now lists 5 A40c lines changed on purpose: DesignHash, SelectedTint alias, search glyph, plus the top-row icon buttons and swap button (`PadWindow.Layout.cs`, `PadWindow.Bar.cs`) now sized by `ButtonTokens.Box` (Experimental 40 px). Reasons accepted by the A40 manager for the first three; the last two are the same class. Review r2 (Claude Sonnet, `.coord/reports/A40d-toggles-inputs-r2.review.md`): accept, 4 minors. Codex review of A40d still pending when its limit lifts.
 - Bounds: within plan except the r2 scope change the user gave (lab colors, Experimental tab); out-of-Files edits justified in the reports.
+- Tidy-up: 22 commits folded into 8 (card, library plus Settings, three r2 product commits, two r3 product commits with contract and size fixes folded in, reports and reviews); catch-up onto the umbrella tip done by the rebase.
 
 
 ## Hand test
+User, 2026-11-30, first test (dev Blue beside lab out101): "toggle doesnt seem to work, or atleast i cant tell the difference unless you tell me where to look." "this button works, but messes up spacing" (Chrome button size 40: Settings menu icon and spacing do not change; lost equidistant spacing). "Everything else seems right but not completely sure." Misses: r2 size reached only some buttons and never the Settings Close X (cause code, caught by hand test, should have been caught by a selftest of the whole row); the color switch had no visible sample (cause plan, caught by hand test). Fixed in r3 (selftest builds the real top row at 40 and 32; sample strip on the Experimental page).
+User, 2026-11-30, retest after r3: "matches the lab to a degree. I'd rather see the controls being used in the real app to determine its legitimacy. Perhaps its better to let a40 finish as much as it can for all the controls --> deploy to app itself --> then check against lab?" Treated as: accept A40d now with the final side-by-side lab check deferred to the end of the A40 umbrella (after the controls are used in the real app); reported to the A40 manager.
