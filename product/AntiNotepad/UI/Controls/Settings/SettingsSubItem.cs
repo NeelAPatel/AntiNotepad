@@ -8,6 +8,8 @@ namespace AntiNotepad.UI.Controls.Settings;
 /// <summary>Builds an indented sub-row with an optional full-width control.</summary>
 internal sealed class SettingsSubItem : Border
 {
+    internal string? Key { get; set; }
+
     public SettingsSubItem(Palette p, string title, Control control, bool iconSlot = true, bool wide = false)
     {
         MinHeight = ChromeTokens.Size.SettingsSecondaryRowMinHeight;

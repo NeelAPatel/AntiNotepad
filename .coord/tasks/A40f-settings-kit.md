@@ -1,7 +1,7 @@
 # A40f-settings-kit: Settings building blocks on the control library
 
 Tier: Medium · library move, Settings sections, icon remap
-State: checking
+State: accepted
 Branch: `refactor/A40f-settings-kit` in `.claude/worktrees/refactor/A40f-settings-kit` (off `refactor/A40-ui-library` 222ffdcd; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
@@ -35,6 +35,8 @@ A40 manager, 2026-12-01: move the seven Settings pieces (`SettingsParts.Card/Row
 - `docs/design-contract.md`
 - `docs/dependencies.md`
 - `product/AntiNotepad/Assets/Fonts/FluentSystemIcons-Filled.ttf`
+- `product/AntiNotepad/AntiNotepad.csproj`
+- `product/AntiNotepad/Motion/Anim.cs`
 - `product/AntiNotepad/Icons.cs`
 - `product/AntiNotepad/Theme/SettingsTokens.cs`
 - `product/AntiNotepad/Theme/ChromeTokens.cs`
@@ -49,6 +51,49 @@ A40 manager, 2026-12-01: move the seven Settings pieces (`SettingsParts.Card/Row
 - `product/AntiNotepad/SelfTest/Controls.Settings.cs`
 - `product/AntiNotepad/SelfTest/{Contracts,Contrast,Layers,UI,Design,Icons}.cs`
 - `tools/size-exceptions.tsv`
+- `product/AntiNotepad/SelfTest/Bar.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/Controls.Buttons.cs`
+- `product/AntiNotepad/SelfTest/Controls.ChromeBox.cs`
+- `product/AntiNotepad/SelfTest/Controls.Settings.Window.cs`
+- `product/AntiNotepad/SelfTest/Controls.Tooltips.cs`
+- `product/AntiNotepad/SelfTest/Design.cs`
+- `product/AntiNotepad/SelfTest/Icons.cs`
+- `product/AntiNotepad/SelfTest/Layers.cs`
+- `product/AntiNotepad/SelfTest/UI.cs`
+- `product/AntiNotepad/UI/Controls/Buttons/RowButton.cs`
+- `product/AntiNotepad/UI/Controls/Buttons/UiButton.cs`
+- `product/AntiNotepad/UI/Controls/Navigation/TabBar.cs`
+- `product/AntiNotepad/UI/Controls/Navigation/TabSpec.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsColumns.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsExpander.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsGroup.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsHeader.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsItem.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsItemSpec.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsPaint.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsSection.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsSelectionFade.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsSidebar.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsSubItem.cs`
+- `product/AntiNotepad/UI/Controls/Settings/SettingsTile.cs`
+- `product/AntiNotepad/UI/Motion/LayoutMorph.cs`
+- `product/AntiNotepad/UI/Motion/LookFade.cs`
+- `product/AntiNotepad/Motion/MotionTokens.cs`
+- `product/AntiNotepad/SelfTest/*.cs`
+- `product/AntiNotepad/Theme/ButtonTokens.cs`
+- `product/AntiNotepad/Theme/MenuTokens.cs`
+- `product/AntiNotepad/UI/Controls/Buttons/*.cs`
+- `product/AntiNotepad/UI/Controls/GlyphIcon.cs`
+- `product/AntiNotepad/UI/Motion/*.cs`
+- `product/AntiNotepad/UI/PadBar.cs`
+- `product/AntiNotepad/UI/PadWindow.Bar.cs`
+- `product/AntiNotepad/UI/PadWindow.Layout.cs`
+- `product/AntiNotepad/UI/SettingsEntry.cs`
+- `product/AntiNotepad/UI/SettingsWindow.Experimental.cs`
+- `tools/check-design-contract.ps1`
+- `tools/design-exceptions.tsv`
+- `tools/playground/a40f-icons-lab.html`
 
 ## Contracts
 New rows: expander body animates and is instant under Reduce motion; sidebar bar follows the selected row; page change rises 6 px in 167 ms; no Segoe icon remains; Settings pieces follow chrome size.
@@ -66,5 +111,15 @@ Verdict: accepted
 - Review (Codex Sol, `.coord/reports/A40f-settings-kit.review.md`): rework on one major: Control colors sample lost its search tag. Fixed with a check (`Control colors sample stays searchable`). Justified: search expanders open when a result matches (children would be hidden). Unproven (hand test): RowButton pressed wash, focus restore.
 - Bounds: within plan. Differences: shared `RowButton`; Codex edited STATUS in b1 (reverted); Settings open-time and after-baseline taken at hand test.
 - Misses: b1 check called from `Run.cs` (found at selftest hang; cause code; caught by hang; lesson: register controls checks through `Contracts.cs`).
+- Rework rounds r2 to r5 (user hand test): tile fade and height morph, rows stay put and look cross-fade, slotted-notes toggle (note_pin), corner gaps, pinned border, Float below bar, pill morph; each round selftest PASS. Codex runs r3, r4 and r5 hit the 45 min limit and finished in a continuation run (misses: too many items per brief, full build and selftest per cycle; lesson: split briefs, Claude runs gate and design hash; trial noted).
+- Tidy-up (commit review): 27 commits folded into 8 by piece of work, rebased on the umbrella tip; tag `a40f-pretidy` kept; gate at the tip: build 0 warnings, selftest, seam, tokens, contract, format, loop-lint PASS (one whitespace fail in two selftest files fixed and amended); Scope and Size WARN as before (loose scope, `SettingsWindow.cs` 1033 to 1237, A39c splits it).
+- Speed (2026-12-01, bfecad08, Red slot, 19 runs, 0 unfocused): median 28.3 ms, p95 31.8 ms, sync median 12.1 ms. Before (ad8b20a5): 29.8, 35.1, 10.9. Show to focus not slower (median down 1.5 ms); sync part up 1.2 ms, within run noise.
+- Final Codex review of reworks r2 to r5 (`.coord/reports/A40f-settings-kit-r5.review.md`, Sol): rework, 1 major (palette chip labels used the window ink on the chip canvas, could be unreadable) and 1 minor (leaving Tint row jumped to the end of its card). Both fixed by Haiku (4 lines in `SettingsParts.cs` and `LayoutMorph.cs`), test expectation and DesignHash updated, gate PASS at the new tip. Unproven, not fixed (no repro): short tweens not cancelled when their window closes mid-run; one focus callback without a generation guard; `LookFade.Capture` bitmap not disposed if Render throws.
+- Re-review of the two fixes (`.coord/reports/A40f-settings-kit-r6.review.md`, Sol): accept, no findings; both fixes confirmed, no regression. Tidy-up redone for the per-commit selftest rule: 3 commits (card and font; Settings kit, icons and contracts; hand-test rework and check), tag `a40f-pretidy2` keeps the older history; card Files now lists the csproj.
 
 ## Hand test
+User, 2026-12-01 (red dev copy, after r4): "hand test passed". Rounds r2 to r4 fixed the findings the user raised during the test (tile and height animation, rows staying put, look cross-fade, slotted-notes toggle with note_pin). The user's extra pad-chrome asks (bar morph on view switch, pinned border, equidistant corner gaps at 32 and 40 px, Float below bar, pin inset) are new scope, not A40f. Speed baseline still to take (user: last, after everything else).
+User, 2026-12-01 (red dev copy, after r5): "its good enough, hand test passed." (r5: equal corner gaps 32/40, pinned border, Float below bar, pill morph). Pin inset went to A42-pin-inset.
+
+## Rework r2
+User hand test 2026-12-01: tile selection (Blank to Dotted) and row-count height changes (Pattern weight) had no animation. Fixed in `A40f-settings-kit-r2` (SettingsTile, LayoutMorph); selftest PASS, gate passes except umbrella Survival (same reasons as above). Hand test pending again.

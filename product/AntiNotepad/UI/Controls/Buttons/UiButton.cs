@@ -54,7 +54,12 @@ internal static class UiButton
         var content = Content(spec, palette, style, out var text, out var glyph);
         var width = spec.Kind == ButtonKind.Count ? ButtonTokens.CountBaseWidth + Math.Max(spec.Count.ToString().Length, 1) * ButtonTokens.CountDigitWidth
             : spec.Kind == ButtonKind.Dot ? ButtonTokens.DotTargetWidth : spec.Width;
-        var height = spec.Kind == ButtonKind.Count ? ButtonTokens.CountHeight : spec.Kind == ButtonKind.Dot ? ButtonTokens.DotTargetHeight : spec.Height;
+        var height = spec.Kind switch
+        {
+            ButtonKind.Count => spec.Height == ButtonTokens.Target ? ButtonTokens.CountHeight : spec.Height,
+            ButtonKind.Dot => spec.Height == ButtonTokens.Target ? ButtonTokens.DotTargetHeight : spec.Height,
+            _ => spec.Height,
+        };
         var radius = spec.Kind == ButtonKind.Count ? ButtonTokens.CountRadius : spec.Kind == ButtonKind.Dot ? ButtonTokens.DotHoverRadius : spec.Radius;
         var initial = ButtonPaint.Face(style, ButtonState.Rest, palette);
         var fill = new SolidColorBrush(initial.Fill);
@@ -121,11 +126,11 @@ internal static class UiButton
                 easing: to > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
         }
 
-        button.GotFocus += (_, e) => SetFocusRing(e.NavigationMethod == NavigationMethod.Tab);
+        button.GotFocus += (_, e) => SetFocusRing(e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional);
         button.LostFocus += (_, _) => SetFocusRing(false);
 
         Anim.Handle? wash = null;
-        void SetState(ButtonState state, bool immediate = false)
+        void SetState(ButtonState state)
         {
             wash?.Cancel();
             var target = ButtonPaint.Face(style, state, palette);
@@ -146,11 +151,6 @@ internal static class UiButton
                     currentTextBrush.Color = Mix(fromInk, targetInk, amount);
             }
 
-            if (immediate)
-            {
-                Step(1);
-                return;
-            }
             var entering = state is ButtonState.Hover or ButtonState.Pressed;
             var duration = fromOpacity == targetOpacity ? MotionTokens.HoverWash : MotionTokens.PillFade;
             wash = Anim.Run(button, duration,
@@ -160,19 +160,19 @@ internal static class UiButton
         button.PointerEntered += (_, _) => { if (button.IsEnabled) SetState(ButtonState.Hover); };
         button.PointerExited += (_, _) => SetState(button.IsEnabled ? ButtonState.Rest : ButtonState.Disabled);
         button.AddHandler(InputElement.PointerPressedEvent,
-            (_, _) => { if (button.IsEnabled) SetState(ButtonState.Pressed, true); },
+            (_, _) => { if (button.IsEnabled) SetState(ButtonState.Pressed); },
             Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
         button.AddHandler(InputElement.PointerReleasedEvent,
             (_, _) => { if (button.IsEnabled) SetState(button.IsPointerOver ? ButtonState.Hover : ButtonState.Rest); },
             Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
         button.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            if (button.IsEnabled && e.Key is Key.Space or Key.Enter) SetState(ButtonState.Pressed, true);
+            if (button.IsEnabled && e.Key is Key.Space or Key.Enter) SetState(ButtonState.Pressed);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
         button.AddHandler(InputElement.KeyUpEvent, (_, e) =>
         {
             if ((e.Key is Key.Space or Key.Enter) && button.IsEnabled)
-                SetState(button.IsPointerOver ? ButtonState.Hover : ButtonState.Rest, true);
+                SetState(button.IsPointerOver ? ButtonState.Hover : ButtonState.Rest);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
         button.PropertyChanged += (_, e) =>
         {

@@ -35,6 +35,7 @@ internal static class Icons
     public static readonly Icon Hide = Fluent("Hide", 0xEBD0, "ic_fluent_subtract_20_regular", "Hide the app");
     public static readonly Icon List = Fluent("List", 0xF4ED, "ic_fluent_list_20_regular", "Show the stack or list view");
     public static readonly Icon Grid = Fluent("Grid", 0xF462, "ic_fluent_grid_20_regular", "Show the slots or grid view");
+    public static readonly Icon Slots = Fluent("Slots", 0xE870, "ic_fluent_note_pin_20_regular", "Show the slotted notes");
     public static readonly Icon Stack = Fluent("Stack", 0xF792, "ic_fluent_stack_20_regular", "Show the stack view");
     public static readonly Icon Close = Fluent("Close", 0xF369, "ic_fluent_dismiss_20_regular", "Close an overlay or window");
     public static readonly Icon Undo = Fluent("Undo", 0xF199, "ic_fluent_arrow_undo_20_regular", "Undo an edit");
@@ -91,7 +92,7 @@ internal static class Icons
 
     public static IReadOnlyList<Icon> All { get; } =
     [
-        Delete, NewNote, Back, Forward, Search, Split, KeepOnTop, KeepOnTopFilled, Settings, Hide, List, Grid, Stack, Close,
+        Delete, NewNote, Back, Forward, Search, Split, KeepOnTop, KeepOnTopFilled, Settings, Hide, List, Grid, Slots, Stack, Close,
         Undo, Redo, SelectAll, Cut, Copy, Paste, ThemeTab, Accent, UiTab, Background, EditorTab, FeelTab, System,
         TaskbarIcon, Keyboard, StorageTab, NotesFolder, About, SettingsSearch, LightMode, DarkMode, CaretGlide,
         SidePane, Tint, Font, FontSize, LineSpacing, PaperTone, Backing, Answers, CleanMarkdown, Folding, ShortLinks,

@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Avalonia.Automation;
@@ -34,6 +33,8 @@ namespace AntiNotepad.UI;
 /// </summary>
 internal sealed partial class SettingsWindow : Window
 {
+    private readonly record struct LookState(Palette Palette, string Material, double Tint, double ChromeBox);
+
     private static readonly (string Id, string Name, Icon Icon)[] Sections =
     [
         ("theme", "Theme", Icons.ThemeTab), ("ui", "UI", Icons.UiTab), ("editor", "Editor", Icons.EditorTab),
@@ -69,6 +70,9 @@ internal sealed partial class SettingsWindow : Window
     private string? _searchQuery;
     private bool _recordSettingsCards;
     private FocusIdentity? _focusBeforeSet;
+    private LayoutMorph? _layoutMorph;
+    private LookState? _renderedLook;
+    private LookFade? _lookFade;
     private string? _shortcutUndoTarget;
     private Dictionary<string, string>? _shortcutUndoOverrides;
     private Dictionary<string, string>? _shortcutResetOverrides;
@@ -92,7 +96,7 @@ internal sealed partial class SettingsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowDecorations = WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true;
-        ExtendClientAreaTitleBarHeightHint = 42;
+        ExtendClientAreaTitleBarHeightHint = ChromeTokens.CornerRowHeight;
         Background = Brushes.Transparent;
         FontFamily = new FontFamily(Typography.UiFamily);
         TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
@@ -111,7 +115,7 @@ internal sealed partial class SettingsWindow : Window
             else Close();
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Deactivated += (_, _) => _host.SettingsLostFocus();
-        Closed += (_, _) => { _preview.Release(); _host.SettingsLostFocus(); };
+        Closed += (_, _) => { _lookFade?.Dispose(); _lookFade = null; _preview.Release(); _host.SettingsLostFocus(); };
     }
 
     // ---------- look ----------
@@ -131,7 +135,8 @@ internal sealed partial class SettingsWindow : Window
     {
         if (Equals(_p, _host.CurrentPalette)) return;
         _p = _host.CurrentPalette;
-        RebuildWithFocus(Restyle);
+        var morph = _layoutMorph;
+        RebuildWithFocus(() => Restyle(), afterLayout: () => morph?.Start(_pageHost.Child));
     }
 
     /// <summary>Dev tooling: open a given section without a click.</summary>
@@ -151,15 +156,11 @@ internal sealed partial class SettingsWindow : Window
         Restyle();
     }
 
-    private void Restyle()
+    private void Restyle(LookFade? capturedFade = null, bool captureIfChanged = true)
     {
-        RenderTargetBitmap? snapshot = null;
-        if (!Anim.Reduced && Content is Control oldRoot && oldRoot.Bounds.Width > 0 && oldRoot.Bounds.Height > 0 && VisualRoot is not null)
-        {
-            var scale = RenderScaling;
-            snapshot = new RenderTargetBitmap(PixelSize.FromSize(oldRoot.Bounds.Size, scale), new Vector(96 * scale, 96 * scale));
-            snapshot.Render(oldRoot);
-        }
+        _lookFade?.Dispose();
+        _lookFade = null;
+        var lookFade = capturedFade ?? (captureIfChanged ? CaptureLookFadeIfChanged() : null);
         _shortcuts.Refresh(S);
         ApplyLook();
         _preview.ApplyLook(_p, S);
@@ -167,26 +168,19 @@ internal sealed partial class SettingsWindow : Window
         Build();
         if (string.IsNullOrWhiteSpace(query)) Show(_section, animate: false, keepScroll: true);
         else { _find.Text = query; ShowResults(query); }
-        if (snapshot is not null && Content is Grid root)
-        {
-            var image = new Image { Source = snapshot, IsHitTestVisible = false, Stretch = Stretch.Fill };
-            Grid.SetRowSpan(image, 2);
-            root.Children.Add(image);
-            Anim.Run(image, MotionTokens.Win11Fast, t => image.Opacity = 1 - t, () =>
-            {
-                root.Children.Remove(image);
-                image.Source = null;
-                snapshot.Dispose();
-            });
-        }
+        StartLookFade(lookFade, Content as Panel);
     }
 
     /// <summary>Applies a change to the pad. Only <paramref name="rows"/> changes (an option that shows or hides rows) rebuild the page.</summary>
     private void Set(System.Action change, bool rows = false)
     {
         _focusBeforeSet = CaptureFocus(PageControls());
-        try { _settings.Update(_ => change()); AfterSet(rows); }
-        finally { _focusBeforeSet = null; }
+        var priorMorph = _layoutMorph;
+        var pageBeforeSet = _pageHost.Child;
+        var morph = string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(pageBeforeSet, rows) : null;
+        _layoutMorph = morph;
+        try { _settings.Update(_ => change()); AfterSetCaptured(rows, morph, pageBeforeSet); }
+        finally { _layoutMorph = priorMorph; _focusBeforeSet = null; }
     }
 
     private void SetLanguageEnabled(string id)
@@ -195,26 +189,82 @@ internal sealed partial class SettingsWindow : Window
         AfterSet(rows: true);
     }
 
-    private void AfterSet(bool rows)
+    /// <summary>Applies a setting change, rebuilding and morphing only for a same-page row change.</summary>
+    private void AfterSet(bool rows) => AfterSetCaptured(rows, null, null);
+
+    private void AfterSetCaptured(bool rows, LayoutMorph? capturedMorph, Control? pageBeforeSet)
     {
         // Rebuilt controls read these switches when built, so they must be current before any rebuild below.
         ApplyExperimental(S);
+        var lookFade = CaptureLookFadeIfChanged();
+        if (pageBeforeSet is not null && !ReferenceEquals(_pageHost.Child, pageBeforeSet)) { lookFade?.Dispose(); return; }
         // A new chrome button box needs the header's close button rebuilt, so the whole window restyles.
-        if (!Equals(_p, _host.CurrentPalette) || _builtBox != ButtonTokens.Box) { _p = _host.CurrentPalette; RebuildWithFocus(Restyle); return; }
+        if (!Equals(_p, _host.CurrentPalette) || _builtBox != ButtonTokens.Box)
+        {
+            _p = _host.CurrentPalette;
+            RebuildWithMorph(() => Restyle(lookFade, captureIfChanged: false), capturedMorph ?? (string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(_pageHost.Child, rows) : null));
+            return;
+        }
         ApplyLook();
         _preview.ApplyLook(_p, S);
-        if (!rows) return;
-        RebuildWithFocus(() =>
+        if (!rows)
+        {
+            _renderedLook = CurrentLook;
+            StartLookFade(lookFade, Content as Panel);
+            return;
+        }
+        var morph = capturedMorph ?? (string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(_pageHost.Child) : null);
+        RebuildWithMorph(() =>
         {
             if (_find.Text is { Length: > 0 } query) ShowResults(query);
             else Show(_section, animate: false, keepScroll: true);
-        });
+        }, morph, lookFade);
+        _renderedLook = CurrentLook;
+    }
+
+    private LookState CurrentLook => new(_host.CurrentPalette, S.Material, S.Tint, ButtonTokens.Box);
+
+    /// <summary>Captures old Settings content only when a visible look input changed.</summary>
+    private LookFade? CaptureLookFadeIfChanged()
+    {
+        if (Anim.Reduced)
+        {
+            _lookFade?.Dispose();
+            _lookFade = null;
+            return null;
+        }
+        if (_renderedLook is not { } rendered || rendered == CurrentLook) return null;
+        _lookFade?.Dispose();
+        _lookFade = null;
+        return LookFade.Capture(Content as Control, RenderScaling);
+    }
+
+    /// <summary>Shows the prior Settings frame above its replacement until the fade completes.</summary>
+    private void StartLookFade(LookFade? fade, Panel? root)
+    {
+        if (fade is null) return;
+        if (Anim.Reduced) { fade.Dispose(); return; }
+        if (root is null) { fade.Dispose(); return; }
+        _lookFade?.Dispose();
+        _lookFade = fade;
+        fade.Start(root, () => { if (ReferenceEquals(_lookFade, fade)) _lookFade = null; });
+    }
+
+    /// <summary>Builds a replacement page with captured state and starts its motion after layout.</summary>
+    private void RebuildWithMorph(Action rebuild, LayoutMorph? morph, LookFade? lookFade = null)
+    {
+        var priorMorph = _layoutMorph;
+        _layoutMorph = morph;
+        try { RebuildWithFocus(() => { rebuild(); StartLookFade(lookFade, Content as Panel); }, afterLayout: () => morph?.Start(_pageHost.Child)); }
+        finally { _layoutMorph = priorMorph; }
     }
 
     internal readonly record struct FocusIdentity(bool HadFocus, string? Name, int Index, bool KeyboardVisible = false);
 
     private Control[] PageControls() => _scroll.Content is Control page
         ? page.GetVisualDescendants().OfType<Control>()
+            .Concat(page.GetLogicalDescendants().OfType<Control>())
+            .Distinct()
             .Where(control => control.Focusable && control.IsVisible && control.IsEffectivelyEnabled).ToArray()
         : [];
 
@@ -231,13 +281,14 @@ internal sealed partial class SettingsWindow : Window
         IdentifyFocus(controls, FocusManager?.GetFocusedElement() as Control);
 
     /// <summary>Rebuilds controls and restores their previous focus after attachment.</summary>
-    private void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null)
+    private void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null, Action? afterLayout = null)
     {
         controls ??= PageControls;
         var focus = identity ?? _focusBeforeSet ?? CaptureFocus(controls());
         rebuild();
         Dispatcher.UIThread.Post(() =>
         {
+            afterLayout?.Invoke();
             var target = FocusTarget(controls(), focus);
             if (focus.KeyboardVisible) target?.Focus(NavigationMethod.Tab);
             else target?.Focus();
@@ -249,9 +300,15 @@ internal sealed partial class SettingsWindow : Window
     {
         if (!focus.HadFocus) return controls.FirstOrDefault();
         if (!string.IsNullOrEmpty(focus.Name))
-            return controls.FirstOrDefault(control => AutomationProperties.GetName(control) == focus.Name);
+        {
+            var name = StableFocusName(focus.Name);
+            return controls.FirstOrDefault(control => StableFocusName(AutomationProperties.GetName(control)) == name);
+        }
         return focus.Index >= 0 && focus.Index < controls.Count ? controls[focus.Index] : null;
     }
+
+    /// <summary>Ignores the selected suffix when restoring focus after a picture choice changes.</summary>
+    private static string? StableFocusName(string? name) => name?.EndsWith(", selected", StringComparison.Ordinal) == true ? name[..^10] : name;
 
     // ---------- frame ----------
 
@@ -260,7 +317,8 @@ internal sealed partial class SettingsWindow : Window
     private void Build()
     {
         _builtBox = ButtonTokens.Box;
-        var root = new Grid { RowDefinitions = new RowDefinitions("42,*") };
+        ExtendClientAreaTitleBarHeightHint = ChromeTokens.CornerRowHeight;
+        var root = new Grid { RowDefinitions = new RowDefinitions($"{ChromeTokens.CornerRowHeight},*") };
         _tint = new Border();
         Grid.SetRowSpan(_tint, 2);
         root.Children.Add(_tint);
@@ -276,14 +334,18 @@ internal sealed partial class SettingsWindow : Window
         title.IsHitTestVisible = false;
         top.Children.Add(title);
         var close = Kit.IconButton(Icons.Close, "Close (Esc)", _p, Close);
-        close.Margin = new Thickness(0, 0, Space.S, 0);
+        close.Margin = new Thickness(0, 0, ButtonTokens.CornerGap, 0);
         Grid.SetColumn(close, 1);
         top.Children.Add(close);
         root.Children.Add(top);
 
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("214,*") };
         Grid.SetRow(body, 1);
-        var railHost = new StackPanel { Margin = new Thickness(Space.M, Space.Xs, Space.M, Space.M), Spacing = Space.M };
+        var railHost = new Grid
+        {
+            Margin = new Thickness(ButtonTokens.CornerGap, ButtonTokens.CornerGap, ButtonTokens.CornerGap, Space.M),
+            RowDefinitions = new RowDefinitions("Auto,*"),
+        };
         var find = new TextField(_p, new TextFieldSpec
         {
             Placeholder = "Find a setting",
@@ -303,6 +365,12 @@ internal sealed partial class SettingsWindow : Window
         };
         Closed += (_, _) => findPause.Stop();
         railHost.Children.Add(find);
+        var railItems = new StackPanel
+        {
+            Margin = new Thickness(Space.M - ButtonTokens.CornerGap, Space.M, Space.M - ButtonTokens.CornerGap, 0),
+            Spacing = Space.M,
+        };
+        Grid.SetRow(railItems, 1);
         _sidebar = new SettingsSidebar(_p, Sections.Select(s => s.Name).ToArray(), Sections.Select(s => s.Icon).ToArray());
         for (var i = 0; i < Sections.Length; i++)
             AutomationProperties.SetName(_sidebar.Buttons[i], Sections[i].Name + " settings");
@@ -320,15 +388,17 @@ internal sealed partial class SettingsWindow : Window
                 if (_section != target || _pageHost.Child is null) Show(target);
             }, RailControls, focus);
         };
-        railHost.Children.Add(_sidebar);
+        railItems.Children.Add(_sidebar);
         if (_devControls && Controls.ControlsPreview.IsAvailable)
-            railHost.Children.Add(TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p)));
+            railItems.Children.Add(TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p)));
+        railHost.Children.Add(railItems);
         body.Children.Add(railHost);
         Grid.SetColumn(_scroll, 1);
         if (_scroll.Parent is Panel old) old.Children.Remove(_scroll);
         body.Children.Add(_scroll);
         root.Children.Add(body);
         Content = root;
+        _renderedLook = CurrentLook;
     }
 
     // ---------- pages ----------
@@ -404,16 +474,16 @@ internal sealed partial class SettingsWindow : Window
         var trailing = control?.Invoke();
         var tag = title + " " + shownDescription;
         return new SettingsEntry(tag, SettingsEntryKind.Row,
-            new SettingsItemSpec { IconControl = iconControl, Title = title, Description = shownDescription, Trailing = trailing });
+            new SettingsItemSpec { IconControl = iconControl, Title = title, Description = shownDescription, Trailing = trailing }, Key: title);
     }
 
     /// <summary>Collects a nested row, preserving its search tag and wide-control layout.</summary>
-    private SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null)
+    private SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null, string? stableKey = null)
     {
         var tag = searchTag ?? "sub " + title;
         if (!SearchMatches(tag, _searchQuery)) return null;
         _controlTitle = title ?? "";
-        return new SettingsEntry(tag, SettingsEntryKind.Sub, SubTitle: title, SubControl: control(), Wide: wide);
+        return new SettingsEntry(tag, SettingsEntryKind.Sub, SubTitle: title, SubControl: control(), Wide: wide, Key: stableKey ?? title ?? searchTag ?? tag);
     }
 
     /// <summary>Collects an expander header and its nested rows for one library expander.</summary>
@@ -429,10 +499,9 @@ internal sealed partial class SettingsWindow : Window
         var row = Row(icon, title, description, null);
         var tag = row?.Tag ?? title + " " + description;
         var spec = row?.Item is { } item ? item with { Kind = SettingsItemKind.Expand, Value = value } : null;
-        return [new SettingsEntry(tag, SettingsEntryKind.Row, spec, ExpanderKey: key, Children: children)];
+        return [new SettingsEntry(tag, SettingsEntryKind.Row, spec, ExpanderKey: key, Children: children, Key: key)];
     }
 
-    /// <summary>Builds library controls for a card, or records neutral entries while search scans a section.</summary>
     /// <summary>Builds a library card or records its entries while search scans a section.</summary>
     private Border Card(params SettingsEntry?[] entries)
     {
@@ -443,6 +512,7 @@ internal sealed partial class SettingsWindow : Window
         var controls = recorded.SelectMany(BuildSettingsEntry).ToArray();
         var card = SettingsGroup.Make(_p, controls);
         card.Tag = tag;
+        _layoutMorph?.Prepare(card);
         return card;
     }
 
@@ -451,20 +521,20 @@ internal sealed partial class SettingsWindow : Window
     {
         if (entry.Kind == SettingsEntryKind.Sub)
         {
-            var sub = new SettingsSubItem(_p, entry.SubTitle ?? "", entry.SubControl!, wide: entry.Wide) { Tag = entry.Tag };
+            var sub = new SettingsSubItem(_p, entry.SubTitle ?? "", entry.SubControl!, wide: entry.Wide) { Tag = entry.Tag, Key = entry.Key };
             yield return sub;
             yield break;
         }
         if (entry.Item is not { } spec) yield break;
         if (entry.ExpanderKey is { } key)
         {
-            var children = (entry.Children ?? []).Select(child => new SettingsSubItem(_p, child.SubTitle ?? "", child.SubControl!, wide: child.Wide) { Tag = child.Tag }).Cast<Control>().ToArray();
-            var expander = new SettingsExpander(_p, spec, open: _searchQuery is not null || Expanded.Contains(key), subs: children) { Tag = entry.Tag };
+            var children = (entry.Children ?? []).Select(child => new SettingsSubItem(_p, child.SubTitle ?? "", child.SubControl!, wide: child.Wide) { Tag = child.Tag, Key = child.Key }).Cast<Control>().ToArray();
+            var expander = new SettingsExpander(_p, spec, open: _searchQuery is not null || Expanded.Contains(key), subs: children) { Tag = entry.Tag, Key = key };
             expander.Toggled += open => { if (open) Expanded.Add(key); else Expanded.Remove(key); };
             yield return expander;
             yield break;
         }
-        yield return new SettingsItem(_p, spec) { Tag = entry.Tag };
+        yield return new SettingsItem(_p, spec with { Key = entry.Key }) { Tag = entry.Tag };
     }
 
     /// <summary>Selects matching entries and lifts nested matches out of their expanders.</summary>
@@ -559,9 +629,9 @@ internal sealed partial class SettingsWindow : Window
             Row(() => ModeIcon(), "Mode", "Follow Windows, or stay light or dark",
                 () => Choices([("system", "System"), ("light", "Light"), ("dark", "Dark")], S.Theme, v => Set(() => S.Theme = v))),
             .. Expander("light-palette", () => Fl(Icons.LightMode), "Light mode palette", null, Palette.Get(S.LightPalette, false).Name,
-                () => SubRow(null, () => PaletteChips(false, S.LightPalette, v => Set(() => { S.LightPalette = v; if (S.Theme == "dark") S.Theme = "light"; }, rows: true)), wide: true)),
+                () => SubRow(null, () => PaletteChips(false, S.LightPalette, v => Set(() => { S.LightPalette = v; if (S.Theme == "dark") S.Theme = "light"; }, rows: true)), wide: true, stableKey: "Light palette chips")),
             .. Expander("dark-palette", () => Fl(Icons.DarkMode), "Dark mode palette", null, Palette.Get(S.DarkPalette, true).Name,
-                () => SubRow(null, () => PaletteChips(true, S.DarkPalette, v => Set(() => { S.DarkPalette = v; if (S.Theme == "light") S.Theme = "dark"; }, rows: true)), wide: true)),
+                () => SubRow(null, () => PaletteChips(true, S.DarkPalette, v => Set(() => { S.DarkPalette = v; if (S.Theme == "light") S.Theme = "dark"; }, rows: true)), wide: true, stableKey: "Dark palette chips")),
             Row(() => Fl(Icons.Accent), "Accent", "Caret, selection, headings and switches", () => AccentDots()),
         ]));
 
@@ -658,7 +728,7 @@ internal sealed partial class SettingsWindow : Window
             Row(() => Fl(Icons.PaperTone), "Paper tone", null,
                 () => Dropdown(Palette.Tones.Select(t => (t.Id, t.Id == "default" ? "From palette" : t.Name)).ToList(), S.Tone, v => Set(() => S.Tone = v))),
             .. Expander("backing", () => Fl(Icons.Backing), "Backing", null, Label(S.Paper),
-                () => SubRow(null, Backings, wide: true),
+                () => SubRow(null, Backings, wide: true, stableKey: "Backing tiles"),
                 S.Paper == "blank" ? null : () => SubRow("Pattern weight",
                     () => Choices([("0", "Subtle"), ("1", "Clear"), ("2", "Bold")], S.PaperStrength.ToString(), v => Set(() => S.PaperStrength = int.Parse(v))))),
         ]));
@@ -682,7 +752,7 @@ internal sealed partial class SettingsWindow : Window
                     Options = Editor.CodeColors.Languages.Select(l => l.Name).ToArray(),
                     Selected = Editor.CodeColors.Languages.Select(l => !S.DisabledLanguages.Contains(l.Id)).ToArray(),
                     Changed = (index, _) => SetLanguageEnabled(Editor.CodeColors.Languages[index].Id)
-                }), wide: true)),
+                }), wide: true, stableKey: "Code language choices")),
         ]));
     }
 
@@ -924,7 +994,7 @@ internal sealed partial class SettingsWindow : Window
             return tiles;
         }
         page.Children.Add(Card([
-            .. Expander("open-at", () => Fl(Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true)),
+            .. Expander("open-at", () => Fl(Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true, stableKey: "Open at choices")),
             Row(() => Fl(Icons.TaskbarIcon), "Taskbar icon", "The tray icon stays available while the pad is hidden",
                 () => Choices([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
             Row(() => Fl(Icons.FreshNote), "Fresh note after", "Away this long, the hotkey opens a new page",

@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "2dc9b71580dc48728a9821f20f0f6e19633668c999d2e6496072593c9ee2d745";
+    private const string DesignHash = "fac62b50946d8c2a1e4dc078c47d870e35b20ebc6b0b65700f02106ed4938015";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
@@ -95,7 +95,7 @@ internal static partial class SelfTest
         }
     }
 
-    /// <summary>Builds the numeric token set, including reflected composite constants and common half-size geometry.</summary>
+    /// <summary>Builds the numeric token set from constants, derived properties, and common half-size geometry.</summary>
     private static HashSet<long> DesignTokenValueSet()
     {
         var direct = new HashSet<double> { 0 };
@@ -108,6 +108,9 @@ internal static partial class SelfTest
                 if (!field.IsLiteral || !IsNumericType(field.FieldType)) continue;
                 if (field.GetRawConstantValue() is { } raw) direct.Add(Convert.ToDouble(raw, CultureInfo.InvariantCulture));
             }
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                if (property.PropertyType == typeof(double) && property.GetMethod?.IsStatic == true && property.GetIndexParameters().Length == 0)
+                    direct.Add((double)property.GetValue(null)!);
             foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)) AddType(nested);
         }
 
@@ -115,6 +118,7 @@ internal static partial class SelfTest
         AddType(typeof(Shape));
         AddType(typeof(Typography));
         AddType(typeof(ChromeTokens));
+        AddType(typeof(ButtonTokens));
         AddType(typeof(Paint));
         AddType(typeof(ToggleTokens));
         AddType(typeof(FieldTokens));

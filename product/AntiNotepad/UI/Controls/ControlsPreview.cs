@@ -91,6 +91,23 @@ internal static class ControlsPreview
         });
 
         content.Children.Add(Heading("Settings", p, Typography.PanelTitle));
+        SettingsTile? blank = null;
+        SettingsTile? dotted = null;
+        void PickTile(bool chooseDotted)
+        {
+            blank!.SetSelected(!chooseDotted, animate: true);
+            dotted!.SetSelected(chooseDotted, animate: true);
+        }
+        blank = new SettingsTile(p, new SettingsTileSpec(
+            new Border { Height = ChromeTokens.Size.PatternPictureHeight, Background = new SolidColorBrush(p.Surface) },
+            "Blank", true, () => PickTile(false), 72));
+        dotted = new SettingsTile(p, new SettingsTileSpec(
+            new Border { Height = ChromeTokens.Size.PatternPictureHeight, Background = new SolidColorBrush(p.Canvas) },
+            "Dotted", false, () => PickTile(true), 72));
+        var tileChoices = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, HorizontalAlignment = HorizontalAlignment.Left };
+        tileChoices.Children.Add(blank);
+        tileChoices.Children.Add(dotted);
+        content.Children.Add(SettingsGroup.Make(p, tileChoices));
         var sidebar = new SettingsSidebar(p, ["General", "Appearance", "Advanced"], [Icons.List, Icons.List, Icons.List]);
         var compact = new CheckBox { Content = "Compact sidebar" };
         compact.IsCheckedChanged += (_, _) => sidebar.Compact = compact.IsChecked == true;

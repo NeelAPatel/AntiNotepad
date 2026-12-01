@@ -31,6 +31,7 @@ internal static partial class SelfTest
         var controlsLists = Memoize(() => RunExistingCheck(ControlsListsChecks, "list controls: "));
         var controlsSettings = Memoize(() => RunExistingCheck(ControlsSettingsChecks, "settings controls: "));
         var controlsSettingsWindow = Memoize(() => RunExistingCheck(ControlsSettingsWindowChecks, "settings window library: "));
+        var settingsPictureMorph = Memoize(() => RunExistingCheck(SettingsPictureMorphChecks, "settings picture choices: "));
         var controlsMenus = Memoize(() => RunExistingCheck(ControlsMenusChecks, "menu controls: "));
         var controlsListsAndMenus = Memoize(() =>
         {
@@ -279,10 +280,12 @@ internal static partial class SelfTest
                 "A34-pill-bar-per-mode-r12", () => RunExistingCheck(BarChecks, "bar: "), null),
             new(
                 "pinned-accent-ring",
-                "Pinned window shows the accent ring; pin changes leave chrome visibility unchanged.",
+                "Pinned window shows the accent ring with the window border geometry; pin changes leave chrome visibility unchanged.",
                 "A9-pinned-accent-ring",
                 () => RunExistingCheck(PinRingChecks, "pinned accent ring: "),
                 "Dev copy: with Fade chrome on, pin button and Ctrl+T leave toolbar and pager visible while the ring fades; typing still fades the bars. Check both themes, custom accents, split view, rapid toggles, Reduce motion, dragging, resizing and top-bar clicks."),
+            new("pad-corner-gap", "Pad top and bottom corner controls keep equal window-edge gaps and neighbor spacing derived from ButtonTokens.Box.", "A40f-settings-kit-r5", () => RunExistingCheck(PinRingChecks, "pad corner gaps: "), "Dev copy: compare top and bottom corner gaps at both chrome sizes."),
+            new("pinned-border-geometry", "The pinned accent border shares the window border thickness, corner radius, inset and clipping.", "A40f-settings-kit-r5", () => RunExistingCheck(PinRingChecks, "pinned border geometry: "), "Dev copy: pin and unpin while resizing; the accent trace remains on the window border."),
             new(
                 "shortcut-map",
                 "One key resolves to one action per scope; defaults avoid text editing, Windows and development-slot keys, Help toggles through its active shortcut, and the checkbox/timer action stays bindable without a default.",
@@ -305,6 +308,8 @@ internal static partial class SelfTest
                 "A35e-targets-keyboard", () => RunExistingCheck(LabelsAndSettingsChecks, "reveal cancellation: "), "Dev copy: change bar modes during reveal and check the edge handles."),
             new("float-bar-groups-shadow", "Floating bar separators follow visible groups and popup padding leaves room for the pill shadow.",
                 "A35e-targets-keyboard", () => RunExistingCheck(BarChecks, "bar: "), "Dev copy: check spacing, shadow and pointer pass-through in both views."),
+            new("float-bar-ui-spacing", "Float bar actions and pager use shared icon buttons, 20 px glyphs, token-sized hit boxes, equal item gaps and equal pill padding.", "A40f-settings-kit-r5", () => RunExistingCheck(BarChecks, "Float bar UI: "), "Dev copy: hover, press, disable, tab through and compare each gap in Float Below."),
+            new("pager-view-morph", "Switching stack and slots morphs the centered pill width with outgoing and incoming controls fading; Reduce motion settles instantly in Float and Docked.", "A40f-settings-kit-r5", () => RunExistingCheck(BarChecks, "pager morph: "), "Dev copy: switch both directions in Docked and Float, then repeat with Reduce motion."),
             IconRegistryContractRow(),
             new("timing-tokens-single-source", "Tooltip and toast timing values live only in TimingTokens, and the hover wash stays 83 ms.",
                 "A40b-timing-tokens", () => RunExistingCheck(BarChecks, "bar: "), null),
@@ -347,11 +352,22 @@ internal static partial class SelfTest
             new("experimental-live", "Changing an experimental setting sets ControlContrast.Strict and the chrome button box at once.", "A40d-toggles-inputs", controlsToggles, "Open Settings, Experimental; switch both rows and watch the pad's top buttons."),
             new("settings-kit-structure", "Cards have hairlines, expanders animate open and are instant under Reduce motion, sidebar bar follows the selected row, page change rises 6 px in 167 ms, Settings pieces follow the chrome size.",
                 "A40f-settings-kit", controlsSettings, "Open Settings, open an expander, click sidebar rows."),
+            new("settings-row-morph-motion", "Stable rows keep their opacity and position; changed descriptions cross-fade, while added or removed rows and their card heights move smoothly. Tile selection colors fade without changing size; Reduce motion settles immediately.",
+                "A40f-settings-kit-r2", controlsSettings, "Dev copy: select Blank then Dotted; change Pattern weight and watch Writing aids move; shrink back and repeat with Reduce motion."),
+            new("settings-persistent-row-morph", "Across same-page rebuilds, stable rows keep their position and opacity, changed text cross-fades, and added or removed rows morph their height.",
+                "A40f-settings-kit-r4", settingsPictureMorph, "Dev copy: switch Background between Acrylic and Solid; check the row stays put while Tint and the card height morph."),
+            new("settings-picture-choice-morph", "Caret, background, Open at, palette-chip and accent-dot choices carry selection through SettingsWindow rebuilds and fade their rings and labels; the Background row persists as Tint appears and disappears.",
+                "A40f-settings-kit-r3", settingsPictureMorph, "Dev copy: change Caret, Background, Open at, both palette chips and Accent; watch selection fades and the Background card resize."),
+            new("settings-look-crossfade", "Palette, accent, material and chrome-size restyles fade the old Settings frame over the new look; Reduce motion and first show skip the overlay.",
+                "A40f-settings-kit-r4", settingsPictureMorph, "Dev copy: change accent, palette and material; repeat with Reduce motion enabled."),
+            new("swap-view-toggle", "The swap button is off for the note stack and toggles on for slotted notes, with one Slots glyph and matching destination names.",
+                "A40f-settings-kit-r4", barInteraction, "Dev copy: switch between the stack and a slotted note; check the accent state, tooltip and accessible name."),
             new("settings-expander-motion", "The expander body animates open and is instant under Reduce motion.", "A40f-settings-kit", controlsSettings, "Check open and close animation in a dev copy."),
             new("settings-sidebar-navigation", "The sidebar bar follows the selected row and Up/Down move focus.", "A40f-settings-kit", controlsSettings, "Use Up and Down and observe focus and the selection bar in a dev copy."),
             new("settings-page-motion", "Page changes rise 6 px in 167 ms; Reduce motion snaps the rise.", "A40f-settings-kit", controlsSettings, "Observe the page transition in a dev copy."),
             new("settings-fluent-icons", "Pad and Settings icons use Fluent; the filled pin uses the Filled font.", "A40f-settings-kit", () => RunExistingCheck(IconRegistrySelfTest, "icon registry: "), null),
             new("settings-chrome-box", "Settings close and text buttons and rows follow ButtonTokens.Box at 32 and 40.", "A40f-settings-kit", controlsSettingsWindow, "Check both chrome sizes in a dev copy."),
+            new("settings-corner-gap", "Settings close and search use the same derived corner gap along their header and body edges at both chrome sizes.", "A40f-settings-kit-r5", controlsSettingsWindow, "Dev copy: compare the close and search insets at both chrome sizes."),
             new("settings-control-sources", "Controls use shared button constructors and Settings and Navigation use palette color helpers.", "A40f-settings-kit", () => RunExistingCheck(ControlsSourceChecks, "control sources: "), null),
             new("settings-window-library", "Every Settings section builds library cards and expanders; search keeps nested rows and expander children; text buttons use UiButton.",
                 "A40f-settings-kit-b3", controlsSettingsWindow, null),

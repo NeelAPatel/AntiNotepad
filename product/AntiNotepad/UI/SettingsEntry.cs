@@ -16,7 +16,8 @@ internal sealed record SettingsEntry(
     Control? SubControl = null,
     bool Wide = false,
     string? ExpanderKey = null,
-    IReadOnlyList<SettingsEntry>? Children = null)
+    IReadOnlyList<SettingsEntry>? Children = null,
+    string? Key = null)
 {
     /// <summary>Stores the entries represented by a Settings card.</summary>
     internal sealed record CardTag(IReadOnlyList<SettingsEntry> Entries);

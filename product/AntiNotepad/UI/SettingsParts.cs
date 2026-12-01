@@ -10,6 +10,7 @@ using AntiNotepad.Theme;
 using AntiNotepad.UI.Controls.Lists;
 using AntiNotepad.UI.Controls.Toggles;
 using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Settings;
 
 namespace AntiNotepad.UI;
 
@@ -106,32 +107,9 @@ internal sealed partial class SettingsWindow
 
     // ---------- pictures ----------
 
-    /// <summary>A picture with its label under it; the chosen one wears an accent ring.</summary>
-    private Control Tile(Control picture, string label, bool selected, System.Action click, double width)
-    {
-        var ring = selected ? Shape.Thick : Shape.Thin;
-        var frame = new Border
-        {
-            Width = width,
-            CornerRadius = new CornerRadius(Shape.Popup),
-            Padding = new Thickness(ring),
-            BorderBrush = selected ? new SolidColorBrush(_p.Accent) : Line,
-            BorderThickness = new Thickness(ring),
-            // The picture is clipped to the ring's inner curve, so its corners never show outside the frame.
-            Child = new Border { CornerRadius = new CornerRadius(Shape.Popup - ring), ClipToBounds = true, Child = picture },
-        };
-        var stack = new StackPanel { Spacing = Space.Xs, HorizontalAlignment = HorizontalAlignment.Center };
-        stack.Children.Add(frame);
-        var text = Kit.Text(label, selected ? _p.Ink : _p.Muted, Typography.Small, selected ? Typography.Strong : Typography.Regular);
-        text.HorizontalAlignment = HorizontalAlignment.Center;
-        text.TextAlignment = TextAlignment.Center;
-        stack.Children.Add(text);
-        var button = Kit.Plain(stack, _p, radius: Shape.Popup);
-        if (button.Content is Border b) b.Padding = new Thickness(Space.Xs);
-        button.Click += (_, _) => click();
-        Avalonia.Automation.AutomationProperties.SetName(button, label);
-        return button;
-    }
+    /// <summary>Builds a selectable picture tile with a stable picture inset.</summary>
+    private Control Tile(Control picture, string label, bool selected, System.Action click, double width) =>
+        new SettingsTile(_p, new SettingsTileSpec(picture, label, selected, click, width));
 
     private Control PaletteChips(bool dark, string current, Action<string> pick)
     {
@@ -142,21 +120,32 @@ internal sealed partial class SettingsWindow
             foreach (var c in new[] { palette.Keyword, palette.Identifier, palette.Result })
                 dots.Children.Add(new Border { Width = ChromeTokens.Size.PaletteDotSize, Height = ChromeTokens.Size.PaletteDotSize, CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.PaletteDotSize)), Background = new SolidColorBrush(c) });
             var face = new StackPanel { Spacing = Space.S, Margin = new Thickness(Space.S, Space.S) };
-            face.Children.Add(new TextBlock { Text = palette.Name, FontSize = Typography.Small, Foreground = new SolidColorBrush(palette.Ink), HorizontalAlignment = HorizontalAlignment.Center });
+            var label = new TextBlock { Text = palette.Name, FontSize = Typography.Small, HorizontalAlignment = HorizontalAlignment.Center };
+            face.Children.Add(label);
             face.Children.Add(dots);
             var selected = palette.Id == current;
-            var chip = new Border
+            var chipFace = new Border
             {
                 Background = new SolidColorBrush(palette.Canvas),
-                CornerRadius = new CornerRadius(Shape.Round(18)),
+                CornerRadius = new CornerRadius(Shape.Round(SettingsTokens.PaletteChipRadius)),
                 Child = face,
                 BackgroundSizing = BackgroundSizing.InnerBorderEdge,
-                BorderBrush = selected ? new SolidColorBrush(_p.Accent) : new SolidColorBrush(_p.Faint, Paint.CardBorderOff),
-                BorderThickness = new Thickness(selected ? Shape.Thick : Shape.Thin),
-                Cursor = new Cursor(StandardCursorType.Hand),
             };
+            var chip = new Grid { Children = { chipFace } };
+            var restRing = new Border { CornerRadius = new CornerRadius(Shape.Round(SettingsTokens.PaletteChipRadius)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            var selectedRing = new Border { CornerRadius = new CornerRadius(Shape.Round(SettingsTokens.PaletteChipRadius)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            chip.Children.Add(restRing);
+            chip.Children.Add(selectedRing);
             var id = palette.Id;
-            var button = Kit.Plain(chip, _p, width: ChromeTokens.Size.PaletteChipWidth, radius: Shape.Round(18));
+            var button = Kit.Plain(chip, _p, width: ChromeTokens.Size.PaletteChipWidth, radius: Shape.Round(SettingsTokens.PaletteChipRadius));
+            button.Cursor = new Cursor(StandardCursorType.Hand);
+            var ringOff = RowPaint.Brush(_p.Faint, Paint.CardBorderOff).Color;
+            var fade = new SettingsSelectionFade(button, $"palette:{(dark ? "dark" : "light")}:{id}", selected,
+                _p.Accent, ringOff, palette.Ink, palette.Ink);
+            restRing.BorderBrush = fade.RestRingBrush;
+            selectedRing.BorderBrush = fade.SelectedRingBrush;
+            label.Foreground = fade.LabelBrush;
+            SettingsSelectionFade.Attach(button, fade);
             button.Click += (_, _) => pick(id);
             Avalonia.Automation.AutomationProperties.SetName(button, palette.Name + (selected ? ", selected" : ""));
             grid.Children.Add(button);
@@ -177,12 +166,22 @@ internal sealed partial class SettingsWindow
                 CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)),
                 Background = new SolidColorBrush(color),
                 Cursor = new Cursor(StandardCursorType.Hand),
-                BorderBrush = new SolidColorBrush(selected ? _p.Ink : _p.Faint, selected ? Paint.CardBorderOn : Paint.CardBorderOff),
-                BorderThickness = new Thickness(selected ? Shape.Thick : Shape.Thin),
             };
             dot.HorizontalAlignment = HorizontalAlignment.Center;
             dot.VerticalAlignment = VerticalAlignment.Center;
-            var button = Kit.Plain(dot, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
+            var ring = new Grid { Width = ChromeTokens.Size.AccentDotSize, Height = ChromeTokens.Size.AccentDotSize, Children = { dot } };
+            var restRing = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            var selectedRing = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            ring.Children.Add(restRing);
+            ring.Children.Add(selectedRing);
+            var button = Kit.Plain(ring, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
+            var ringOn = RowPaint.Brush(_p.Ink, Paint.CardBorderOn).Color;
+            var ringOff = RowPaint.Brush(_p.Faint, Paint.CardBorderOff).Color;
+            var fade = new SettingsSelectionFade(button, "accent:" + (hex ?? "default"), selected, ringOn, ringOff);
+            restRing.BorderBrush = fade.RestRingBrush;
+            selectedRing.BorderBrush = fade.SelectedRingBrush;
+            SettingsSelectionFade.Attach(button, fade);
+            button.Cursor = new Cursor(StandardCursorType.Hand);
             Controls.Tooltips.Tip.Set(button, name, palette: _p);
             Avalonia.Automation.AutomationProperties.SetName(button, "Accent " + name + (selected ? ", selected" : ""));
             button.Click += (_, _) => Set(() => S.Accent = hex);

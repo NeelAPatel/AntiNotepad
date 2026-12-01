@@ -43,6 +43,89 @@ internal static partial class SelfTest
         finally { ButtonTokens.Box = saved; }
         var card = SettingsGroup.Make(p, new Border(), new Border(), new Border());
         Expect(card.Child is StackPanel { Children.Count: 5 } stack && stack.Children[1] is Border { Height: 1 } && stack.Children[3] is Border { Height: 1 }, "card separators");
+        var tile = new SettingsTile(p, new SettingsTileSpec(new Border { Height = 32 }, "Dotted", false, () => { }, 80));
+        tile.Measure(new Size(320, double.PositiveInfinity));
+        var unselectedSize = tile.DesiredSize;
+        tile.ApplySelectionProgress(false, true, 0);
+        Expect(tile.SelectionRingColor.A == 0 && tile.RestRingColor == SettingsPaint.Line(p).Color && tile.LabelColor == p.Muted,
+            "tile selection starts at rest colors");
+        tile.ApplySelectionProgress(false, true, .5);
+        Expect(tile.SelectionRingColor.A > 0 && tile.SelectionRingColor.A < p.Accent.A
+            && tile.RestRingColor.A > 0 && tile.LabelColor != p.Muted && tile.LabelColor != p.Ink,
+            "tile selection colors pass through tween values");
+        tile.ApplySelectionProgress(false, true, 1);
+        Expect(tile.SelectionRingColor == p.Accent && tile.RestRingColor.A == 0 && tile.LabelColor == p.Ink,
+            "tile selection reaches accent and strong label colors");
+        tile.SetSelected(true, animate: false);
+        tile.InvalidateMeasure(); tile.Measure(new Size(320, double.PositiveInfinity));
+        Expect(tile.DesiredSize == unselectedSize, "tile selection preserves size");
+
+        var oldExpander = new SettingsExpander(p, new SettingsItemSpec { Title = "Backing" }, true,
+            new SettingsSubItem(p, "Backing", new TextBlock { Text = "Blank" }))
+        { Key = "backing" };
+        var oldCard = SettingsGroup.Make(p, oldExpander);
+        var oldPage = new StackPanel { Children = { oldCard } };
+        oldPage.Measure(new Size(320, 600)); oldPage.Arrange(new Rect(0, 0, 320, 600));
+        var oldHeight = oldCard.Bounds.Height;
+        var oldBodyHeight = oldExpander.Body.Bounds.Height;
+        var addedRow = new SettingsSubItem(p, "Pattern weight", new TextBlock { Text = "Subtle" }) { Tag = "sub Pattern weight", Key = "Pattern weight" };
+        var newExpander = new SettingsExpander(p, new SettingsItemSpec { Title = "Backing" }, true,
+            new SettingsSubItem(p, "Backing", new TextBlock { Text = "Blank" }),
+            addedRow)
+        { Key = "backing" };
+        var newCard = SettingsGroup.Make(p, newExpander);
+        var newPage = new StackPanel { Children = { newCard } };
+        var grow = LayoutMorph.Capture(oldPage)!;
+        grow.Prepare(newCard);
+        Expect(newCard.Height == oldHeight && newExpander.Body.Height == oldBodyHeight && addedRow.Opacity == 0,
+            "row rebuild seeds prior heights and hides the incoming row");
+        newPage.Measure(new Size(320, 600)); newPage.Arrange(new Rect(0, 0, 320, 600));
+        var naturalGrowHeight = newCard.MeasureNaturalHeight(out var naturalBodies);
+        Expect(naturalGrowHeight > oldHeight && naturalBodies["backing"] > oldBodyHeight,
+            "added nested row increases natural card and body heights");
+        var growingMidpoint = SettingsGroup.InterpolateHeight(oldHeight, naturalGrowHeight, .5);
+        Expect(growingMidpoint > oldHeight && growingMidpoint < naturalGrowHeight, "card growth tween has an intermediate height");
+        grow.Start(newPage);
+        newPage.Measure(new Size(320, 600)); newPage.Arrange(new Rect(0, 0, 320, 600));
+        Expect(double.IsNaN(newCard.Height) && Math.Abs(newCard.Bounds.Height - naturalGrowHeight) < .01
+            && double.IsNaN(newExpander.Body.Height) && Math.Abs(newExpander.Body.Bounds.Height - naturalBodies["backing"]) < .01
+            && addedRow.Opacity == 1,
+            "row growth settles at natural card and expander heights");
+
+        var shrink = LayoutMorph.Capture(newPage)!;
+        var shortExpander = new SettingsExpander(p, new SettingsItemSpec { Title = "Backing" }, true,
+            new SettingsSubItem(p, "Backing", new TextBlock { Text = "Blank" }))
+        { Key = "backing" };
+        var shortCard = SettingsGroup.Make(p, shortExpander);
+        var shortPage = new StackPanel { Children = { shortCard } };
+        shrink.Prepare(shortCard);
+        shortPage.Measure(new Size(320, 600)); shortPage.Arrange(new Rect(0, 0, 320, 600));
+        var naturalShrinkHeight = shortCard.MeasureNaturalHeight(out var shortBodies);
+        Expect(naturalShrinkHeight < naturalGrowHeight && shortExpander.Body.Height == naturalBodies["backing"],
+            "removed nested row seeds a shrinking card and body");
+        var shrinkingMidpoint = SettingsGroup.InterpolateHeight(naturalGrowHeight, naturalShrinkHeight, .5);
+        Expect(shrinkingMidpoint > naturalShrinkHeight && shrinkingMidpoint < naturalGrowHeight, "card shrink tween has an intermediate height");
+        shrink.Start(shortPage);
+        shortPage.Measure(new Size(320, 600)); shortPage.Arrange(new Rect(0, 0, 320, 600));
+        Expect(double.IsNaN(shortCard.Height) && Math.Abs(shortCard.Bounds.Height - naturalShrinkHeight) < .01
+            && Math.Abs(shortExpander.Body.Bounds.Height - shortBodies["backing"]) < .01,
+            "row shrink settles at natural card and expander heights");
+
+        var reducedMorph = Anim.Reduced;
+        try
+        {
+            Anim.Reduced = true;
+            Expect(LayoutMorph.Capture(shortPage) is null, "reduced motion skips layout morph capture");
+            tile.SetSelected(false, animate: false);
+            tile.SetSelected(true, animate: true);
+            Expect(tile.Selected && tile.SelectionRingColor == p.Accent && tile.RestRingColor.A == 0 && tile.LabelColor == p.Ink,
+                "reduced motion settles tile selection immediately");
+            var instantCard = SettingsGroup.Make(p, new Border { Height = 24 }, new Border { Height = 48 });
+            instantCard.AnimateHeight(24, 80);
+            Expect(double.IsNaN(instantCard.Height), "reduced motion clears the height constraint immediately");
+        }
+        finally { Anim.Reduced = reducedMorph; }
+
         var disabled = new SettingsItem(p, new SettingsItemSpec { Disabled = true, Kind = SettingsItemKind.Navigate });
         Expect(disabled.Opacity == Paint.DisabledIcon && !disabled.IsEnabled, "disabled opacity");
         var focus = new SettingsItem(p, new SettingsItemSpec { Kind = SettingsItemKind.Navigate });

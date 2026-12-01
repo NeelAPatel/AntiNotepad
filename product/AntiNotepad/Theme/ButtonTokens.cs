@@ -23,6 +23,8 @@ internal static class ButtonTokens
     public const double LargeTarget = 40;
     /// <summary>Box of the pad's top-row icon buttons: Target or LargeTarget, set from the Chrome button size setting.</summary>
     public static double Box { get; set; } = Target;
+    /// <summary>Centers a button box in the fixed top row and keeps its corner inset equal to that center gap.</summary>
+    public static double CornerGap => Math.Max(0, (ChromeTokens.DockedRowHeight - Box) / 2);
     public const double IconSize = 20;
     public const double IconRadius = Shape.Control;
     public const double PlainRadius = Shape.Control;

@@ -18,4 +18,5 @@ internal sealed record SettingsItemSpec
     public bool Disabled { get; init; }
     public bool IconSlot { get; init; } = true;
     public string? Name { get; init; }
+    public string? Key { get; init; }
 }
