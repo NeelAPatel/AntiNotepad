@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "3b451f8d74fe023b70b702bc9d4fdcf519dde39ca108870eefea0aa812232dfe";
+    private const string DesignHash = "c42685e3bec82545117d5100bed3e10d03e1ba204b20368452c415eafb5939cf";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
@@ -116,6 +116,9 @@ internal static partial class SelfTest
         AddType(typeof(Typography));
         AddType(typeof(ChromeTokens));
         AddType(typeof(Paint));
+        AddType(typeof(ToggleTokens));
+        AddType(typeof(FieldTokens));
+        AddType(typeof(Marks));
 
         var tokens = direct.Select(TokenKey).ToHashSet();
         var numbers = direct.Where(double.IsFinite).ToArray();
@@ -236,7 +239,7 @@ internal static partial class SelfTest
                 var pad = new PadWindow(store, settings, log, false, true, notes);
                 var window = new SettingsWindow(settings, pad, true, notes);
                 Capture(pad, palette.Id + "/pad", lines, tokenValues);
-                foreach (var section in new[] { "theme", "ui", "editor", "feel", "system", "storage", "about" })
+                foreach (var section in new[] { "theme", "ui", "editor", "feel", "system", "storage", "about", "experimental" })
                 {
                     window.ShowSection(section);
                     Capture(window, palette.Id + "/settings/" + section, lines, tokenValues);

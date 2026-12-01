@@ -75,7 +75,7 @@ internal sealed partial class PadWindow
     /// <summary>Builds the persistent top-row button that switches the left pane's view.</summary>
     private void BuildSwapButton()
     {
-        _swapButton = UiButton.Create(new ButtonSpec { Icon = Icons.Grid, Name = "Show slots", Click = () => SwapView(BarPane.Left) }, _palette);
+        _swapButton = UiButton.Create(new ButtonSpec { Icon = Icons.Grid, Name = "Show slots", Click = () => SwapView(BarPane.Left), Width = ButtonTokens.Box, Height = ButtonTokens.Box }, _palette);
         _swapIconSlot = -1;
     }
 

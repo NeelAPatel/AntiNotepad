@@ -109,6 +109,8 @@ internal static class ChromeTokens
         public const double SettingsSubrowIndent = 48;
         public const double SettingsTextBoxMinHeight = 40, SettingsTextBoxMaxHeight = 68;
         public const double SettingsDropdownHeight = 48;
+        public const double SettingsSampleFieldWidth = 160;
+        public const double SettingsSampleSliderWidth = 180;
         public const double SettingsIconBoxSize = 20;
         public const double CaretSampleHeight = 16, CaretPictureHeight = 32, MaterialPictureHeight = 48;
         public const double CaretBlockWidth = 8;

@@ -74,7 +74,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             text => Toast(text));
         Title = AppInfo.DisplayName;
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri(AppInfo.IconUri)));
-        Anim.Reduced = Settings.ReduceMotion;
+        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
         _saveTimer.Interval = SaveDelayInterval(Settings);
         _palette = ResolvePalette();
         Width = Math.Max(ChromeTokens.Size.PadWindowMinWidth, Settings.Width) * (Settings.Split ? 2 : 1); Height = Math.Max(ChromeTokens.Size.PadWindowMinHeight, Settings.Height);
@@ -641,7 +641,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     internal void ApplyAppearance()
     {
         _palette = ResolvePalette();
-        Anim.Reduced = Settings.ReduceMotion;
+        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
         RequestedThemeVariant = _palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ApplyPinRing(animate: _pinRingInitialized);
         // Re-applying the material or the styles makes the window flash, so each happens only when its input changed.

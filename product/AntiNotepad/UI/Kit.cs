@@ -18,8 +18,9 @@ namespace AntiNotepad.UI;
 /// <summary>Small hand-built controls so the chrome follows the palette exactly (no Fluent theme chrome).</summary>
 internal static class Kit
 {
-    public static Button IconButton(Icon icon, string name, Palette p, Action click, double size = ButtonTokens.Target, bool filled = false, Color? color = null, double radius = ButtonTokens.IconRadius, Color? hoverColor = null) =>
-        UiButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size, Height = size, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
+    /// <summary>An icon button; without a size it takes the chrome box (<see cref="ButtonTokens.Box"/>) current at creation.</summary>
+    public static Button IconButton(Icon icon, string name, Palette p, Action click, double? size = null, bool filled = false, Color? color = null, double radius = ButtonTokens.IconRadius, Color? hoverColor = null) =>
+        UiButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size ?? ButtonTokens.Box, Height = size ?? ButtonTokens.Box, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
 
     /// <summary>A borderless button with a soft rounded hover fill.</summary>
     public static Button Plain(Control content, Palette p, double width = double.NaN, double height = double.NaN, double radius = ButtonTokens.PlainRadius) =>
@@ -27,30 +28,6 @@ internal static class Kit
 
     public static TextBlock Text(string text, Color color, double size = Typography.Body, FontWeight weight = Typography.Regular) =>
         new() { Text = text, Foreground = new SolidColorBrush(color), FontSize = size, FontWeight = weight, VerticalAlignment = VerticalAlignment.Center };
-
-    /// <summary>Independent on/off pills (several can be on).</summary>
-    public static Control Toggles(Palette p, IReadOnlyList<(string Value, string Label)> options, Func<string, bool> isOn, Action<string> toggle)
-    {
-        var row = new WrapPanel { Orientation = Orientation.Horizontal };
-        foreach (var (value, label) in options)
-        {
-            var on = isOn(value);
-            var text = Text(label, on ? p.Ink : p.Faint, Typography.Body, on ? Typography.Strong : Typography.Regular);
-            text.Margin = new Thickness(Space.S, Space.Xs);
-            var button = Plain(text, p, height: ChromeTokens.ButtonSize, radius: Shape.Control);
-            button.Margin = new Thickness(0, 0, Space.Xs, Space.Xs);
-            if (on && button.Content is Border b)
-            {
-                b.Background = new SolidColorBrush(p.Accent, Paint.Selected(p.Dark));
-                button.PointerExited += (_, _) => b.Background = new SolidColorBrush(p.Accent, Paint.Selected(p.Dark));
-            }
-            var chosen = value;
-            button.Click += (_, _) => toggle(chosen);
-            Avalonia.Automation.AutomationProperties.SetName(button, label + (on ? ", on" : ", off"));
-            row.Children.Add(button);
-        }
-        return row;
-    }
 
     /// <summary>Panel title with a close button at the right (Esc does the same).</summary>
     public static Control PanelHeader(string title, Palette p, Action close)
@@ -77,20 +54,23 @@ internal static class Kit
     };
 
     /// <summary>Fluent's text boxes go black/teal on focus and its buttons paint square fills; keep both on-palette.</summary>
-    public static void InputStyles(Avalonia.Styling.Styles styles, Palette p)
+    public static void InputStyles(Avalonia.Styling.Styles styles, Palette p, bool legacyFields = true)
     {
         styles.Clear();
-        foreach (var state in new[] { "", ":pointerover", ":focus" })
+        if (legacyFields)
         {
-            var style = new Avalonia.Styling.Style(x => (state.Length == 0 ? x.OfType<TextBox>() : x.OfType<TextBox>().Class(state)).Template().OfType<Border>().Name("PART_BorderElement"));
-            style.Setters.Add(new Avalonia.Styling.Setter(Border.BackgroundProperty, new SolidColorBrush(p.Surface)));
-            style.Setters.Add(new Avalonia.Styling.Setter(Border.BorderBrushProperty, new SolidColorBrush(state == ":focus" ? Contrast.FieldFocus(p) : p.Ink, state == ":focus" ? 1 : Paint.RestBorder)));
-            style.Setters.Add(new Avalonia.Styling.Setter(Border.BorderThicknessProperty, new Thickness(state == ":focus" ? Shape.Thick : Shape.Thin)));
-            styles.Add(style);
+            foreach (var state in new[] { "", ":pointerover", ":focus" })
+            {
+                var style = new Avalonia.Styling.Style(x => (state.Length == 0 ? x.OfType<TextBox>() : x.OfType<TextBox>().Class(state)).Template().OfType<Border>().Name("PART_BorderElement"));
+                style.Setters.Add(new Avalonia.Styling.Setter(Border.BackgroundProperty, new SolidColorBrush(p.Surface)));
+                style.Setters.Add(new Avalonia.Styling.Setter(Border.BorderBrushProperty, new SolidColorBrush(state == ":focus" ? Contrast.FieldFocus(p) : p.Ink, state == ":focus" ? 1 : Paint.RestBorder)));
+                style.Setters.Add(new Avalonia.Styling.Setter(Border.BorderThicknessProperty, new Thickness(state == ":focus" ? Shape.Thick : Shape.Thin)));
+                styles.Add(style);
+            }
+            var fg = new Avalonia.Styling.Style(x => x.OfType<TextBox>().Class(":focus"));
+            fg.Setters.Add(new Avalonia.Styling.Setter(TextBox.ForegroundProperty, new SolidColorBrush(p.Ink)));
+            styles.Add(fg);
         }
-        var fg = new Avalonia.Styling.Style(x => x.OfType<TextBox>().Class(":focus"));
-        fg.Setters.Add(new Avalonia.Styling.Setter(TextBox.ForegroundProperty, new SolidColorBrush(p.Ink)));
-        styles.Add(fg);
         // Plain buttons draw their own rounded hover; Fluent's square template fill must never show through.
         foreach (var buttonClass in new[] { "plain", "ui-button" })
             foreach (var state in new[] { ":pointerover", ":pressed", ":focus-visible", "" })
@@ -101,9 +81,7 @@ internal static class Kit
                 plain.Setters.Add(new Avalonia.Styling.Setter(Avalonia.Controls.Presenters.ContentPresenter.BorderBrushProperty, Brushes.Transparent));
                 styles.Add(plain);
             }
-        var bar = new Avalonia.Styling.Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>());
-        bar.Setters.Add(new Avalonia.Styling.Setter(Visual.OpacityProperty, .5));
-        styles.Add(bar);
+
     }
 
     public static string Ago(DateTime when)

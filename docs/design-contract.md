@@ -24,6 +24,8 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 - **New custom control:** declare it in Custom controls with its tokens and geometry.
 - **New screen:** add it to the walk in `product/AntiNotepad/SelfTest/Design.cs`.
 
+The shared selection and field controls follow these lab decisions: selection tint is .30 dark / .24 light; segment faces reserve strong-label width, have a 32 px face and 40 px hit height, and accept arrow keys. Other targets default to 32 px with 40 px opt-in. Focus rings appear for keyboard navigation with an 83 ms fade; text and number fields instead show a 2 px accent bottom line for mouse and keyboard focus. Hover washes use 83 ms in both directions. Disabled controls fade as a whole to .5 over 160 ms; text fields also retain a gray fill and muted text. Geometric marks use rounded 1.5 px strokes; field Search and Dismiss use Fluent Regular drawings at 20 px.
+
 ## Known gaps
 
 - Markdown marker text is below 3:1 on six palettes; the selftest reports it without failing. A user decision is pending.
@@ -39,11 +41,10 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 | `product/AntiNotepad/Editor/PadView.cs` | 1075 | Holds the editor view, its setup, and input handling. |
 | `product/AntiNotepad/SelfTest/Editor.cs` | 635 | Groups editor behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/Store.cs` | 697 | Groups store behavior checks and their shared test helpers. |
-| `product/AntiNotepad/SelfTest/UI.cs` | 1485 | Groups UI behavior checks and their shared test helpers. |
+| `product/AntiNotepad/SelfTest/UI.cs` | 1484 | Groups UI behavior checks and their shared test helpers. |
 | `product/AntiNotepad/UI/PadWindow.Layout.cs` | 895 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 683 | Owns pad window behavior and coordinates its partial implementations. |
-| `product/AntiNotepad/UI/SettingsParts.cs` | 698 | Builds shared settings controls and their presentation helpers. |
-| `product/AntiNotepad/UI/SettingsWindow.cs` | 1016 | Owns settings window navigation, page construction, and interaction. |
+| `product/AntiNotepad/UI/SettingsWindow.cs` | 1033 | Owns settings window navigation, page construction, and interaction. |
 <!-- design-size-exceptions:end -->
 
 ## Custom controls
@@ -100,8 +101,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ButtonTokens.PlainRadius` | `Shape.Control` | `ButtonTokens.cs` |
 | `ButtonTokens.SaveQuitWidth` | `104` | `ButtonTokens.cs` |
 | `ButtonTokens.SaveRetryWidth` | `88` | `ButtonTokens.cs` |
-| `ButtonTokens.SelectedTintDark` | `.30` | `ButtonTokens.cs` |
-| `ButtonTokens.SelectedTintLight` | `.24` | `ButtonTokens.cs` |
+| `ButtonTokens.SelectedTintDark` | `Paint.SelectedTintDark` | `ButtonTokens.cs` |
+| `ButtonTokens.SelectedTintLight` | `Paint.SelectedTintLight` | `ButtonTokens.cs` |
 | `ButtonTokens.Target` | `ChromeTokens.ButtonSize` | `ButtonTokens.cs` |
 | `ButtonTokens.TonalHoverDark` | `.34` | `ButtonTokens.cs` |
 | `ButtonTokens.TonalHoverLight` | `.30` | `ButtonTokens.cs` |
@@ -219,6 +220,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.SettingsIconBoxSize` | `20` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsPageMaxWidth` | `780` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsPrimaryRowMinHeight` | `64` | `ChromeTokens.cs` |
+| `ChromeTokens.SettingsSampleFieldWidth` | `160` | `ChromeTokens.cs` |
+| `ChromeTokens.SettingsSampleSliderWidth` | `180` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSearchFieldHeight` | `32` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSecondaryRowMinHeight` | `56` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSubrowIndent` | `48` | `ChromeTokens.cs` |
@@ -242,6 +245,38 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.TopScrollableWhitespace` | `DockedRowHeight` | `ChromeTokens.cs` |
 | `Contrast.Mark` | `3` | `Contrast.cs` |
 | `Contrast.Text` | `4.5` | `Contrast.cs` |
+| `FieldTokens.Border` | `1` | `FieldTokens.cs` |
+| `FieldTokens.BoxHeight` | `30` | `FieldTokens.cs` |
+| `FieldTokens.DisabledFill` | `.07` | `FieldTokens.cs` |
+| `FieldTokens.DotHover` | `14` | `FieldTokens.cs` |
+| `FieldTokens.DotPressed` | `10` | `FieldTokens.cs` |
+| `FieldTokens.DotRest` | `12` | `FieldTokens.cs` |
+| `FieldTokens.ErrorWash` | `.12` | `FieldTokens.cs` |
+| `FieldTokens.FaceHeight` | `32` | `FieldTokens.cs` |
+| `FieldTokens.FocusLine` | `2` | `FieldTokens.cs` |
+| `FieldTokens.HintGap` | `2` | `FieldTokens.cs` |
+| `FieldTokens.IconCell` | `32` | `FieldTokens.cs` |
+| `FieldTokens.IconSize` | `20` | `FieldTokens.cs` |
+| `FieldTokens.NumberMinWidth` | `56` | `FieldTokens.cs` |
+| `FieldTokens.RailHeight` | `32` | `FieldTokens.cs` |
+| `FieldTokens.RailWidth` | `180` | `FieldTokens.cs` |
+| `FieldTokens.RepeatDelay` | `400` | `FieldTokens.cs` |
+| `FieldTokens.RepeatInterval` | `70` | `FieldTokens.cs` |
+| `FieldTokens.RingBorder` | `2` | `FieldTokens.cs` |
+| `FieldTokens.RingSize` | `26` | `FieldTokens.cs` |
+| `FieldTokens.Selection` | `.45` | `FieldTokens.cs` |
+| `FieldTokens.StepperSize` | `32` | `FieldTokens.cs` |
+| `FieldTokens.TextInset` | `10` | `FieldTokens.cs` |
+| `FieldTokens.TextMinWidth` | `40` | `FieldTokens.cs` |
+| `FieldTokens.ThumbBorder` | `1` | `FieldTokens.cs` |
+| `FieldTokens.ThumbSize` | `18` | `FieldTokens.cs` |
+| `FieldTokens.TickCount` | `5` | `FieldTokens.cs` |
+| `FieldTokens.TickHeight` | `40` | `FieldTokens.cs` |
+| `FieldTokens.TickLabelTop` | `8` | `FieldTokens.cs` |
+| `FieldTokens.TickLength` | `5` | `FieldTokens.cs` |
+| `FieldTokens.TickTop` | `24` | `FieldTokens.cs` |
+| `FieldTokens.TrackHeight` | `4` | `FieldTokens.cs` |
+| `FieldTokens.TrackInset` | `15` | `FieldTokens.cs` |
 | `Icons.About` | `Fluent 0xF4A3` | `Icons.cs` |
 | `Icons.Accent` | `Fluent 0xF2F5` | `Icons.cs` |
 | `Icons.Answers` | `Fluent 0xF20A` | `Icons.cs` |
@@ -259,6 +294,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.Delete` | `Segoe 0xE74D` | `Icons.cs` |
 | `Icons.EditorTab` | `Fluent 0xF386` | `Icons.cs` |
 | `Icons.FeelTab` | `Fluent 0xEC8D` | `Icons.cs` |
+| `Icons.FieldDismiss` | `Fluent 0xF369` | `Icons.cs` |
+| `Icons.FieldSearch` | `Fluent 0xF68F` | `Icons.cs` |
 | `Icons.Folding` | `Fluent 0xE32F` | `Icons.cs` |
 | `Icons.Font` | `Fluent 0xF7E4` | `Icons.cs` |
 | `Icons.FontSize` | `Fluent 0xF7E6` | `Icons.cs` |
@@ -304,6 +341,13 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.UiTab` | `Fluent 0xF592` | `Icons.cs` |
 | `Icons.Undo` | `Segoe 0xE7A7` | `Icons.cs` |
 | `Icons.VerticalScroll` | `Fluent 0xE077` | `Icons.cs` |
+| `Marks.ChevronDownData` | `"M4 6 L8 10 L12 6"` | `Marks.cs` |
+| `Marks.ChevronRightData` | `"M6 4 L10 8 L6 12"` | `Marks.cs` |
+| `Marks.ChevronUpData` | `"M4 10 L8 6 L12 10"` | `Marks.cs` |
+| `Marks.DashData` | `"M3.5 8 L12.5 8"` | `Marks.cs` |
+| `Marks.Size` | `16` | `Marks.cs` |
+| `Marks.Stroke` | `1.5` | `Marks.cs` |
+| `Marks.TickData` | `"M3 8.5 L6.2 11.5 L13 4.5"` | `Marks.cs` |
 | `Paint.AccentPen` | `.9` | `Paint.cs` |
 | `Paint.CardBorderOff` | `.3` | `Paint.cs` |
 | `Paint.CardBorderOn` | `.9` | `Paint.cs` |
@@ -333,6 +377,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Paint.ResultSurface` | `.5` | `Paint.cs` |
 | `Paint.SampleFadeAlpha` | `40` | `Paint.cs` |
 | `Paint.SampleGradientAlpha` | `90` | `Paint.cs` |
+| `Paint.SelectedTintDark` | `.30` | `Paint.cs` |
+| `Paint.SelectedTintLight` | `.24` | `Paint.cs` |
 | `Paint.Toast` | `.9` | `Paint.cs` |
 | `Shape.Card` | `8` | `Shape.cs` |
 | `Shape.CheckboxAccentPen` | `1.6` | `Shape.cs` |
@@ -373,6 +419,24 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Space.Xl` | `24` | `Space.cs` |
 | `Space.Xs` | `4` | `Space.cs` |
 | `Space.Xxl` | `32` | `Space.cs` |
+| `ToggleTokens.FaceHeight` | `32` | `ToggleTokens.cs` |
+| `ToggleTokens.FilledHover` | `.12` | `ToggleTokens.cs` |
+| `ToggleTokens.FilledPressed` | `.24` | `ToggleTokens.cs` |
+| `ToggleTokens.FocusMargin` | `-FocusOutset` | `ToggleTokens.cs` |
+| `ToggleTokens.FocusOutset` | `4` | `ToggleTokens.cs` |
+| `ToggleTokens.FocusThickness` | `2` | `ToggleTokens.cs` |
+| `ToggleTokens.HitHeight` | `32` | `ToggleTokens.cs` |
+| `ToggleTokens.KnobHover` | `14` | `ToggleTokens.cs` |
+| `ToggleTokens.KnobInset` | `4` | `ToggleTokens.cs` |
+| `ToggleTokens.KnobPressedWidth` | `17` | `ToggleTokens.cs` |
+| `ToggleTokens.KnobRest` | `12` | `ToggleTokens.cs` |
+| `ToggleTokens.KnobTravel` | `TrackWidth - 2 * KnobInset` | `ToggleTokens.cs` |
+| `ToggleTokens.SegmentHitHeight` | `40` | `ToggleTokens.cs` |
+| `ToggleTokens.SegmentInset` | `14` | `ToggleTokens.cs` |
+| `ToggleTokens.SegmentMinWidth` | `32` | `ToggleTokens.cs` |
+| `ToggleTokens.TrackBorder` | `1` | `ToggleTokens.cs` |
+| `ToggleTokens.TrackHeight` | `20` | `ToggleTokens.cs` |
+| `ToggleTokens.TrackWidth` | `40` | `ToggleTokens.cs` |
 | `TooltipTokens.AnchorGap` | `4` | `TooltipTokens.cs` |
 | `TooltipTokens.MaxWidth` | `320` | `TooltipTokens.cs` |
 | `TooltipTokens.PopupChromeRadius` | `0` | `TooltipTokens.cs` |

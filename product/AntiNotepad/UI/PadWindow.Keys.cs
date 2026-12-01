@@ -228,7 +228,8 @@ internal sealed partial class PadWindow
         // From the tray the pad may be hidden: show it too, so changes are visible on a real note.
         if (!IsVisible) ShowResident();
         if (_settingsWindow is { } open) { open.Activate(); return; }
-        var window = new SettingsWindow(_settingsService, this, _softwareRendering, _notes);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var window = new SettingsWindow(_settingsService, this, _softwareRendering, _notes, devControls: _isDev);
         _settingsWindow = window;
         _settingsGone = new WeakReference(window);
         window.Closed += (_, _) =>
@@ -238,6 +239,7 @@ internal sealed partial class PadWindow
             _settingsTrim.Stop(); _settingsTrim.Start();
         };
         window.Show();
+        if (_isDev) _log.Write($"settings-open ms={System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:F1}");
     }
 
     internal void CloseSettings() => _settingsWindow?.Close();

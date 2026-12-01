@@ -310,7 +310,7 @@ internal sealed partial class PadWindow
         BuildSwapButton();
         _icons.Children.Add(_swapButton!);
         foreach (var item in ChromeButtons().Where(item => item.Button is not null))
-            _icons.Children.Add(UiButton.Create(item.Button!, p));
+            _icons.Children.Add(UiButton.Create(item.Button! with { Width = ButtonTokens.Box, Height = ButtonTokens.Box }, p));
         _divider.Background = new SolidColorBrush(p.Faint, ChromeTokens.DividerAlpha);
         _toast.Background = new SolidColorBrush(p.Ink, Paint.Toast);
         _toast.BoxShadow = PadBar.PillShadow(p);
