@@ -1,7 +1,7 @@
 # A40d-toggles-inputs: Toggles, Slider, Number entry and Text input as library controls
 
 Tier: Medium · new library families, Settings controls, lab match
-State: hand-tested
+State: accepted
 Branch: `refactor/A40d-toggles-inputs` in `.claude/worktrees/refactor/A40d-toggles-inputs` (off `refactor/A40-ui-library` 0efa966; merges back `--no-ff`)
 Overrides: user, 2026-11-30: Claude Sonnet and Haiku subagents (no Opus) build round r2 instead of Codex (Codex usage limit); atomic commits per part; Codex review resumes when available. Normal rule: Codex implements.
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
@@ -49,6 +49,21 @@ User via A40-ui-library, 2026-11-28/30: move Toggles, Slider and Number entry, a
 - `product/AntiNotepad/SelfTest/Layers.cs`
 - `product/AntiNotepad/SelfTest/UI.cs`
 - `tools/size-exceptions.tsv`
+- `product/AntiNotepad/Theme/ControlContrast.cs`
+- `product/AntiNotepad/Theme/ButtonTokens.cs`
+- `product/AntiNotepad/Theme/ChromeTokens.cs`
+- `product/AntiNotepad/Model/Settings.cs`
+- `product/AntiNotepad/Model/SettingsService.cs`
+- `product/AntiNotepad/UI/SettingsWindow.Experimental.cs`
+- `product/AntiNotepad/UI/PadWindow.cs`
+- `product/AntiNotepad/UI/PadWindow.Keys.cs`
+- `product/AntiNotepad/UI/PadWindow.Bar.cs`
+- `product/AntiNotepad/UI/PadWindow.Layout.cs`
+- `product/AntiNotepad/UI/PadBar.cs`
+- `product/AntiNotepad/UI/Controls/Buttons/UiButton.cs`
+- `product/AntiNotepad/UI/Controls/ControlsPreview.cs`
+- `product/AntiNotepad/SelfTest/Controls.ChromeBox.cs`
+- `product/AntiNotepad/SelfTest/Design.cs`
 
 ## Contracts
 New rows: segment same width selected or not; one hover duration (83 ms); text and number focus is a bottom line; disabled is whole-control .5.
@@ -62,13 +77,14 @@ Scope change, user, 2026-11-30 (after the review): "i want to say match whatever
 Role: director (gpt-6.1-sol; Sol orchestrates, Luna and Terra subagents write), because the work splits into parallel parts with shared tokens first. Branch is checked out: never switch, merge or commit. Read `AGENTS.md`, `.claude/rules/coding.md`, the Files, the findings report. Read every lab constant from `.coord/scratch/a40d-lab/proposed` (copy of lab `labProposed`), never memory. Offline only; never launch AntiNotepad. Order: (1) tokens and `Marks`, `Paint.SelectedTint`, Fluent Search/Dismiss 20 px; (2) in parallel `Toggles/`, `Inputs/`, `ControlsPreview`; (3) migrate Settings callers, delete `Seg`, `Toggle`, `Kit.Toggles`, `InputStyles` TextBox and scrollbar styles; (4) selftests, contract rows, docs; (5) section 10 Lab match, re-read row by row. Optical: Codex cannot see the screen, so add selftest layout probes (measured sizes, bounds, positions of each control vs lab constants); the Claude chat does the visual check. Report `.coord/reports/A40d-toggles-inputs.md` in template order plus section 10 "Lab match": `constant | product (file:line) | lab (file:line) | match`.
 
 ## Check
+Verdict: accepted
 - Gate (r1): build, selftest, tokens, contract, format, size pass; Survival FAIL on 3 A40c lines changed on purpose: `SelfTest/Design.cs` DesignHash (changes with any token change), `ButtonTokens.SelectedTintDark/Light` (now aliased to `Paint`, same values), `SettingsWindow` search glyph (replaced by `TextField`). Reasons accepted by the A40 manager, 2026-11-30; `survival.py` not edited.
 - Review r1: Codex hit its usage limit; Claude reviewer instead (`.coord/reports/A40d-toggles-inputs.review.md`): VERDICT rework (pressed selected label flips dark; fades ignore reduced motion; stricter-than-lab colors). r2 in progress.
 - Round r2 (Claude Sonnet/Haiku build, atomic commits b5358bd5, 29d94570, 42062c05): build 0 warnings, selftest PASS, gate PASS except Survival, which now lists 5 A40c lines changed on purpose: DesignHash, SelectedTint alias, search glyph, plus the top-row icon buttons and swap button (`PadWindow.Layout.cs`, `PadWindow.Bar.cs`) now sized by `ButtonTokens.Box` (Experimental 40 px). Reasons accepted by the A40 manager for the first three; the last two are the same class. Review r2 (Claude Sonnet, `.coord/reports/A40d-toggles-inputs-r2.review.md`): accept, 4 minors. Codex review of A40d still pending when its limit lifts.
 - Bounds: within plan except the r2 scope change the user gave (lab colors, Experimental tab); out-of-Files edits justified in the reports.
 - Tidy-up: 22 commits folded into 8 (card, library plus Settings, three r2 product commits, two r3 product commits with contract and size fixes folded in, reports and reviews); catch-up onto the umbrella tip done by the rebase.
 - Final gate at the tidied tip (tip before this note): build 0 warnings, selftest, seam, tokens, contract, format, size PASS; Survival FAIL with 7 A40c lines changed on purpose, all accepted by the A40 manager: `Design.cs` DesignHash (changes with any token), `ButtonTokens` SelectedTint (aliased to `Paint`, same values), `SettingsWindow` search glyph (now `TextField`), `Kit.IconButton` two lines (size now follows `ButtonTokens.Box`), `PadWindow.Bar.cs` swap button and `PadWindow.Layout.cs` top-row buttons (sized by `Box`). Scope WARN: r2 and r3 files are in their round briefs, not the card Files list.
-- Pending: Codex review of A40d (hit its usage limit; Claude Sonnet reviews of r1 and r2 stand in; r3 covered by build, selftest and gate). Codex check can run later on the umbrella.
+- Pending: Codex review of A40d (Codex hit its usage limit). Claude Sonnet reviews stand in: r1 rework (fixed), r2 accept (`.coord/reports/A40d-toggles-inputs-r2.review.md`), r3 accept (`.coord/reports/A40d-toggles-inputs-r3.review.md`). A Codex check can run later on the umbrella.
 - Deferred: full side-by-side lab check moved to board row "A40-final-lab-check" after A40h (user and A40 manager, 2026-11-30). Settings open-time before/after line not taken (needs a live run).
 
 
