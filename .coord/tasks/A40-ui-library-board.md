@@ -8,7 +8,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 2 | A40c-button-tip | Medium | landed 3750526 | rest |
 | 3 | A40d-toggles-inputs | Medium | landed d7be9cf1 (Codex review still pending; Survival waived) | A40f |
 | 4 | A40e-lists-menus | Medium | landed 9fa8bed5 (menu polish follow-up: cache flyout, dim disabled rows/icons, ease dropdown/hero animation) | A39d |
-| 5 | A40f-settings-kit | Medium | starting | A39c |
+| 5 | A40f-settings-kit | Medium | landed 470a9fc0 | A39c |
 | 6 | A40g-status-feedback | Medium | queued | |
 | 7 | A40h-retire-kit | Low | queued | |
 | 8 | A40-final-lab-check | Low | queued: full side-by-side vs lab out101 with the library used in the real app (user, 2026-11-30; replaces per-child lab checks) | |
@@ -22,3 +22,5 @@ Theme and Settings revamp (own item, user 2026-11-30): not part of A40. Manager 
 From the A40c hand test (user, 2026-11-30): (1) dropdown list shows no hover wash on the SELECTED row (A40e brief). (2) Expandable sections are not in lab format (A40f brief). More expected; user judges once lab schematics are ported. Theme revamp item also gets a new Experimental settings tab (first entry: chrome button size 32/40 px as a live toggle); running list: side-session-notes `experimental-tab-running-list.md` in the A40c notes folder. A40c: Codex r4 accepted, speed after-baseline passes (23.3 vs 26.7 ms; p95 29.8 vs 34.9), waits on the user hand-test pass.
 
 Lab check timing (user via A40d chat, 2026-11-30): per-child hand tests check the controls in the real app; the full side-by-side check against lab out101 happens once at the end (row 8), after A40h. Children still build to the lab match table. A40d accepted on that basis.
+
+From A40f (for the umbrella-to-dev merge, lessons.md Misses): register Avalonia selftests via Contracts.cs, never Run.cs (it hangs); merge-preflight matches the card Files list by exact path, no globs; a failed preflight scratch cleanup can leave the worktree on a detached HEAD (git checkout the branch). Codex runs r3-r5 hit the 45 min limit; the user is trialing shorter runs with Claude running the gate and design hash (memory codex-split-runs-trial). SettingsWindow.cs grew 1033 to 1237 lines (A39c splits it). Unproven, not fixed: short tweens not cancelled when their window closes; focus callback without generation guard; LookFade bitmap not disposed if Render throws. Menu polish from A40e still open. A42-pin-inset starts after A40f (waiting row in STATUS).
