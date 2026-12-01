@@ -1,0 +1,58 @@
+# A40e-lists-menus: dropdown, list rows, row highlight and menus as library controls
+
+Tier: Medium · new library families, Settings dropdowns, pad right-click menu, lab match
+State: plan ready
+Branch: `refactor/A40e-lists-menus` in `.claude/worktrees/refactor/A40e-lists-menus` (off `refactor/A40-ui-library` 9ec712ac; merges back `--no-ff`)
+Overrides: none
+Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
+
+## Children
+None.
+
+## Request
+A40 manager, 2026-11-30: move the dropdown/choice field, list rows, row highlight and menu styling onto the library (`UI/Controls/Lists`, `UI/Controls/Menus`: ChoiceField, ListRow, RowHighlight, MenuStyle), replacing `SettingsParts.Dropdown` and `PadMenu.MenuButton`, matching lab out101. User, from the A40c hand test: the dropdown list shows no hover wash on the selected row; fix it. Unblocks A39d-padview-split.
+
+## Findings
+- **Kind and why:** feature (library move) plus one bug (selected row has no hover). Lab decisions 14, 15, 20, 31, 32 are approved; product still hand-builds both.
+- **Now:** `SettingsParts.Dropdown` (14 callers, 48 px box, bare Popup, `Kit.Plain` rows); bug cause: the selected tint is a Border on top of the button face, hiding its hover. `PadMenu`: custom Popup, instant wash, .42 opacity disabled, no Up/Down keys; one caller. No stock ComboBox, ListBox or MenuFlyout anywhere.
+- **Where / Risk:** `SettingsParts`, `SettingsWindow`, `PadMenu`, `PadWindow.Layout`; riskiest: stock MenuFlyout first-open sizing and the transparent popup window config. No show/hide path touched.
+- **Tier:** Medium confirmed. Own scout (Codex out of usage until 21:52). Detail and the Lab match table: `.coord/reports/A40e-lists-menus-findings.md`.
+
+## Plan
+- **After:** `Lists/`: `ChoiceField` (stock ComboBox under a face, `ChoiceSpec`), `ListRow`, `RowHighlight` (tint under wash, alpha brushes, 83 ms, hover also on the selected row), `RowPaint`. `Menus/`: `MenuStyle` (stock MenuFlyout restyle, prebuilt first open, hero row), `MenuSpec` (neutral records; `PadMenu` maps `MenuEntry`). Tokens `ListTokens`, `MenuTokens`. `Dropdown` and `PadMenu.MenuButton`/`AddHover` deleted; `PadMenu` becomes a thin caller. Face height follows `ButtonTokens.Box`; disabled = whole control .5, 160 ms (decision 32).
+- **Must not change:** show/hide path, palette values, setting values, `MenuEntry` contents, AvaloniaEdit completion list.
+- **Scope questions:** see Approve block (menu approach).
+- **Test plan:** `SelfTest/Controls.Lists.cs`, `Controls.Menus.cs` (each <= 400 lines): every Spec builds; selected row has tint plus hover wash; row 32 and face follows chrome size; popup width = face; no duration literal in `Controls/`; hero cells .5 when disabled; 4.5:1 and 3:1 sweeps over palettes x accents; contract rows, `-Write`. Settings open-time line from the dev log before and after. Dev preview page gains the new families. Hand test: dropdowns in Settings (open, hover each row incl. selected, keys, disabled) and right-click menu (rows, submenu, Up/Down/Right/Left/Esc, Delete/Cut/Copy/Paste, first open not clipped).
+- **Lab match:** table in the findings report; Codex section 10 and Check re-read it; mismatch = rework. Full side-by-side waits for board row 8.
+- **Gates:** build 0 warnings; `--selftest`; `tools/gate.ps1 -Task A40e-lists-menus -Base refactor/A40-ui-library -LooseScope -Umbrella refactor/A40-ui-library -Offline` (Survival reasons under Check); Codex review; contract `-Write`.
+- **Needs from you:** one menu decision (below).
+
+## Files
+- `.coord/tasks/A40e-lists-menus.md`
+- `.coord/reports/A40e-lists-menus-findings.md`
+- `docs/design-contract.md`
+- `product/AntiNotepad/Theme/ListTokens.cs`
+- `product/AntiNotepad/Theme/MenuTokens.cs`
+- `product/AntiNotepad/Theme/ChromeTokens.cs`
+- `product/AntiNotepad/UI/Controls/Lists/*.cs`
+- `product/AntiNotepad/UI/Controls/Menus/*.cs`
+- `product/AntiNotepad/UI/Controls/ControlsPreview.cs`
+- `product/AntiNotepad/UI/SettingsParts.cs`
+- `product/AntiNotepad/UI/SettingsWindow.cs`
+- `product/AntiNotepad/UI/PadMenu.cs`
+- `product/AntiNotepad/UI/PadWindow.Layout.cs`
+- `product/AntiNotepad/UI/Kit.cs`
+- `product/AntiNotepad/SelfTest/Controls.Lists.cs`
+- `product/AntiNotepad/SelfTest/Controls.Menus.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/Contrast.cs`
+- `product/AntiNotepad/SelfTest/Layers.cs`
+- `product/AntiNotepad/SelfTest/UI.cs`
+- `product/AntiNotepad/SelfTest/Design.cs`
+- `tools/size-exceptions.tsv`
+
+## Contracts
+New rows: dropdown selected row also shows hover; one hover duration for rows and menus (83 ms); menu keys Up/Down/Left/Right/Esc work; disabled choice field and hero cells are whole-control .5.
+
+## Approve
+(waiting)
