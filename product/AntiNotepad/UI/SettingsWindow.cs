@@ -36,6 +36,7 @@ internal sealed partial class SettingsWindow : Window
         ("theme", "Theme", Icons.ThemeTab), ("ui", "UI", Icons.UiTab), ("editor", "Editor", Icons.EditorTab),
         ("feel", "Feel", Icons.FeelTab), ("system", "System", Icons.System), ("shortcuts", "Shortcuts", Icons.Keyboard),
         ("storage", "Storage", Icons.StorageTab), ("about", "About", Icons.About),
+        ("experimental", "Experimental", Icons.AppData),
     ];
     // Remembered while AntiNotepad runs: the last section, and which expanders are open (these start open).
     private static string _section = "theme";
@@ -374,6 +375,7 @@ internal sealed partial class SettingsWindow : Window
             case "system": SystemPage(page); break;
             case "shortcuts": ShortcutsPage(page); break;
             case "storage": StoragePage(page); break;
+            case "experimental": ExperimentalPage(page); break;
             default: AboutPage(page); break;
         }
         return page;

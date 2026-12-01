@@ -332,6 +332,9 @@ internal static partial class SelfTest
             new("field-bottom-focus", "Text and number focus use a 2 px bottom accent line.", "A40d-toggles-inputs", controlsInputs, "Tab and click both fields in the dev preview."),
             new("control-disabled-opacity", "Disabled controls fade as a whole to .5 over 160 ms.", "A40d-toggles-inputs", controlsToggles, "Disable parent groups and compare the lab."),
             new("control-lab-colors", "Library controls use the lab's raw colors unless ControlContrast.Strict is on; the selected label never changes color when pressed.", "A40d-toggles-inputs", controlsToggles, "Compare a Paper and an Ink pad with the lab; press a selected segment."),
+            new("experimental-defaults", "Experimental settings (control colors, chrome button size) default to lab and 32 px when absent.", "A40d-toggles-inputs", controlsToggles, null),
+            new("experimental-persist", "Control colors and chrome button size save and load.", "A40d-toggles-inputs", controlsToggles, null),
+            new("experimental-live", "Changing an experimental setting sets ControlContrast.Strict and the chrome button box at once.", "A40d-toggles-inputs", controlsToggles, "Open Settings, Experimental; switch both rows and watch the pad's top buttons."),
         ];
 
         var passed = 0;

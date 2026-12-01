@@ -185,6 +185,25 @@ internal static partial class SelfTest
                 "hover and focus fades are decorative, so they finish instantly with reduced motion");
         }
 
+        // Experimental settings: defaults, persistence, live apply and the page entry.
+        var empty = System.Text.Json.JsonSerializer.Deserialize<AntiNotepad.Model.Settings>("{}")!;
+        Expect(empty.ControlColors == "lab" && empty.ChromeButtonSize == "32", "experimental settings default to lab and 32 when absent");
+        var saved = new AntiNotepad.Model.Settings { ControlColors = "strict", ChromeButtonSize = "40" };
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<AntiNotepad.Model.Settings>(System.Text.Json.JsonSerializer.Serialize(saved))!;
+        Expect(loaded.ControlColors == "strict" && loaded.ChromeButtonSize == "40", "experimental settings round-trip");
+        Expect(new AntiNotepad.Model.Settings { ControlColors = "x", ChromeButtonSize = "99" } is { ControlColors: "lab", ChromeButtonSize: "32" }, "unknown experimental values fall back to defaults");
+        var buttonBox = ButtonTokens.Box;
+        try
+        {
+            AntiNotepad.UI.SettingsWindow.ApplyExperimental(saved);
+            Expect(ControlContrast.Strict && ButtonTokens.Box == ButtonTokens.LargeTarget, "experimental settings apply Strict and the 40 px box");
+            AntiNotepad.UI.SettingsWindow.ApplyExperimental(empty);
+            Expect(!ControlContrast.Strict && ButtonTokens.Box == ButtonTokens.Target, "default experimental settings apply lab colors and the 32 px box");
+        }
+        finally { ControlContrast.Strict = false; ButtonTokens.Box = buttonBox; }
+        var sections = (System.Collections.IEnumerable)typeof(AntiNotepad.UI.SettingsWindow).GetField("Sections", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        Expect(sections.Cast<object>().Last().ToString()!.Contains("experimental"), "Experimental is the last Settings page");
+
         Console.WriteLine($"TOGGLE strict contrast: {minimumText:F3}:1 text and {minimumMark:F3}:1 marks across palettes and accents");
         report = failures.Count == 0
             ? $"switch, segmented and chip contracts pass; strict minimum {minimumText:F3}:1 text, {minimumMark:F3}:1 marks"

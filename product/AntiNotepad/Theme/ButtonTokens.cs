@@ -21,6 +21,8 @@ internal static class ButtonTokens
     public const double DotBorderThickness = ChromeTokens.PagerDotBorderThickness;
     public const double Target = ChromeTokens.ButtonSize;
     public const double LargeTarget = 40;
+    /// <summary>Box of the pad's top-row icon buttons: Target or LargeTarget, set from the Chrome button size setting.</summary>
+    public static double Box { get; set; } = Target;
     public const double IconSize = 20;
     public const double IconRadius = Shape.Control;
     public const double PlainRadius = Shape.Control;

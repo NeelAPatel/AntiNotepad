@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "ddf349f37e8f6832f871734bf98f51c606b62ad424d9cf073db01c643cf041cf";
+    private const string DesignHash = "ca348838f6121afafbe60052f969a9d9fce5780815bf1fafd18130058448ec09";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
@@ -239,7 +239,7 @@ internal static partial class SelfTest
                 var pad = new PadWindow(store, settings, log, false, true, notes);
                 var window = new SettingsWindow(settings, pad, true, notes);
                 Capture(pad, palette.Id + "/pad", lines, tokenValues);
-                foreach (var section in new[] { "theme", "ui", "editor", "feel", "system", "storage", "about" })
+                foreach (var section in new[] { "theme", "ui", "editor", "feel", "system", "storage", "about", "experimental" })
                 {
                     window.ShowSection(section);
                     Capture(window, palette.Id + "/settings/" + section, lines, tokenValues);
