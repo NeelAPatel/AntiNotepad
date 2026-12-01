@@ -10,7 +10,7 @@ using AntiNotepad.Theme;
 namespace AntiNotepad.UI.Controls;
 
 /// <summary>Draws an icon outline and optional highlight at the control's device-pixel center.</summary>
-internal sealed class GlyphIcon(Icon icon, Color color, double size = Typography.IconBody) : Control
+internal sealed class GlyphIcon(Icon icon, Color color, double size = Typography.IconLarge) : Control
 {
     private readonly string _glyph = icon.Character;
     private readonly Typeface _face = new(Icons.FontFamily(icon.Font));

@@ -11,6 +11,9 @@ using AntiNotepad.UI.Controls.Inputs;
 using AntiNotepad.UI.Controls.Lists;
 using AntiNotepad.UI.Controls.Menus;
 using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Controls.Navigation;
+using AntiNotepad.UI.Motion;
 
 namespace AntiNotepad.UI.Controls;
 
@@ -87,6 +90,46 @@ internal static class ControlsPreview
             Child = menuCard,
         });
 
+        content.Children.Add(Heading("Settings", p, Typography.PanelTitle));
+        SettingsTile? blank = null;
+        SettingsTile? dotted = null;
+        void PickTile(bool chooseDotted)
+        {
+            blank!.SetSelected(!chooseDotted, animate: true);
+            dotted!.SetSelected(chooseDotted, animate: true);
+        }
+        blank = new SettingsTile(p, new SettingsTileSpec(
+            new Border { Height = ChromeTokens.Size.PatternPictureHeight, Background = new SolidColorBrush(p.Surface) },
+            "Blank", true, () => PickTile(false), 72));
+        dotted = new SettingsTile(p, new SettingsTileSpec(
+            new Border { Height = ChromeTokens.Size.PatternPictureHeight, Background = new SolidColorBrush(p.Canvas) },
+            "Dotted", false, () => PickTile(true), 72));
+        var tileChoices = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, HorizontalAlignment = HorizontalAlignment.Left };
+        tileChoices.Children.Add(blank);
+        tileChoices.Children.Add(dotted);
+        content.Children.Add(SettingsGroup.Make(p, tileChoices));
+        var sidebar = new SettingsSidebar(p, ["General", "Appearance", "Advanced"], [Icons.List, Icons.List, Icons.List]);
+        var compact = new CheckBox { Content = "Compact sidebar" };
+        compact.IsCheckedChanged += (_, _) => sidebar.Compact = compact.IsChecked == true;
+        content.Children.Add(compact); content.Children.Add(sidebar);
+        var pageHost = new Border { Child = Description("First page", p) };
+        var tabs = new TabBar(p, [new("First", Icons.List), new("Disabled", Icons.List, false), new("Second", Icons.List)]);
+        tabs.Changed += index => PageTransition.Show(pageHost, Description(index == 0 ? "First page" : "Second page", p));
+        content.Children.Add(tabs); content.Children.Add(pageHost);
+        var columns = new SettingsColumns();
+        columns.Children.Add(SettingsGroup.Make(p, new SettingsItem(p, new SettingsItemSpec { Title = "Column one" })));
+        columns.Children.Add(SettingsGroup.Make(p, new SettingsItem(p, new SettingsItemSpec { Title = "Column two" })));
+        content.Children.Add(columns);
+
+        content.Children.Add(SettingsHeader.Make(p, "Panel title", () => { }));
+        content.Children.Add(SettingsSection.Make(p, "Section"));
+        content.Children.Add(SettingsGroup.Make(p,
+            new SettingsItem(p, new SettingsItemSpec { Title = "Plain", Description = "A setting", Trailing = new TextBlock { Text = "Control" } }),
+            new SettingsItem(p, new SettingsItemSpec { Title = "Navigate", Kind = SettingsItemKind.Navigate, Value = "Value" }),
+            new SettingsItem(p, new SettingsItemSpec { Title = "Expand", Kind = SettingsItemKind.Expand }),
+            new SettingsExpander(p, new SettingsItemSpec { Title = "Closed" }, false, new SettingsSubItem(p, "Nested", new TextBlock { Text = "Value" })),
+            new SettingsExpander(p, new SettingsItemSpec { Title = "Open" }, true, new SettingsSubItem(p, "Nested", new TextBlock { Text = "Value" })),
+            new SettingsItem(p, new SettingsItemSpec { Title = "Disabled", Kind = SettingsItemKind.Navigate, Disabled = true })));
         var window = new Window
         {
             Title = "Control Lab Preview",
@@ -165,3 +208,4 @@ internal static class ControlsPreviewState
         return control;
     }
 }
+

@@ -7,7 +7,7 @@ internal static class MenuTokens
     public const double RowHeight = 32;
     public const double Gap = 10;
     public const double IconSize = 20;
-    public const double IconGlyphSize = 16;
+    public const double IconGlyphSize = 20;
     public const double ShortcutInset = 24;
     public const double SeparatorMargin = 4;
     public const double HeroWidth = 64;

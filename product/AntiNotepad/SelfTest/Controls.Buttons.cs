@@ -199,10 +199,12 @@ internal static partial class SelfTest
             var uiButtonSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Buttons", "UiButton.cs"));
             Expect(Regex.IsMatch(uiButtonSource, @"highlightFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
                 && Regex.IsMatch(uiButtonSource, @"focusFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
-                && uiButtonSource.Contains("e.NavigationMethod == NavigationMethod.Tab", StringComparison.Ordinal)
-                && uiButtonSource.Contains("SetState(ButtonState.Pressed, true)", StringComparison.Ordinal)
+                && uiButtonSource.Contains("e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional", StringComparison.Ordinal)
+                && uiButtonSource.Contains("SetState(ButtonState.Pressed);", StringComparison.Ordinal)
+                && !uiButtonSource.Contains("SetState(ButtonState.Pressed, true)", StringComparison.Ordinal)
+                && uiButtonSource.Contains("MotionTokens.PillFade", StringComparison.Ordinal)
                 && !Regex.IsMatch(uiButtonSource, @"MotionTokens\.Win11Fast\b"),
-                "focus ring is Tab-only, hover/focus fades use 83 ms and press stays immediate");
+                "focus ring follows keyboard focus, hover and press use 83 ms, disabled fades use 160 ms");
             var builders = Directory.EnumerateFiles(product, "*.cs", SearchOption.AllDirectories)
                 .Where(path => !Path.GetRelativePath(product, path).StartsWith("SelfTest", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"\bnew\s+Button\s*(?:\(|\{)")
@@ -210,8 +212,8 @@ internal static partial class SelfTest
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .ToArray();
-            Expect(builders.SequenceEqual(["product/AntiNotepad/UI/Controls/Buttons/UiButton.cs", "product/AntiNotepad/UI/Controls/Menus/MenuStyle.cs"], StringComparer.Ordinal),
-                "button builders stay in UiButton and the shared MenuStyle");
+            Expect(builders.SequenceEqual(["product/AntiNotepad/UI/Controls/Buttons/RowButton.cs", "product/AntiNotepad/UI/Controls/Buttons/UiButton.cs", "product/AntiNotepad/UI/Controls/Menus/MenuStyle.cs"], StringComparer.Ordinal),
+                "button builders stay in RowButton, UiButton and the shared MenuStyle");
         }
 
         Console.WriteLine($"BUTTON filled states: {lockedMinimum:F4}:1 minimum across 22 locked rows");

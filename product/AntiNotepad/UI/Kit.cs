@@ -14,7 +14,6 @@ using AntiNotepad.UI.Controls.Buttons;
 
 namespace AntiNotepad.UI;
 
-/// <summary>Draws a registered icon with its declared font and palette color.</summary>
 /// <summary>Small hand-built controls so the chrome follows the palette exactly (no Fluent theme chrome).</summary>
 internal static class Kit
 {
@@ -28,22 +27,6 @@ internal static class Kit
 
     public static TextBlock Text(string text, Color color, double size = Typography.Body, FontWeight weight = Typography.Regular) =>
         new() { Text = text, Foreground = new SolidColorBrush(color), FontSize = size, FontWeight = weight, VerticalAlignment = VerticalAlignment.Center };
-
-    /// <summary>Panel title with a close button at the right (Esc does the same).</summary>
-    public static Control PanelHeader(string title, Palette p, Action close)
-    {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(Space.S, 0, 0, 0) };
-        var text = Text(title, p.Ink, Typography.PanelTitle, Typography.Strong);
-        grid.Children.Add(text);
-        var x = IconButton(Icons.Close, "Close (Esc)", p, close);
-        x.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(x, 1);
-        grid.Children.Add(x);
-        return grid;
-    }
-
-    public static Control Section(Palette p, string title) =>
-        new TextBlock { Text = title.ToUpperInvariant(), Foreground = new SolidColorBrush(p.Faint), FontSize = Typography.Micro, FontWeight = Typography.Strong, LetterSpacing = Typography.CapsLetterSpacing, Margin = new Thickness(Space.S, Space.Xl, 0, Space.Nudge) };
 
     /// <summary>The window material as a transparency request, best first.</summary>
     public static WindowTransparencyLevel[] Material(string material) => material switch

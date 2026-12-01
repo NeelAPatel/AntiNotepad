@@ -11,7 +11,7 @@ namespace AntiNotepad.UI;
 internal sealed partial class PadWindow
 {
     private Button? _swapButton;
-    private int _swapIconSlot = -1;
+    private int _swapViewSlot = -1;
     private bool _swapSplit;
     private long _lastBarDelete = long.MinValue;
     private int _lastSlot;
@@ -75,21 +75,30 @@ internal sealed partial class PadWindow
     /// <summary>Builds the persistent top-row button that switches the left pane's view.</summary>
     private void BuildSwapButton()
     {
-        _swapButton = UiButton.Create(new ButtonSpec { Icon = Icons.Grid, Name = "Show slots", Click = () => SwapView(BarPane.Left), Width = ButtonTokens.Box, Height = ButtonTokens.Box }, _palette);
-        _swapIconSlot = -1;
+        var slotted = Data.ViewSlot != 0;
+        var destination = (slotted ? "Back to stack" : "Show slotted notes") + (Settings.Split ? " in the left pane" : "");
+        _swapButton = UiButton.Create(new ButtonSpec
+        {
+            Icon = Icons.Slots,
+            Name = destination,
+            Click = () => SwapView(BarPane.Left),
+            Width = ButtonTokens.Box,
+            Height = ButtonTokens.Box,
+            Toggled = slotted,
+            Color = slotted ? _palette.Accent : null,
+        }, _palette);
+        Tip.Set(_swapButton, ShortcutTooltip(destination, _shortcuts.GetLabel("swap-view")), palette: _palette);
+        _swapViewSlot = Data.ViewSlot;
+        _swapSplit = Settings.Split;
     }
 
     /// <summary>Refreshes the swap button's glyph and destination label for the left pane.</summary>
     private void UpdateSwapButton()
     {
-        if (_swapButton?.Content is not Border || _swapIconSlot == Data.ViewSlot && _swapSplit == Settings.Split) return;
-        _swapIconSlot = Data.ViewSlot;
-        _swapSplit = Settings.Split;
-        var glyph = Data.ViewSlot == 0 ? Icons.Grid : Icons.Stack;
-        UiButton.SetIcon(_swapButton, new ButtonSpec { Icon = glyph }, _palette);
-        var destination = (Data.ViewSlot == 0 ? "Show slots" : "Show stack") + (Settings.Split ? " in the left pane" : "");
-        Tip.Set(_swapButton, ShortcutTooltip(destination, _shortcuts.GetLabel("swap-view")), palette: _palette);
-        Avalonia.Automation.AutomationProperties.SetName(_swapButton, destination);
+        if (_swapButton is null || _swapViewSlot == Data.ViewSlot && _swapSplit == Settings.Split) return;
+        var index = _icons.Children.IndexOf(_swapButton);
+        BuildSwapButton();
+        if (index >= 0) _icons.Children[index] = _swapButton!;
     }
 
     /// <summary>Selects a slot while preserving the other split pane.</summary>

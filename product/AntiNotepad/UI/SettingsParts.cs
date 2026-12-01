@@ -10,6 +10,7 @@ using AntiNotepad.Theme;
 using AntiNotepad.UI.Controls.Lists;
 using AntiNotepad.UI.Controls.Toggles;
 using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Settings;
 
 namespace AntiNotepad.UI;
 
@@ -22,8 +23,8 @@ namespace AntiNotepad.UI;
 internal sealed partial class SettingsWindow
 {
     private string _controlTitle = "";
-    private SolidColorBrush Line => new(_p.Ink, _p.Dark ? .09 : .06);
     private Color IconInk => Color.FromArgb(Paint.IconInkAlpha, _p.Ink.R, _p.Ink.G, _p.Ink.B);
+    private SolidColorBrush Line => new(_p.Ink, _p.Dark ? .09 : .06);
 
     // ---------- page structure ----------
 
@@ -44,150 +45,6 @@ internal sealed partial class SettingsWindow
         Foreground = new SolidColorBrush(_p.Ink),
         Margin = new Thickness(Space.Nudge, Space.Xl, 0, Space.S)
     };
-
-    /// <summary>A rounded card; rows inside are divided by hairlines.</summary>
-    private Border Card(params Border?[] rows)
-    {
-        var stack = new StackPanel();
-        var visibleRows = rows.Where(row => row is not null).Cast<Border>().ToArray();
-        var first = true;
-        foreach (var row in visibleRows)
-        {
-            if (row is null) continue;
-            if (row.Child is Button expander && expander.Content is Border face)
-                face.CornerRadius = new CornerRadius(first ? Shape.Card : default, first ? Shape.Card : default,
-                    ReferenceEquals(row, visibleRows.Last()) ? Shape.Card : default, ReferenceEquals(row, visibleRows.Last()) ? Shape.Card : default);
-            row.BorderBrush = Line;
-            row.BorderThickness = first ? default : new Thickness(0, Shape.Thin, 0, 0);
-            first = false;
-            stack.Children.Add(row);
-        }
-        return new Border
-        {
-            Background = new SolidColorBrush(_p.Surface, Paint.CardSurface(_p.Dark)),
-            BorderBrush = Line,
-            BorderThickness = new Thickness(Shape.Thin),
-            CornerRadius = new CornerRadius(Shape.Card),
-            ClipToBounds = true,
-            Child = stack,
-            Tag = "card",
-        };
-    }
-
-    /// <summary>Icon, title and an optional description on the left; the control on the right.</summary>
-    private Border? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
-        Func<string?>? describe = null, Func<string, bool>? descriptionMatches = null)
-    {
-        var shownDescription = description;
-        var descriptionResolved = describe is null;
-        string? ResolveDescription()
-        {
-            if (!descriptionResolved) { shownDescription = describe!() ?? shownDescription; descriptionResolved = true; }
-            return shownDescription;
-        }
-        if (_searchQuery is { } query && !SearchMatches(title + " " + description, query))
-        {
-            if (descriptionMatches is not null)
-            {
-                if (!descriptionMatches(query)) return null;
-            }
-            else
-            {
-                shownDescription = ResolveDescription();
-                if (!SearchMatches(title + " " + shownDescription, query)) return null;
-            }
-        }
-        if (describe is not null) shownDescription = ResolveDescription();
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        grid.Children.Add(new Border { Width = ChromeTokens.Size.SettingsIconBoxSize, Height = ChromeTokens.Size.SettingsIconBoxSize, Margin = new Thickness(0, 0, Space.L, 0), Child = icon?.Invoke(), VerticalAlignment = VerticalAlignment.Center });
-        var text = Texts(title, shownDescription);
-        Grid.SetColumn(text, 1); grid.Children.Add(text);
-        _controlTitle = title;
-        var right = control?.Invoke();
-        if (right is not null)
-        {
-            right.Margin = new Thickness(Space.L, 0, 0, 0);
-            right.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(right, 2); grid.Children.Add(right);
-        }
-        return new Border { MinHeight = ChromeTokens.Size.SettingsPrimaryRowMinHeight, Padding = new Thickness(Space.L, Space.M), Child = grid, Tag = title + " " + shownDescription };
-    }
-
-    private StackPanel Texts(string title, string? description)
-    {
-        var text = new StackPanel { Spacing = Space.Nudge, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, FontSize = Typography.Large, FontWeight = Typography.Strong, Foreground = new SolidColorBrush(_p.Ink), TextWrapping = TextWrapping.Wrap });
-        if (!string.IsNullOrEmpty(description))
-            text.Children.Add(new TextBlock { Text = description, FontSize = Typography.Small, Foreground = new SolidColorBrush(_p.Muted), TextWrapping = TextWrapping.Wrap });
-        return text;
-    }
-
-    /// <summary>A nested row under an expander, indented to the titles above. Wide controls take the whole row.</summary>
-    private Border? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null)
-    {
-        var tag = searchTag ?? "sub " + title;
-        if (!SearchMatches(tag, _searchQuery)) return null;
-        _controlTitle = title ?? "";
-        var content = control();
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        if (wide) { Grid.SetColumnSpan(content, 2); grid.Children.Add(content); }
-        else
-        {
-            grid.Children.Add(Texts(title ?? "", null));
-            content.Margin = new Thickness(Space.L, 0, 0, 0);
-            content.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(content, 1); grid.Children.Add(content);
-        }
-        return new Border
-        {
-            MinHeight = ChromeTokens.Size.SettingsSecondaryRowMinHeight,
-            Padding = new Thickness(ChromeTokens.Size.SettingsSubrowIndent, Space.M, Space.L, Space.M),
-            Background = new SolidColorBrush(_p.Ink, Paint.RowWash(_p.Dark)),
-            Child = grid,
-            Tag = tag,
-        };
-    }
-
-    /// <summary>A row that opens the rows under it. Which ones are open is remembered while AntiNotepad runs.</summary>
-    private Border?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<Border?>?[] subs)
-    {
-        var open = Expanded.Contains(key);
-        Controls.GlyphIcon? chevron = null;
-        var query = _searchQuery;
-        var titleMatches = query is not null && SearchMatches(title, query);
-        if (titleMatches) _searchQuery = null;
-        var kids = subs.Where(s => s is not null).Select(s => s!()).Where(s => s is not null).Cast<Border>().ToArray();
-        _searchQuery = query;
-        if (titleMatches) foreach (var kid in kids) kid.Tag += " " + title;
-        var row = Row(icon, title, description, () =>
-        {
-            chevron = new Controls.GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconMedium) { RenderTransform = new RotateTransform(open ? 180 : 0), VerticalAlignment = VerticalAlignment.Center };
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M };
-            right.Children.Add(Kit.Text(value, _p.Muted, Typography.Body));
-            right.Children.Add(chevron);
-            return right;
-        });
-        if (row is null) return [.. kids];
-        foreach (var kid in kids) kid.IsVisible = open;
-        // The whole row toggles, with the soft hover every other clickable surface has.
-        var face = row.Child!;
-        row.Child = null;
-        var button = Kit.Plain(face, _p, radius: 0);
-        button.HorizontalAlignment = HorizontalAlignment.Stretch;
-        row.Padding = default;
-        if (button.Content is Border inner) inner.Padding = new Thickness(Space.L, Space.M);
-        button.Click += (_, _) =>
-        {
-            open = !open;
-            if (open) Expanded.Add(key); else Expanded.Remove(key);
-            foreach (var kid in kids) kid.IsVisible = open;
-            ((RotateTransform)chevron!.RenderTransform!).Angle = open ? 180 : 0;
-        };
-        Avalonia.Automation.AutomationProperties.SetName(button, title);
-        row.Child = button;
-        return [row, .. kids];
-    }
 
     internal static bool SearchMatches(string? tag, string? query) => query is null
         || tag is not null && tag.Replace("sub ", "").Contains(query, StringComparison.OrdinalIgnoreCase);
@@ -240,27 +97,6 @@ internal sealed partial class SettingsWindow
             Changed = pick,
         });
 
-    /// <summary>A small text button (Change, Restore, Show). <paramref name="primary"/> fills it with the accent for the one action that changes something.</summary>
-    private Button TextButton(string text, System.Action click, bool primary = false)
-    {
-        var a = _p.Accent;
-        var onAccent = Contrast.BestText(a);
-        var label = Kit.Text(text, primary ? onAccent : _p.Ink, Typography.Body, primary ? Typography.Strong : Typography.Regular);
-        label.Margin = new Thickness(Space.M, Space.Xs);
-        var face = primary
-            ? new Border { Background = new SolidColorBrush(a), CornerRadius = new CornerRadius(Shape.Control), Child = label }
-            : new Border { BorderBrush = Line, BorderThickness = new Thickness(Shape.Thin), CornerRadius = new CornerRadius(Shape.Control), Child = label };
-        var button = Kit.Plain(face, _p, height: ChromeTokens.ButtonSize, radius: Shape.Control);
-        if (primary)
-        {
-            // The filled face hides Plain's hover tint, so it lightens a little instead.
-            button.PointerEntered += (_, _) => face.Opacity = Paint.HoverFace;
-            button.PointerExited += (_, _) => face.Opacity = 1;
-        }
-        button.Click += (_, _) => click();
-        return button;
-    }
-
     /// <summary>A palette-styled, selectable path field that cannot be edited.</summary>
     private Control ReadOnlyPath(string path) => new TextField(_p, new TextFieldSpec
     {
@@ -271,32 +107,9 @@ internal sealed partial class SettingsWindow
 
     // ---------- pictures ----------
 
-    /// <summary>A picture with its label under it; the chosen one wears an accent ring.</summary>
-    private Control Tile(Control picture, string label, bool selected, System.Action click, double width)
-    {
-        var ring = selected ? Shape.Thick : Shape.Thin;
-        var frame = new Border
-        {
-            Width = width,
-            CornerRadius = new CornerRadius(Shape.Popup),
-            Padding = new Thickness(ring),
-            BorderBrush = selected ? new SolidColorBrush(_p.Accent) : Line,
-            BorderThickness = new Thickness(ring),
-            // The picture is clipped to the ring's inner curve, so its corners never show outside the frame.
-            Child = new Border { CornerRadius = new CornerRadius(Shape.Popup - ring), ClipToBounds = true, Child = picture },
-        };
-        var stack = new StackPanel { Spacing = Space.Xs, HorizontalAlignment = HorizontalAlignment.Center };
-        stack.Children.Add(frame);
-        var text = Kit.Text(label, selected ? _p.Ink : _p.Muted, Typography.Small, selected ? Typography.Strong : Typography.Regular);
-        text.HorizontalAlignment = HorizontalAlignment.Center;
-        text.TextAlignment = TextAlignment.Center;
-        stack.Children.Add(text);
-        var button = Kit.Plain(stack, _p, radius: Shape.Popup);
-        if (button.Content is Border b) b.Padding = new Thickness(Space.Xs);
-        button.Click += (_, _) => click();
-        Avalonia.Automation.AutomationProperties.SetName(button, label);
-        return button;
-    }
+    /// <summary>Builds a selectable picture tile with a stable picture inset.</summary>
+    private Control Tile(Control picture, string label, bool selected, System.Action click, double width) =>
+        new SettingsTile(_p, new SettingsTileSpec(picture, label, selected, click, width));
 
     private Control PaletteChips(bool dark, string current, Action<string> pick)
     {
@@ -307,21 +120,32 @@ internal sealed partial class SettingsWindow
             foreach (var c in new[] { palette.Keyword, palette.Identifier, palette.Result })
                 dots.Children.Add(new Border { Width = ChromeTokens.Size.PaletteDotSize, Height = ChromeTokens.Size.PaletteDotSize, CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.PaletteDotSize)), Background = new SolidColorBrush(c) });
             var face = new StackPanel { Spacing = Space.S, Margin = new Thickness(Space.S, Space.S) };
-            face.Children.Add(new TextBlock { Text = palette.Name, FontSize = Typography.Small, Foreground = new SolidColorBrush(palette.Ink), HorizontalAlignment = HorizontalAlignment.Center });
+            var label = new TextBlock { Text = palette.Name, FontSize = Typography.Small, HorizontalAlignment = HorizontalAlignment.Center };
+            face.Children.Add(label);
             face.Children.Add(dots);
             var selected = palette.Id == current;
-            var chip = new Border
+            var chipFace = new Border
             {
                 Background = new SolidColorBrush(palette.Canvas),
-                CornerRadius = new CornerRadius(Shape.Round(18)),
+                CornerRadius = new CornerRadius(Shape.Round(SettingsTokens.PaletteChipRadius)),
                 Child = face,
                 BackgroundSizing = BackgroundSizing.InnerBorderEdge,
-                BorderBrush = selected ? new SolidColorBrush(_p.Accent) : new SolidColorBrush(_p.Faint, Paint.CardBorderOff),
-                BorderThickness = new Thickness(selected ? Shape.Thick : Shape.Thin),
-                Cursor = new Cursor(StandardCursorType.Hand),
             };
+            var chip = new Grid { Children = { chipFace } };
+            var restRing = new Border { CornerRadius = new CornerRadius(Shape.Round(SettingsTokens.PaletteChipRadius)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            var selectedRing = new Border { CornerRadius = new CornerRadius(Shape.Round(SettingsTokens.PaletteChipRadius)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            chip.Children.Add(restRing);
+            chip.Children.Add(selectedRing);
             var id = palette.Id;
-            var button = Kit.Plain(chip, _p, width: ChromeTokens.Size.PaletteChipWidth, radius: Shape.Round(18));
+            var button = Kit.Plain(chip, _p, width: ChromeTokens.Size.PaletteChipWidth, radius: Shape.Round(SettingsTokens.PaletteChipRadius));
+            button.Cursor = new Cursor(StandardCursorType.Hand);
+            var ringOff = RowPaint.Brush(_p.Faint, Paint.CardBorderOff).Color;
+            var fade = new SettingsSelectionFade(button, $"palette:{(dark ? "dark" : "light")}:{id}", selected,
+                _p.Accent, ringOff, palette.Ink, palette.Ink);
+            restRing.BorderBrush = fade.RestRingBrush;
+            selectedRing.BorderBrush = fade.SelectedRingBrush;
+            label.Foreground = fade.LabelBrush;
+            SettingsSelectionFade.Attach(button, fade);
             button.Click += (_, _) => pick(id);
             Avalonia.Automation.AutomationProperties.SetName(button, palette.Name + (selected ? ", selected" : ""));
             grid.Children.Add(button);
@@ -342,12 +166,22 @@ internal sealed partial class SettingsWindow
                 CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)),
                 Background = new SolidColorBrush(color),
                 Cursor = new Cursor(StandardCursorType.Hand),
-                BorderBrush = new SolidColorBrush(selected ? _p.Ink : _p.Faint, selected ? Paint.CardBorderOn : Paint.CardBorderOff),
-                BorderThickness = new Thickness(selected ? Shape.Thick : Shape.Thin),
             };
             dot.HorizontalAlignment = HorizontalAlignment.Center;
             dot.VerticalAlignment = VerticalAlignment.Center;
-            var button = Kit.Plain(dot, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
+            var ring = new Grid { Width = ChromeTokens.Size.AccentDotSize, Height = ChromeTokens.Size.AccentDotSize, Children = { dot } };
+            var restRing = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            var selectedRing = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
+            ring.Children.Add(restRing);
+            ring.Children.Add(selectedRing);
+            var button = Kit.Plain(ring, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
+            var ringOn = RowPaint.Brush(_p.Ink, Paint.CardBorderOn).Color;
+            var ringOff = RowPaint.Brush(_p.Faint, Paint.CardBorderOff).Color;
+            var fade = new SettingsSelectionFade(button, "accent:" + (hex ?? "default"), selected, ringOn, ringOff);
+            restRing.BorderBrush = fade.RestRingBrush;
+            selectedRing.BorderBrush = fade.SelectedRingBrush;
+            SettingsSelectionFade.Attach(button, fade);
+            button.Cursor = new Cursor(StandardCursorType.Hand);
             Controls.Tooltips.Tip.Set(button, name, palette: _p);
             Avalonia.Automation.AutomationProperties.SetName(button, "Accent " + name + (selected ? ", selected" : ""));
             button.Click += (_, _) => Set(() => S.Accent = hex);

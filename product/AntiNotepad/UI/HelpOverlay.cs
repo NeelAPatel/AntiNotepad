@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Settings;
 
 namespace AntiNotepad.UI;
 
@@ -28,10 +29,10 @@ internal sealed class HelpOverlay : ScrollViewer
         Margin = new Thickness(Space.M, Space.L, Space.M, ChromeTokens.HelpOverlayBottomMargin);
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
         var panel = new StackPanel { Margin = new Thickness(Space.S, 0, Space.L, Space.M) };
-        panel.Children.Add(Kit.PanelHeader("Shortcuts", p, window.CloseOverlay));
+        panel.Children.Add(SettingsHeader.Make(p, "Shortcuts", window.CloseOverlay));
         foreach (var group in ShortcutMap.HelpRows(window.Shortcuts).GroupBy(row => row.Section))
         {
-            panel.Children.Add(Kit.Section(p, group.Key));
+            panel.Children.Add(SettingsSection.Make(p, group.Key));
             foreach (var row in group)
             {
                 var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(ChromeTokens.MetaSpacing, ChromeTokens.BadgeTopPadding + ChromeTokens.BadgeBottomPadding) };
@@ -57,7 +58,7 @@ internal sealed class HelpOverlay : ScrollViewer
         }
         foreach (var (section, rows) in Modes)
         {
-            panel.Children.Add(Kit.Section(p, section));
+            panel.Children.Add(SettingsSection.Make(p, section));
             foreach (var (keys, what) in rows)
             {
                 var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(ChromeTokens.MetaSpacing, ChromeTokens.BadgeTopPadding + ChromeTokens.BadgeBottomPadding) };

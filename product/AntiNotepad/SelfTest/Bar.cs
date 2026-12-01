@@ -1,10 +1,14 @@
 // Capability checks for bottom-bar decisions and settings compatibility.
 using System.Text.Json;
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using AntiNotepad.Motion;
 using AntiNotepad.Model;
 using AntiNotepad.Theme;
@@ -72,7 +76,12 @@ internal static partial class SelfTest
         var twoBarsParented = ReferenceEquals(first.Root.Parent, firstHost)
             && ReferenceEquals(second.Root.Parent, secondHost)
             && first.Pane == BarPane.Left && second.Pane == BarPane.Right;
-        var ok = FloatBarLayoutChecks(actions) && ButtonWashChecks() && UiButtonChecks() && enabledOpacity == 1 && disabledOpacity == Paint.DisabledIcon && restoredOpacity == enabledOpacity
+        var floatLayout = FloatBarLayoutChecks(actions, out var floatReport);
+        var nonFloatLayout = NonFloatBarLayoutChecks(actions);
+        var pagerMorph = PagerMorphChecks(actions, out var morphReport);
+        var buttonWash = ButtonWashChecks();
+        var uiButtons = UiButtonChecks();
+        var ok = floatLayout && nonFloatLayout && pagerMorph && buttonWash && uiButtons && enabledOpacity == 1 && disabledOpacity == Paint.DisabledIcon && restoredOpacity == enabledOpacity
             && !stack.Slots && stack.ShowNew && stack.NewEnabled && stack.DeleteEnabled
             && slot.Slots && !slot.ShowNew && !slot.DeleteEnabled && slot.DeleteName == "Clear slot 3"
             && !blank.DeleteEnabled && !blank.NewEnabled && !hidden.ShowDelete && !hidden.ShowNew
@@ -83,10 +92,10 @@ internal static partial class SelfTest
             && PadWindow.SwapTarget(3, [false, true]) == 3 && PadWindow.SwapTarget(0, [false, true]) == 2
             && PadWindow.SwapTarget(0, [false, false]) == 1
             && PadWindow.SwapTarget(1, [true, true], 1) == 2
-            && ChromeTokens.PagerCountButtonHeight == 32 && ChromeTokens.PagerDotButtonHeight == 32
+            && ChromeTokens.PagerCountButtonHeight == ButtonTokens.Target && ChromeTokens.PagerDotButtonHeight == ButtonTokens.Target
             && ChromeTokens.BarCornerSize == ChromeTokens.PillHeight
             && ShortcutMap.Definitions.Any(d => d.Id == "swap-view" && d.DefaultKey == "");
-        report = ok ? "bar decisions and settings" : "bar decisions or settings failed";
+        report = ok ? "bar decisions and settings" : $"float={floatLayout} ({floatReport}), non-float={nonFloatLayout}, morph={pagerMorph} ({morphReport}), wash={buttonWash}, buttons={uiButtons}, enabled={enabledOpacity}, disabled={disabledOpacity}, restored={restoredOpacity}";
         return ok;
     }
 
@@ -132,30 +141,224 @@ internal static partial class SelfTest
     }
 
     /// <summary>Checks floating group order and measured gaps for each side-item combination.</summary>
-    private static bool FloatBarLayoutChecks(BarActions actions)
+    private static bool FloatBarLayoutChecks(BarActions actions, out string report)
     {
-        var combinations = from slot in new[] { 0, 1 } from showDelete in new[] { false, true } from showNew in new[] { false, true } select (slot, showDelete, showNew);
-        foreach (var (slot, showDelete, showNew) in combinations)
+        report = "layout checks passed";
+        var savedBox = ButtonTokens.Box;
+        var savedReduced = Anim.Reduced;
+        try
         {
-            var context = BarContextForTest(slot, showDelete, showNew, true, 1, true) with { Style = BarStyle.Float };
-            var bar = new PadBar(BarPane.Left, context, actions);
-            var grid = (Grid)((Border)bar.Root).Child!;
-            grid.Measure(new Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity));
-            grid.Arrange(new Avalonia.Rect(grid.DesiredSize));
-            var children = grid.Children.Where(child => child.IsVisible && child.Bounds.Width > 0).ToArray();
-            var expected = new List<Control>();
-            if (showDelete) { expected.Add(bar.Containers[0]); expected.Add(grid.Children[1]); }
-            expected.Add(bar.Containers[1]);
-            if (showNew && slot == 0) { expected.Add(grid.Children[3]); expected.Add(bar.Containers[2]); }
-            if (!children.SequenceEqual(expected)) return false;
-            foreach (var separator in children.OfType<Border>().Where(child => ReferenceEquals(child, grid.Children[1]) || ReferenceEquals(child, grid.Children[3])))
-                if (separator.Width != 1 || separator.Margin != new Avalonia.Thickness(8, 0)) return false;
-            var pager = (StackPanel)bar.Pager.Child!;
-            if (pager.Spacing != 4 || (slot == 0 ? pager.Children.Count != 3 : ((StackPanel)pager.Children[0]).Children.Count != 9)) return false;
-            if (slot != 0 && ((StackPanel)pager.Children[0]).Children.Any(child => child.Width != 24)) return false;
+            Anim.Reduced = true;
+            foreach (var size in new[] { ButtonTokens.Target, ButtonTokens.LargeTarget })
+            {
+                ButtonTokens.Box = size;
+                var combinations = from slot in new[] { 0, 1 } from showDelete in new[] { false, true } from showNew in new[] { false, true } select (slot, showDelete, showNew);
+                foreach (var (slot, showDelete, showNew) in combinations)
+                {
+                    var context = BarContextForTest(slot, showDelete, showNew, true, 1, true) with { Style = BarStyle.Float };
+                    var bar = new PadBar(BarPane.Left, context, actions);
+                    var root = (Border)bar.Root;
+                    root.Measure(new Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity));
+                    root.Arrange(new Avalonia.Rect(root.DesiredSize));
+                    var grid = (Grid)root.Child!;
+                    var children = grid.Children.Where(child => child.IsVisible && child.Bounds.Width > 0).ToArray();
+                    var expected = new List<Control>();
+                    if (showDelete) { expected.Add(bar.Containers[0]); expected.Add(grid.Children[1]); }
+                    expected.Add(bar.Containers[1]);
+                    if (showNew && slot == 0) { expected.Add(grid.Children[3]); expected.Add(bar.Containers[2]); }
+                    if (!children.SequenceEqual(expected)) { report = $"group order slot={slot} delete={showDelete} new={showNew}"; return false; }
+                    foreach (var separator in children.OfType<Border>().Where(child => ReferenceEquals(child, grid.Children[1]) || ReferenceEquals(child, grid.Children[3])))
+                        if (separator.Width != ChromeTokens.PagerSeparatorWidth || separator.Margin != new Avalonia.Thickness(ChromeTokens.FloatBarGap, 0)) { report = "separator size or gap"; return false; }
+                    var pager = (StackPanel)bar.Pager.Child!;
+                    if (pager.Spacing != ChromeTokens.FloatBarGap || (slot == 0 ? pager.Children.Count != 3 : ((StackPanel)pager.Children[0]).Children.Count != 9)) { report = $"pager shape slot={slot} spacing={pager.Spacing}"; return false; }
+                    if (bar.Root.HorizontalAlignment != Avalonia.Layout.HorizontalAlignment.Center || root.Padding != new Avalonia.Thickness(ChromeTokens.FloatBarGap)) { report = "pill alignment or padding"; return false; }
+                    if (bar.Pager.Child is not null && slot == 0)
+                    {
+                        var stackButtons = pager.Children.OfType<Button>().ToArray();
+                        if (stackButtons.Length != 3 || stackButtons.Any(button => !button.Classes.Contains("ui-button"))) { report = "stack pager is not three UiButtons"; return false; }
+                        var iconButtons = stackButtons.Where(button => button.GetLogicalDescendants().OfType<GlyphIcon>().Any()).ToArray();
+                        var glyph = iconButtons.SelectMany(button => button.GetLogicalDescendants().OfType<GlyphIcon>()).FirstOrDefault();
+                        glyph?.Measure(new Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity));
+                        if (iconButtons.Any(button => button.Width != size || button.Height != size)
+                            || glyph is null || glyph.DesiredSize != new Avalonia.Size(ButtonTokens.IconSize + ChromeTokens.GlyphIconBoxExtra, ButtonTokens.IconSize + ChromeTokens.GlyphIconBoxExtra))
+                        { report = $"stack pager hit box or glyph size at {size}: button={iconButtons.FirstOrDefault()?.Width}x{iconButtons.FirstOrDefault()?.Height}, glyph={glyph?.DesiredSize}"; return false; }
+                        if (stackButtons.Single(button => button.GetLogicalDescendants().OfType<TextBlock>().Any()).Height != size) { report = $"count hit box at {size}"; return false; }
+                    }
+                    var delete = (Button)bar.Items.Single(item => item.Id == "delete").Control;
+                    var create = (Button)bar.Items.Single(item => item.Id == "new-note").Control;
+                    if (delete.Width != size || delete.Height != size || !delete.Classes.Contains("ui-button")
+                        || create.Width != size || create.Height != size || !create.Classes.Contains("ui-button")) { report = $"side action hit box at {size}"; return false; }
+                    if (slot != 0 && ((StackPanel)pager.Children[0]).Children.OfType<Button>().Any(child => child.Width != ButtonTokens.DotTargetWidth || child.Height != size || !child.Classes.Contains("ui-button"))) { report = $"dot hit box at {size}"; return false; }
+                    if (showDelete && !CheckFloatGaps(bar, grid, root, slot, showNew)) { report = $"item gaps slot={slot} new={showNew}"; return false; }
+                }
+            }
         }
-        return ChromeTokens.PillShadowReach == ChromeTokens.PillShadowBlur + ChromeTokens.PillShadowOffsetY
+        finally
+        {
+            ButtonTokens.Box = savedBox;
+            Anim.Reduced = savedReduced;
+        }
+        var shadow = ChromeTokens.PillShadowReach == ChromeTokens.PillShadowBlur + ChromeTokens.PillShadowOffsetY
             && ChromeTokens.PillShadowReach == 14;
+        if (!shadow) report = "pill shadow reach";
+        return shadow;
+    }
+
+    /// <summary>Checks that Docked and Overlay retain their existing spacing and pill decoration.</summary>
+    private static bool NonFloatBarLayoutChecks(BarActions actions)
+    {
+        var savedBox = ButtonTokens.Box;
+        var savedReduced = Anim.Reduced;
+        try
+        {
+            Anim.Reduced = true;
+            foreach (var size in new[] { ButtonTokens.Target, ButtonTokens.LargeTarget })
+                foreach (var style in new[] { BarStyle.Docked, BarStyle.Overlay })
+                {
+                    ButtonTokens.Box = size;
+                    var context = BarContextForTest(0, true, true, false, 2, false) with { Style = style };
+                    var bar = new PadBar(BarPane.Left, context, actions);
+                    var root = (Border)bar.Root;
+                    var grid = (Grid)root.Child!;
+                    var row = (StackPanel)bar.Pager.Child!;
+                    var delete = (Button)bar.Items.Single(item => item.Id == "delete").Control;
+                    var create = (Button)bar.Items.Single(item => item.Id == "new-note").Control;
+                    if (root.HorizontalAlignment != Avalonia.Layout.HorizontalAlignment.Stretch
+                        || root.Margin != new Avalonia.Thickness(ChromeTokens.BarEdgeInset, 0, ChromeTokens.BarEdgeInset, ChromeTokens.PillBottomInset)
+                        || root.Padding != default || root.Background is not null || root.BorderThickness != default
+                        || bar.Pager.Padding != new Avalonia.Thickness(ChromeTokens.PillInset)
+                        || row.Spacing != ChromeTokens.PagerRowSpacing
+                        || bar.Containers[0].Width != ChromeTokens.BarCornerSize || bar.Containers[2].Width != ChromeTokens.BarCornerSize
+                        || grid.Children[1].IsVisible || grid.Children[3].IsVisible
+                        || delete.Width != ChromeTokens.BarCornerSize || delete.Height != ChromeTokens.BarCornerSize
+                        || create.Width != ChromeTokens.BarCornerSize || create.Height != ChromeTokens.BarCornerSize) return false;
+                    var arrows = row.Children.OfType<Button>().Where(button => button.GetLogicalDescendants().OfType<GlyphIcon>().Any()).ToArray();
+                    var count = row.Children.OfType<Button>().Single(button => button.GetLogicalDescendants().OfType<TextBlock>().Any());
+                    if (arrows.Any(button => button.Width != ButtonTokens.Target || button.Height != ButtonTokens.Target)
+                        || count.Height != ButtonTokens.Target) return false;
+                    var slotContext = BarContextForTest(1, true, true, false, 2, false) with { Style = style };
+                    var slotBar = new PadBar(BarPane.Left, slotContext, actions);
+                    var dots = (StackPanel)((StackPanel)slotBar.Pager.Child!).Children[0];
+                    if (dots.Children.OfType<Button>().Any(button => button.Width != ButtonTokens.DotTargetWidth || button.Height != ButtonTokens.Target)) return false;
+                }
+            return true;
+        }
+        finally
+        {
+            ButtonTokens.Box = savedBox;
+            Anim.Reduced = savedReduced;
+        }
+    }
+
+    /// <summary>Checks that adjacent Float controls and the pill's inner padding use one shared gap.</summary>
+    private static bool CheckFloatGaps(PadBar bar, Grid grid, Border root, int slot, bool showNew)
+    {
+        var sequence = new List<Control>
+        {
+            (Button)bar.Items.Single(item => item.Id == "delete").Control,
+            (Border)grid.Children[1],
+        };
+        var pagerRow = (StackPanel)bar.Pager.Child!;
+        if (slot == 0) sequence.AddRange(pagerRow.Children.OfType<Control>());
+        else sequence.Add(bar.Pager);
+        if (showNew && slot == 0)
+        {
+            sequence.Add((Border)grid.Children[3]);
+            sequence.Add((Button)bar.Items.Single(item => item.Id == "new-note").Control);
+        }
+        if (sequence.Any(control => !control.IsVisible || control.Bounds.Width <= 0)) return false;
+        for (var i = 1; i < sequence.Count; i++)
+        {
+            var left = sequence[i - 1];
+            var right = sequence[i];
+            if (((Visual)left).TranslatePoint(default, root) is not { } leftPoint || ((Visual)right).TranslatePoint(default, root) is not { } rightPoint
+                || Math.Abs(rightPoint.X - leftPoint.X - left.Bounds.Width - ChromeTokens.FloatBarGap) > .01) return false;
+        }
+        var deletePosition = ((Visual)sequence[0]).TranslatePoint(default, root);
+        return root.Padding == new Avalonia.Thickness(ChromeTokens.FloatBarGap)
+            && deletePosition is { } point && Math.Abs(point.X - root.BorderThickness.Left - root.Padding.Left) < .01
+            && Math.Abs(root.Bounds.Width - root.BorderThickness.Right - root.Padding.Right - ((Visual)sequence[^1]).TranslatePoint(default, root)!.Value.X - sequence[^1].Bounds.Width) < .01;
+    }
+
+    /// <summary>Checks centered width and cross-fade motion for both pager and Float pill forms.</summary>
+    private static bool PagerMorphChecks(BarActions actions, out string report)
+    {
+        report = "morph checks passed";
+        var savedBox = ButtonTokens.Box;
+        var savedReduced = Anim.Reduced;
+        var savedDriver = Anim.FrameDriverForTesting;
+        try
+        {
+            ButtonTokens.Box = ButtonTokens.Target;
+            Anim.Reduced = false;
+            foreach (var style in new[] { BarStyle.Docked, BarStyle.Float })
+            {
+                var stack = BarContextForTest(0, true, true, false, 2, false) with { Style = style };
+                var bar = new PadBar(BarPane.Left, stack, actions);
+                var root = (Border)bar.Root;
+                void Layout()
+                {
+                    var availableWidth = style == BarStyle.Float ? double.PositiveInfinity : 2 * ChromeTokens.Size.PadWindowMinWidth;
+                    root.Measure(new Avalonia.Size(availableWidth, double.PositiveInfinity));
+                    var arrangedWidth = double.IsPositiveInfinity(availableWidth) ? root.DesiredSize.Width : availableWidth;
+                    root.Arrange(new Avalonia.Rect(0, 0, arrangedWidth, root.DesiredSize.Height));
+                }
+                Layout();
+                var outgoing = bar.Pager.Child!;
+                var outgoingSlots = typeof(PadBar).GetField("_pagerSlots", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(bar);
+                var widthControl = style == BarStyle.Float ? (Control)root : bar.Pager;
+                var heightBefore = style == BarStyle.Float ? root.Bounds.Height : bar.Pager.Bounds.Height;
+                var frames = new List<Action<double>>();
+                Anim.FrameDriverForTesting = frames.Add;
+                bar.Update(stack with { ViewKind = BarViewKind.Slot, ViewSlot = 1 }, actions);
+                var target = bar.PagerMorphTargetWidth;
+                var transition = bar.Pager.Child as Grid;
+                if (frames.Count == 0 || target is null || transition?.Children.OfType<Border>().Count() != 2
+                    || style == BarStyle.Float && bar.Root.HorizontalAlignment != Avalonia.Layout.HorizontalAlignment.Center
+                    || style != BarStyle.Float && bar.Pager.HorizontalAlignment != Avalonia.Layout.HorizontalAlignment.Center)
+                {
+                    var measure = typeof(PadBar).GetMethod("MeasurePillWidth", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                    var oldWidth = (double)measure.Invoke(bar, [outgoing, style == BarStyle.Float])!;
+                    var newWidth = (double)measure.Invoke(bar, [bar.Pager.Child, style == BarStyle.Float])!;
+                    var slots = typeof(PadBar).GetField("_pagerSlots", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(bar);
+                    report = $"transition setup for {style}: frames={frames.Count}, target={target}, transition={transition is not null}, slots={outgoingSlots}->{slots}, content={outgoing.GetType().Name}->{bar.Pager.Child?.GetType().Name}, widths={oldWidth}->{newWidth}";
+                    return false;
+                }
+                var start = widthControl.Width;
+                var children = transition.Children.OfType<Border>().ToArray();
+                frames[^1](.5);
+                Layout();
+                var middle = widthControl.Width;
+                if (!(middle > Math.Min(start, target.Value) && middle < Math.Max(start, target.Value))
+                    || children.Any(child => child.Opacity <= 0 || child.Opacity >= 1)
+                    || children.Any(child => child.IsHitTestVisible)
+                    || (style == BarStyle.Float ? root.Bounds.Height : bar.Pager.Bounds.Height) != heightBefore) { report = $"midpoint {style}: start={start}, middle={middle}, target={target}, height={heightBefore}->{(style == BarStyle.Float ? root.Bounds.Height : bar.Pager.Bounds.Height)}"; return false; }
+                frames[^1](1);
+                Layout();
+                var settled = style == BarStyle.Float ? root.Bounds.Width : bar.Pager.Bounds.Width;
+                var pagerParent = bar.Pager.Parent as Control;
+                var groups = (Grid)root.Child!;
+                if (Math.Abs(settled - target.Value) > .01 || bar.Pager.Child is not StackPanel) { report = $"settled {style}: width={settled}, control={widthControl.Width}, desired={widthControl.DesiredSize.Width}, target={target}, parent={pagerParent?.GetType().Name}/{pagerParent?.Bounds.Width}/{pagerParent?.DesiredSize.Width}, padding={bar.Pager.Padding}, border={bar.Pager.BorderThickness}, content={bar.Pager.Child?.DesiredSize.Width}, root={root.Bounds.Width}/{root.DesiredSize.Width}, groups={groups.Bounds.Width}/{groups.DesiredSize.Width}, child={bar.Pager.Child?.GetType().Name}"; return false; }
+
+                Anim.Reduced = true;
+                var reducedBar = new PadBar(BarPane.Left, stack, actions);
+                reducedBar.Update(stack with { ViewKind = BarViewKind.Slot, ViewSlot = 1 }, actions);
+                if (reducedBar.Pager.Child is not StackPanel || reducedBar.PagerMorphTargetWidth is not null) { report = $"reduced motion {style}"; return false; }
+                Anim.Reduced = false;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            report = $"transition threw {ex.GetType().Name}: {ex.Message}";
+            return false;
+        }
+        finally
+        {
+            Anim.FrameDriverForTesting = savedDriver;
+            Anim.Reduced = savedReduced;
+            ButtonTokens.Box = savedBox;
+        }
     }
 
     /// <summary>Checks settled wash states and a caller replacing the face background.</summary>
@@ -221,7 +424,16 @@ internal static partial class SelfTest
         var timer = (DispatcherTimer)type.GetField("_chromeSleep", fields)!.GetValue(pad)!;
         var sleep = type.GetMethod("SleepChrome", fields)!;
         var swap = type.GetMethod("SwapView", fields)!;
-        var swapButton = (Button)type.GetField("_swapButton", fields)!.GetValue(pad)!;
+        var updateChrome = type.GetMethod("UpdateChrome", fields, null, Type.EmptyTypes, null)!;
+        Button SwapButton() => (Button)type.GetField("_swapButton", fields)!.GetValue(pad)!;
+        static (string? Main, string? Shortcut) Tooltip(Control control)
+        {
+            if (ToolTip.GetTip(control) is not Border { Child: Grid grid }) return (null, null);
+            var text = grid.Children.OfType<TextBlock>().Select(block => block.Text).ToArray();
+            return (text.ElementAtOrDefault(0), text.ElementAtOrDefault(1));
+        }
+        static string TooltipLabel(string action, string shortcut) => shortcut.Length == 0 ? action : $"{action} ({shortcut})";
+        var shortcutLabel = pad.Shortcuts.GetLabel("swap-view");
         var pointer = typeof(InputElement).GetProperty("IsPointerOver")!;
         var failures = new List<string>();
         void Expect(bool ok, string message) { if (!ok) failures.Add(message); }
@@ -229,6 +441,14 @@ internal static partial class SelfTest
         try
         {
             settings.Split = false;
+            pad.ShowStack();
+            updateChrome.Invoke(pad, null);
+            var stackButton = SwapButton();
+            Expect(Avalonia.Automation.AutomationProperties.GetName(stackButton) == "Show slotted notes",
+                "stack mode offers slotted notes");
+            var stackTip = Tooltip(stackButton);
+            Expect(stackTip.Main == TooltipLabel("Show slotted notes", shortcutLabel) && stackTip.Shortcut is null,
+                "stack tooltip keeps its shortcut label");
             pad.OpenSlot(1);
             if (pad.Data.ViewSlot != 1) pad.OpenSlot(1);
             pad.Navigate(1);
@@ -240,13 +460,34 @@ internal static partial class SelfTest
             Expect(pad.Data.ViewSlot == 9, "slot 1 to 9");
             pad.ShowStack();
             Expect(pad.Data.ViewSlot == 0, "stack reachable");
+            updateChrome.Invoke(pad, null);
+            var stackGlyph = SwapButton().GetLogicalDescendants().OfType<GlyphIcon>().Single();
+            var glyphField = typeof(GlyphIcon).GetField("_glyph", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Expect((string)glyphField.GetValue(stackGlyph)! == Icons.Slots.Character,
+                "swap button keeps the Slots glyph in stack mode");
             swap.Invoke(pad, [BarPane.Left]);
             Expect(pad.Data.ViewSlot == 9, "swap remembers cycled slot");
+            updateChrome.Invoke(pad, null);
+            var slotsButton = SwapButton();
+            var slotsFace = (Border)slotsButton.Content!;
+            var slotsTip = Tooltip(slotsButton);
+            Expect(Avalonia.Automation.AutomationProperties.GetName(slotsButton) == "Back to stack"
+                && slotsTip.Main == TooltipLabel("Back to stack", shortcutLabel) && slotsTip.Shortcut is null
+                && slotsFace.Background is ISolidColorBrush { Color.A: > 0 }
+                && (string)glyphField.GetValue(slotsButton.GetLogicalDescendants().OfType<GlyphIcon>().Single())! == Icons.Slots.Character,
+                "slotted mode is a toggled accent button with the same glyph");
             settings.Split = true;
             settings.SplitSlot = 1;
             pad.Navigate(1);
             Expect(pad.Data.ViewSlot == 2, "skip split slot");
+            updateChrome.Invoke(pad, null);
+            var splitButton = SwapButton();
+            var splitTip = Tooltip(splitButton);
+            Expect(Avalonia.Automation.AutomationProperties.GetName(splitButton) == "Back to stack in the left pane"
+                && splitTip.Main == TooltipLabel("Back to stack in the left pane", shortcutLabel) && splitTip.Shortcut is null,
+                "split tooltip keeps the left-pane suffix and shortcut label");
             settings.Split = false;
+            updateChrome.Invoke(pad, null);
             settings.Chrome = "fade";
             settings.Bars = "docked";
             foreach (var control in new[] { root, top })
@@ -257,7 +498,7 @@ internal static partial class SelfTest
                     "pointer keeps chrome awake");
                 if (ReferenceEquals(control, top))
                 {
-                    swapButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    SwapButton().RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                     Expect((bool)awake.GetValue(pad)! && icons.IsHitTestVisible && root.IsHitTestVisible, "swap keeps chrome awake");
                 }
                 Point(control, false);

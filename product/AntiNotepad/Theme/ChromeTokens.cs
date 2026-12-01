@@ -12,20 +12,21 @@ internal static class ChromeTokens
     public const int SavedLabelRefreshMs = SaveIdleGateMs;
     public const int SavedLabelMinuteMs = 60_000;
     public const int SavedLabelTimestampMs = 300_000;
-    // Named exception to the Stroke scale: the pinned window ring is 4 px.
-    public const double PinRingThickness = 4;
+    public const double WindowBorderThickness = Shape.Thin;
+    public const double WindowCornerRadius = Shape.Card;
     public const double DockedRowHeight = 40;
+    public static double CornerRowHeight => ButtonTokens.Box + 2 * ButtonTokens.CornerGap;
     public const double TopScrollableWhitespace = DockedRowHeight;
     public const double ButtonSize = 32;
     public const double IconGlyphSize = 16;
     public const double GlyphIconBoxExtra = Space.Nudge;
-    public const double BarEdgeInset = Space.Xs;
+    public static double BarEdgeInset => ButtonTokens.CornerGap;
     public const double FirstItemInset = Space.M;
     public const double BadgeHeight = 20;
     public const double BadgeSpacing = Space.Xs;
     public const double BadgeRightInset = Space.S;
     public const double MetaSpacing = Space.S;
-    public const double IconSpacing = Space.Xs;
+    public static double IconSpacing => ButtonTokens.CornerGap;
     public const double BadgeCornerRadius = Shape.Key;
     public const double BadgeHorizontalPadding = Space.S;
     public const double BadgeTopPadding = 1;
@@ -51,7 +52,6 @@ internal static class ChromeTokens
     public const double PagerCountDigitWidth = 14;
     public const double PagerSeparatorWidth = Shape.Thin;
     public const double PagerSeparatorHeight = Space.L;
-    public const double PagerSeparatorMargin = Space.S;
     public const double RevealHandleWidth = 24;
     public const double RevealHandleHeight = 2;
     public const double RevealHandleInset = 3;
@@ -63,7 +63,7 @@ internal static class ChromeTokens
     public const double PagerDotTargetWidth = 24;
     public const double PagerDotButtonHeight = ButtonSize;
     public const double PagerCountButtonHeight = ButtonSize;
-    public const double BarCornerSize = PillHeight;
+    public static double BarCornerSize => PillHeight;
     public const int DeleteDebounceMs = 500;
     public const double PagerDotBorderThickness = Shape.Thin;
 
@@ -71,10 +71,11 @@ internal static class ChromeTokens
     public const double PillBorderThickness = Shape.Thin;
     public const double PillBorderAlpha = .3;
     public const double PillCornerRadius = 12;
-    public const double PillBottomInset = Space.Xs;
+    public static double PillBottomInset => ButtonTokens.CornerGap;
     public const double FloatGap = Space.S;
-    public const double PillHeight = ButtonSize + 2 * PillInset + 2 * PillBorderThickness;
-    public const double PagerStripHeight = PillHeight + 2 * PillBottomInset;
+    public const double FloatBarGap = Space.S;
+    public static double PillHeight => ButtonTokens.Box + 2 * PillInset + 2 * PillBorderThickness;
+    public static double PagerStripHeight => PillHeight + 2 * PillBottomInset;
     public const double PillShadowBlur = 12;
     public const double PillShadowOffsetY = 2;
     public const double PillShadowReach = PillShadowBlur + PillShadowOffsetY;
@@ -85,9 +86,9 @@ internal static class ChromeTokens
     public const double DividerTopMargin = Space.S;
     public const double DividerAlpha = .5;
     public const double ToastPagerClearance = Space.Nudge;
-    public const double DividerBottomMargin = PagerStripHeight + DividerPagerClearance;
-    public const double ToastBottomMargin = PagerStripHeight + ToastPagerClearance;
-    public const double SearchOverlayBottomMargin = PagerStripHeight - PillInset;
+    public static double DividerBottomMargin => PagerStripHeight + DividerPagerClearance;
+    public static double ToastBottomMargin => PagerStripHeight + ToastPagerClearance;
+    public static double SearchOverlayBottomMargin => PagerStripHeight - PillInset;
     public const double HelpOverlayBottomMargin = DockedRowHeight;
 
     /// <summary>Stable window, popup, panel and row sizes named from the current layout.</summary>
@@ -104,7 +105,7 @@ internal static class ChromeTokens
         public const double SaveFailureCardMaxWidth = 420, SaveFailureCardMinWidth = 240;
         public const double SearchResultCardHeight = 152;
         public const double SettingsPrimaryRowMinHeight = 64, SettingsSecondaryRowMinHeight = 56;
-        public const double SettingsSubrowIndent = 48;
+        public const double SettingsSubrowIndent = SettingsTokens.SubIndent;
         public const double SettingsTextBoxMinHeight = 40, SettingsTextBoxMaxHeight = 68;
         public const double SettingsSampleFieldWidth = 160;
         public const double SettingsSampleSliderWidth = 180;
@@ -146,3 +147,4 @@ internal static class ChromeTokens
         }
     }
 }
+

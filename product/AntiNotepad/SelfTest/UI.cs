@@ -273,7 +273,8 @@ internal static partial class SelfTest
         var failures = new List<string>();
         void Expect(bool ok, string name) { if (!ok) failures.Add(name); }
         Expect(MotionCurveChecks(out _), "Windows motion curves");
-        Expect(BarChecks(out _), "bottom bar content and settings");
+        var barPassed = BarChecks(out var barReport);
+        Expect(barPassed, $"bottom bar content and settings: {barReport}");
         var folder = Path.Combine(Path.GetTempPath(), "AntiNotepad-ring-" + Guid.NewGuid().ToString("N"));
         using var log = new RuntimeLog();
         var reduced = Anim.Reduced;
@@ -293,8 +294,11 @@ internal static partial class SelfTest
             Expect(UI.PadWindow.PinRingOpacity(false) == 0
                 && UI.PadWindow.PinRingOpacity(true) == Paint.FocusBorder, "target opacity");
             Expect(!ring.IsHitTestVisible && ring.Opacity == 0, "initial state and input pass-through");
-            Expect(ring.BorderThickness == new Thickness(ChromeTokens.PinRingThickness)
-                && ring.CornerRadius == new CornerRadius(Shape.Card), "ring geometry");
+            Expect(pad.WindowDecorations == WindowDecorations.BorderOnly
+                && ring.BorderThickness == new Thickness(ChromeTokens.WindowBorderThickness)
+                && ring.CornerRadius == new CornerRadius(ChromeTokens.WindowCornerRadius)
+                && ring.Margin == default && ring.ClipToBounds,
+                "accent ring matches the window border shape, inset and clipping");
             foreach (var pinned in new[] { true, false, true, false })
             {
                 settings.Current.Pinned = pinned;
@@ -348,7 +352,7 @@ internal static partial class SelfTest
             Expect(!bar.IsHitTestVisible, "faded bar does not receive input");
             fade.Invoke(pad, [1.0]);
             Expect(bar.IsHitTestVisible, "visible bar receives input");
-            Expect(BarInteractionChecks(pad, settings.Current, out var barReport), barReport);
+            Expect(BarInteractionChecks(pad, settings.Current, out var interactionReport), interactionReport);
             report = failures.Count == 0 ? "ring and pin chrome visibility" : string.Join("; ", failures);
             return failures.Count == 0;
         }
@@ -477,17 +481,17 @@ internal static partial class SelfTest
         Invoke(fixture.Pad, "ApplyBars");
         Check(topReveal.Cancelled && floatFade.Cancelled && topMotion.Count == 0 && bottomMotion.Count == 0,
             "bar mode change cancels top reveal and floating fade");
-        var swap = (Button)DataSafetyFixture.Get(fixture.Pad, "_swapButton")!;
-        settings.Update(s => s.Split = false);
+        Button SwapButton() => (Button)DataSafetyFixture.Get(fixture.Pad, "_swapButton")!;
+        fixture.Pad.ShowStack(); settings.Update(s => s.Split = false);
         Invoke(fixture.Pad, "UpdateSwapButton");
-        var single = Avalonia.Automation.AutomationProperties.GetName(swap);
+        var single = Avalonia.Automation.AutomationProperties.GetName(SwapButton());
         settings.Update(s => s.Split = true);
         Invoke(fixture.Pad, "UpdateSwapButton");
-        Check(Avalonia.Automation.AutomationProperties.GetName(swap) == single + " in the left pane"
-            && (TipMainText(swap) ?? "").Contains(" in the left pane", StringComparison.Ordinal), "split swap label refreshes");
+        var split = SwapButton();
+        Check(Avalonia.Automation.AutomationProperties.GetName(split) == "Show slotted notes in the left pane" && (TipMainText(split) ?? "").Contains(" in the left pane", StringComparison.Ordinal), "split swap label refreshes");
         settings.Update(s => s.Split = false);
         Invoke(fixture.Pad, "UpdateSwapButton");
-        Check(Avalonia.Automation.AutomationProperties.GetName(swap) == single, "single swap label refreshes");
+        Check(Avalonia.Automation.AutomationProperties.GetName(SwapButton()) == single, "single swap label refreshes");
 
         var results = (StackPanel)Invoke(window, "BuildSearchResults", "scroll style")!;
         var tags = results.GetLogicalDescendants().OfType<Border>().Select(b => b.Tag as string).Where(t => t is not null).ToArray();

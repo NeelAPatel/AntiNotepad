@@ -7,13 +7,32 @@ namespace AntiNotepad.Motion;
 internal static class Anim
 {
     public static bool Reduced { get; set; }
+    /// <summary>Lets capability checks advance frame-driven tweens without opening a window.</summary>
+    internal static Action<Action<double>>? FrameDriverForTesting { get; set; }
 
     public sealed class Handle { public bool Cancelled; public void Cancel() => Cancelled = true; }
 
     public static Handle Run(Control owner, double ms, Action<double> step, Action? done = null, bool decorative = true, Func<double, double>? easing = null)
     {
         var handle = new Handle();
-        if ((Reduced && decorative) || ms <= 0 || TopLevel.GetTopLevel(owner) is not { } top)
+        if ((Reduced && decorative) || ms <= 0)
+        {
+            step(1); done?.Invoke(); return handle;
+        }
+        if (FrameDriverForTesting is { } frameDriver)
+        {
+            var curve = easing ?? EaseOut;
+            step(0);
+            frameDriver(progress =>
+            {
+                if (handle.Cancelled) return;
+                var amount = Math.Clamp(progress, 0, 1);
+                step(curve(amount));
+                if (amount >= 1) done?.Invoke();
+            });
+            return handle;
+        }
+        if (TopLevel.GetTopLevel(owner) is not { } top)
         {
             step(1); done?.Invoke(); return handle;
         }

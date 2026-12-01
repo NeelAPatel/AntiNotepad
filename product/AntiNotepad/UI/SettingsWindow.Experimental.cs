@@ -24,7 +24,7 @@ internal sealed partial class SettingsWindow
         page.Children.Add(Card(
             Row(() => Fl(Icons.Accent), "Control colors", "Look at: field borders, the slider track, muted segment labels and placeholder text (Stricter makes them darker or lighter for contrast).",
                 () => Choices([("lab", "Lab"), ("strict", "Stricter contrast")], S.ControlColors, v => Set(() => S.ControlColors = v, rows: true))),
-            SampleRow(),
+            SubRow(null, SampleRow, wide: true, searchTag: "sub Control colors sample"),
             Row(() => Fl(Icons.UiTab), "Chrome button size", "Box around pad and chrome icon buttons; the icon stays 20 px. Takes effect on the pad's top row and Settings buttons.",
                 () => Choices([("32", "32 px"), ("40", "40 px")], S.ChromeButtonSize, v => Set(() => S.ChromeButtonSize = v, rows: true)))));
     }

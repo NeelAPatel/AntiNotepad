@@ -42,6 +42,7 @@
     <None Include="../../third_party/AvaloniaEdit/LICENSE" CopyToOutputDirectory="PreserveNewest" Link="Licenses/AvaloniaEdit-LICENSE.txt" />
     <!-- Microsoft's Fluent UI System Icons (MIT): named icons that look the same on every PC. Its licence ships beside the app. -->
     <AvaloniaResource Include="Assets/Fonts/FluentSystemIcons-Regular.ttf" />
+    <AvaloniaResource Include="Assets/Fonts/FluentSystemIcons-Filled.ttf" />
     <None Include="Assets/Fonts/FluentSystemIcons-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Link="Licenses/FluentSystemIcons-LICENSE.txt" />
   </ItemGroup>
   <ItemGroup>

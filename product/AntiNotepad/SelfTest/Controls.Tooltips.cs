@@ -77,7 +77,7 @@ internal static partial class SelfTest
             var tipSource = File.ReadAllText(tipFile);
             Expect(directTipSources.SequenceEqual(["product/AntiNotepad/UI/Controls/Tooltips/Tip.cs"], StringComparer.Ordinal),
                 "ToolTip.SetTip stays inside Tip");
-            Expect(wrapperCalls == 8, "all eight tooltip sites use Tip.Set");
+            Expect(wrapperCalls == 10, "all ten tooltip sites use Tip.Set");
             Expect(tipSource.Contains("NavigationMethod.Tab", StringComparison.Ordinal)
                 && tipSource.Contains("NavigationMethod.Directional", StringComparison.Ordinal)
                 && tipSource.Contains("ToolTip.SetShowOnDisabled(anchor, true)", StringComparison.Ordinal)
@@ -90,7 +90,7 @@ internal static partial class SelfTest
                 "shortcut width is measured instead of reserved by a fixed column token");
         }
 
-        report = failures.Count == 0 ? "shared card, cache, theme, delay and eight call sites pass" : string.Join("; ", failures);
+        report = failures.Count == 0 ? "shared card, cache, theme, delay and ten call sites pass" : string.Join("; ", failures);
         return failures.Count == 0;
     }
 

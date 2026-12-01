@@ -26,8 +26,9 @@ internal sealed partial class PadWindow
     {
         IsHitTestVisible = false,
         Opacity = 0,
-        BorderThickness = new Thickness(ChromeTokens.PinRingThickness),
-        CornerRadius = new CornerRadius(Shape.Card),
+        BorderThickness = new Thickness(ChromeTokens.WindowBorderThickness),
+        CornerRadius = new CornerRadius(ChromeTokens.WindowCornerRadius),
+        ClipToBounds = true,
     };
     private Anim.Handle? _pinRingFade;
     private readonly List<Anim.Handle> _topRevealMotion = [];
@@ -165,6 +166,10 @@ internal sealed partial class PadWindow
     /// <summary>Builds the pad, attaches its chrome layers, and connects pointer behavior.</summary>
     private void BuildLayout()
     {
+        _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.CornerRowHeight);
+        _bottomLayer.Height = ChromeTokens.PagerStripHeight;
+        _icons.Spacing = ChromeTokens.IconSpacing;
+        _icons.Margin = new Thickness(0, 0, ChromeTokens.BarEdgeInset, 0);
         AddHandler(KeyDownEvent, OnSaveFailureKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnSaveFailurePointerPressed, RoutingStrategies.Tunnel);
         var drag = new Border { Background = Brushes.Transparent };
@@ -301,6 +306,10 @@ internal sealed partial class PadWindow
     private void RebuildChrome()
     {
         var p = _palette;
+        _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.CornerRowHeight);
+        _bottomLayer.Height = ChromeTokens.PagerStripHeight;
+        _icons.Spacing = ChromeTokens.IconSpacing;
+        _icons.Margin = new Thickness(0, 0, ChromeTokens.BarEdgeInset, 0);
         _icons.Children.Clear();
         // The repo launch route is the only copy with a badge.
         _badges.Children.Clear();
@@ -582,7 +591,7 @@ internal sealed partial class PadWindow
         if (Sliding)
         {
             _content.RowDefinitions[0].Height = new GridLength(0);
-            _top.Height = ChromeTokens.DockedRowHeight; _top.VerticalAlignment = VerticalAlignment.Top;
+            _top.Height = ChromeTokens.CornerRowHeight; _top.VerticalAlignment = VerticalAlignment.Top;
             _topLayer.Children.Add(_top);
             _topLayer.IsVisible = true;
             if (Settings.Bars == "overlay") _bottomLayer.IsVisible = true;
@@ -592,7 +601,7 @@ internal sealed partial class PadWindow
         }
         else
         {
-            _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.DockedRowHeight);
+            _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.CornerRowHeight);
             _top.Height = double.NaN;
             Grid.SetRow(_top, 0);
             _content.Children.Insert(0, _top);
