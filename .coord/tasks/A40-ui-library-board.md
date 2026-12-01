@@ -8,7 +8,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 2 | A40c-button-tip | Medium | landed 3750526 | rest |
 | 3 | A40d-toggles-inputs | Medium | landed d7be9cf1 (Codex review still pending; Survival waived) | A40f |
 | 4 | A40e-lists-menus | Medium | landed 9fa8bed5 (menu polish follow-up: cache flyout, dim disabled rows/icons, ease dropdown/hero animation) | A39d |
-| 5 | A40f-settings-kit | Medium | queued | A39c |
+| 5 | A40f-settings-kit | Medium | starting | A39c |
 | 6 | A40g-status-feedback | Medium | queued | |
 | 7 | A40h-retire-kit | Low | queued | |
 | 8 | A40-final-lab-check | Low | queued: full side-by-side vs lab out101 with the library used in the real app (user, 2026-11-30; replaces per-child lab checks) | |
