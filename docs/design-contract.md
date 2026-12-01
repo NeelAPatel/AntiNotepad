@@ -61,6 +61,9 @@ Drawn controls use the same roles as equivalent controls. Their geometry may sca
 | Editor structural marks | `Shape.Thin`, `Paint.MarkerFaint` and `Paint.MarkerStrong`; drawn marks follow content geometry. |
 | UiButton | `ButtonTokens`, palette roles and `MotionTokens.HoverWash`; Plain, Outlined, Filled and Tonal share the approved state recipe. |
 | Tip | `TooltipTokens`, `TimingTokens.TooltipDelayMs`, `Shape` and `Typography`; stock popup with one card content. |
+| ChoiceField | `ListTokens`, `ButtonTokens.Box`, `Paint`, `Marks` and `MotionTokens`; a stock ComboBox under the approved 32/40 px choice face. |
+| ListRow and RowHighlight | `ListTokens`, `Paint`, `Marks` and `MotionTokens.HoverWash`; selection tint sits under the independent pointer wash. |
+| MenuStyle | `MenuTokens`, `ListTokens`, `Paint`, `Marks` and `MotionTokens`; stock MenuFlyout rows and a prebuilt first-open presenter. |
 
 
 ## Token and icon registry
@@ -151,10 +154,6 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.IconGlyphSize` | `16` | `ChromeTokens.cs` |
 | `ChromeTokens.IconSpacing` | `Space.Xs` | `ChromeTokens.cs` |
 | `ChromeTokens.MaterialPictureHeight` | `48` | `ChromeTokens.cs` |
-| `ChromeTokens.MenuActionRowHeight` | `52` | `ChromeTokens.cs` |
-| `ChromeTokens.MenuIconColumnWidth` | `28` | `ChromeTokens.cs` |
-| `ChromeTokens.MenuPopupMinWidth` | `224` | `ChromeTokens.cs` |
-| `ChromeTokens.MenuRowHeight` | `32` | `ChromeTokens.cs` |
 | `ChromeTokens.MetaSpacing` | `Space.S` | `ChromeTokens.cs` |
 | `ChromeTokens.Midpoint` | `0.5` | `ChromeTokens.cs` |
 | `ChromeTokens.MidpointMaskAlpha` | `0.5` | `ChromeTokens.cs` |
@@ -216,7 +215,6 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.ScreenPictureHeight` | `64` | `ChromeTokens.cs` |
 | `ChromeTokens.SearchOverlayBottomMargin` | `PagerStripHeight - PillInset` | `ChromeTokens.cs` |
 | `ChromeTokens.SearchResultCardHeight` | `152` | `ChromeTokens.cs` |
-| `ChromeTokens.SettingsDropdownHeight` | `48` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsIconBoxSize` | `20` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsPageMaxWidth` | `780` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsPrimaryRowMinHeight` | `64` | `ChromeTokens.cs` |
@@ -341,6 +339,24 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.UiTab` | `Fluent 0xF592` | `Icons.cs` |
 | `Icons.Undo` | `Segoe 0xE7A7` | `Icons.cs` |
 | `Icons.VerticalScroll` | `Fluent 0xE077` | `Icons.cs` |
+| `ListTokens.CheckColumn` | `24` | `ListTokens.cs` |
+| `ListTokens.ChoiceChevronColumn` | `32` | `ListTokens.cs` |
+| `ListTokens.ChoiceChevronSize` | `16` | `ListTokens.cs` |
+| `ListTokens.ChoiceFocusLine` | `2` | `ListTokens.cs` |
+| `ListTokens.ChoiceMinWidth` | `180` | `ListTokens.cs` |
+| `ListTokens.ChoiceTextInset` | `10` | `ListTokens.cs` |
+| `ListTokens.DisabledFill` | `.07` | `ListTokens.cs` |
+| `ListTokens.DisabledInk` | `.38` | `ListTokens.cs` |
+| `ListTokens.DisabledSecondary` | `.30` | `ListTokens.cs` |
+| `ListTokens.PopupMaxHeight` | `8 * RowHeight + 8` | `ListTokens.cs` |
+| `ListTokens.PopupOffset` | `4` | `ListTokens.cs` |
+| `ListTokens.PopupPadding` | `4` | `ListTokens.cs` |
+| `ListTokens.PopupRise` | `4` | `ListTokens.cs` |
+| `ListTokens.RowGap` | `10` | `ListTokens.cs` |
+| `ListTokens.RowHeight` | `32` | `ListTokens.cs` |
+| `ListTokens.RowIconColumn` | `32` | `ListTokens.cs` |
+| `ListTokens.RowInset` | `4` | `ListTokens.cs` |
+| `ListTokens.WheelStep` | `48` | `ListTokens.cs` |
 | `Marks.ChevronDownData` | `"M4 6 L8 10 L12 6"` | `Marks.cs` |
 | `Marks.ChevronRightData` | `"M6 4 L10 8 L6 12"` | `Marks.cs` |
 | `Marks.ChevronUpData` | `"M4 10 L8 6 L12 10"` | `Marks.cs` |
@@ -348,6 +364,25 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Marks.Size` | `16` | `Marks.cs` |
 | `Marks.Stroke` | `1.5` | `Marks.cs` |
 | `Marks.TickData` | `"M3 8.5 L6.2 11.5 L13 4.5"` | `Marks.cs` |
+| `MenuTokens.DisabledInkAlpha` | `.62` | `MenuTokens.cs` |
+| `MenuTokens.Gap` | `10` | `MenuTokens.cs` |
+| `MenuTokens.HeroColumnsMinWidth` | `4 * HeroWidth + 3 * HeroDividerColumn` | `MenuTokens.cs` |
+| `MenuTokens.HeroDisabledOpacity` | `Paint.DisabledIcon` | `MenuTokens.cs` |
+| `MenuTokens.HeroDividerColumn` | `9` | `MenuTokens.cs` |
+| `MenuTokens.HeroDividerInset` | `12` | `MenuTokens.cs` |
+| `MenuTokens.HeroHeight` | `56` | `MenuTokens.cs` |
+| `MenuTokens.HeroIconSize` | `20` | `MenuTokens.cs` |
+| `MenuTokens.HeroLabelGap` | `4` | `MenuTokens.cs` |
+| `MenuTokens.HeroWidth` | `64` | `MenuTokens.cs` |
+| `MenuTokens.IconGlyphSize` | `16` | `MenuTokens.cs` |
+| `MenuTokens.IconSize` | `20` | `MenuTokens.cs` |
+| `MenuTokens.RowHeight` | `32` | `MenuTokens.cs` |
+| `MenuTokens.SeparatorMargin` | `4` | `MenuTokens.cs` |
+| `MenuTokens.ShortcutInset` | `24` | `MenuTokens.cs` |
+| `MenuTokens.SubmenuChevronInset` | `8` | `MenuTokens.cs` |
+| `MenuTokens.SubmenuChevronOverlap` | `-4` | `MenuTokens.cs` |
+| `MenuTokens.SubmenuHorizontalOffset` | `2` | `MenuTokens.cs` |
+| `MenuTokens.SubmenuVerticalOffset` | `-5` | `MenuTokens.cs` |
 | `Paint.AccentPen` | `.9` | `Paint.cs` |
 | `Paint.CardBorderOff` | `.3` | `Paint.cs` |
 | `Paint.CardBorderOn` | `.9` | `Paint.cs` |

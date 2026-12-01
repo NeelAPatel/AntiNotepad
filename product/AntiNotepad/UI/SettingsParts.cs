@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Lists;
 using AntiNotepad.UI.Controls.Toggles;
 using AntiNotepad.UI.Controls.Inputs;
 
@@ -227,51 +228,17 @@ internal sealed partial class SettingsWindow
         return control;
     }
 
-    /// <summary>A dropdown in the pad's own colours: the current choice and a chevron, opening a short list.</summary>
-    private Control Dropdown(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick, double minWidth = 160)
-    {
-        var title = _controlTitle;
-        var label = Kit.Text(options.FirstOrDefault(o => o.Value == current).Label ?? current, _p.Ink, Typography.Body);
-        var face = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(Space.M, Space.M) };
-        face.Children.Add(label);
-        var chevron = new Controls.GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconSmall) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Space.M, 0, 0, 0) };
-        Grid.SetColumn(chevron, 1); face.Children.Add(chevron);
-        var box = new Border { Height = ChromeTokens.Size.SettingsDropdownHeight, MinWidth = minWidth, CornerRadius = new CornerRadius(Shape.Control), BorderBrush = Line, BorderThickness = new Thickness(Shape.Thin), Background = new SolidColorBrush(_p.Surface), Child = face };
-        var button = Kit.Plain(box, _p, radius: Shape.Control);
-        var list = new StackPanel { Spacing = Space.Nudge };
-        var popup = new Popup
+    /// <summary>Builds the shared stock choice field for a Settings value.</summary>
+    private Control Dropdown(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick, double minWidth = ListTokens.ChoiceMinWidth) =>
+        new ChoiceField(_p, new ChoiceSpec
         {
-            PlacementTarget = button,
-            Placement = PlacementMode.BottomEdgeAlignedLeft,
-            IsLightDismissEnabled = true,
-            VerticalOffset = 4,
-            Child = new Border
-            {
-                Background = new SolidColorBrush(_p.Surface),
-                BorderBrush = new SolidColorBrush(_p.Faint, Paint.PopupBorder),
-                BorderThickness = new Thickness(Shape.Thin),
-                CornerRadius = new CornerRadius(Shape.Popup),
-                Padding = new Thickness(Space.Xs),
-                MinWidth = minWidth,
-                Child = list,
-                BoxShadow = new BoxShadows(new BoxShadow { Blur = Shape.DropdownShadowBlur, OffsetY = Shape.PopupShadowOffsetY, Color = Color.FromArgb(_p.Dark ? Shape.PopupShadowDarkAlpha : Shape.PopupShadowLightAlpha, 0, 0, 0) }),
-            },
-        };
-        foreach (var (value, text) in options)
-        {
-            var item = Kit.Text(text, value == current ? _p.Ink : _p.Muted, Typography.Body, value == current ? Typography.Strong : Typography.Regular);
-            item.Margin = new Thickness(Space.M, Space.S);
-            var row = Kit.Plain(item, _p, radius: 4);
-            row.HorizontalAlignment = HorizontalAlignment.Stretch;
-            if (value == current && row.Content is Border b) b.Background = new SolidColorBrush(_p.Accent, Paint.Selected(_p.Dark));
-            var v = value;
-            row.Click += (_, _) => { popup.IsOpen = false; label.Text = text; Avalonia.Automation.AutomationProperties.SetName(button, title + ", " + text); pick(v); };
-            list.Children.Add(row);
-        }
-        button.Click += (_, _) => popup.IsOpen = !popup.IsOpen;
-        Avalonia.Automation.AutomationProperties.SetName(button, title + ", " + label.Text);
-        return new Panel { Children = { button, popup } };
-    }
+            Options = options.Select(option => new ChoiceOption(option.Value, option.Label)).ToArray(),
+            SelectedValue = current,
+            FallbackLabel = current,
+            Name = _controlTitle,
+            MinWidth = minWidth,
+            Changed = pick,
+        });
 
     /// <summary>A small text button (Change, Restore, Show). <paramref name="primary"/> fills it with the accent for the one action that changes something.</summary>
     private Button TextButton(string text, System.Action click, bool primary = false)

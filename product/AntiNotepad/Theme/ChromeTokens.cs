@@ -99,8 +99,6 @@ internal static class ChromeTokens
         public const double ShortcutDialogWidth = 420;
         public const double SettingsSearchFieldHeight = 32;
         public const double CompletionWindowMinWidth = 300, CompletionWindowWidth = 340;
-        public const double MenuPopupMinWidth = 224;
-        public const double MenuActionRowHeight = 52, MenuRowHeight = 32, MenuIconColumnWidth = 28;
         public const double PadWindowMinWidth = 320, PadWindowMinHeight = 260;
         public const double ToastMaxWidth = 380, ToastTextMaxWidth = 300, SaveFailureReasonMaxWidth = 380;
         public const double SaveFailureCardMaxWidth = 420, SaveFailureCardMinWidth = 240;
@@ -108,7 +106,6 @@ internal static class ChromeTokens
         public const double SettingsPrimaryRowMinHeight = 64, SettingsSecondaryRowMinHeight = 56;
         public const double SettingsSubrowIndent = 48;
         public const double SettingsTextBoxMinHeight = 40, SettingsTextBoxMaxHeight = 68;
-        public const double SettingsDropdownHeight = 48;
         public const double SettingsSampleFieldWidth = 160;
         public const double SettingsSampleSliderWidth = 180;
         public const double SettingsIconBoxSize = 20;

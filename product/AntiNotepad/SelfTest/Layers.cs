@@ -50,6 +50,7 @@ internal static partial class SelfTest
         new("Motion", "Model"),
         new("UI.Controls", null, TargetKind: LayerTargetKind.UiFeatureNamespace),
         new("UI.Controls", "Model"),
+        new("UI.Controls", "Editor"),
         new("Theme", "UI"),
         new("Theme", "Editor"),
         new("Platform", "UI"),
