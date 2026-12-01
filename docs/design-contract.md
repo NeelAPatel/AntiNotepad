@@ -41,10 +41,10 @@ The shared selection and field controls follow these lab decisions: selection ti
 | `product/AntiNotepad/Editor/PadView.cs` | 1075 | Holds the editor view, its setup, and input handling. |
 | `product/AntiNotepad/SelfTest/Editor.cs` | 635 | Groups editor behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/Store.cs` | 697 | Groups store behavior checks and their shared test helpers. |
-| `product/AntiNotepad/SelfTest/UI.cs` | 1483 | Groups UI behavior checks and their shared test helpers. |
+| `product/AntiNotepad/SelfTest/UI.cs` | 1484 | Groups UI behavior checks and their shared test helpers. |
 | `product/AntiNotepad/UI/PadWindow.Layout.cs` | 895 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 683 | Owns pad window behavior and coordinates its partial implementations. |
-| `product/AntiNotepad/UI/SettingsWindow.cs` | 1027 | Owns settings window navigation, page construction, and interaction. |
+| `product/AntiNotepad/UI/SettingsWindow.cs` | 1033 | Owns settings window navigation, page construction, and interaction. |
 <!-- design-size-exceptions:end -->
 
 ## Custom controls
@@ -220,6 +220,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.SettingsIconBoxSize` | `20` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsPageMaxWidth` | `780` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsPrimaryRowMinHeight` | `64` | `ChromeTokens.cs` |
+| `ChromeTokens.SettingsSampleFieldWidth` | `160` | `ChromeTokens.cs` |
+| `ChromeTokens.SettingsSampleSliderWidth` | `180` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSearchFieldHeight` | `32` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSecondaryRowMinHeight` | `56` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSubrowIndent` | `48` | `ChromeTokens.cs` |

@@ -191,6 +191,8 @@ internal sealed partial class SettingsWindow : Window
 
     private void AfterSet(bool rows)
     {
+        // Rebuilt controls read these switches when built, so they must be current before any rebuild below.
+        ApplyExperimental(S);
         // A new chrome button box needs the header's close button rebuilt, so the whole window restyles.
         if (!Equals(_p, _host.CurrentPalette) || _builtBox != ButtonTokens.Box) { _p = _host.CurrentPalette; RebuildWithFocus(Restyle); return; }
         ApplyLook();

@@ -201,6 +201,23 @@ internal static partial class SelfTest
             Expect(!ControlContrast.Strict && ButtonTokens.Box == ButtonTokens.Target, "default experimental settings apply lab colors and the 32 px box");
         }
         finally { ControlContrast.Strict = false; ButtonTokens.Box = buttonBox; }
+        // Flipping Control colors through the settings service must reach ControlContrast.Strict before the page rebuilds its rows.
+        try
+        {
+            var service = new AntiNotepad.Model.SettingsService(new AntiNotepad.Model.Settings());
+            service.Changed += _ => AntiNotepad.UI.SettingsWindow.ApplyExperimental(service.Current);
+            var lightPalette = Palette.All.First(candidate => !candidate.Dark && Contrast.EnsureOn(candidate.Faint, candidate.Surface, Contrast.Mark) != candidate.Faint);
+            SolidColorBrush? FieldBorder() => new AntiNotepad.UI.Controls.Inputs.TextField(lightPalette, new AntiNotepad.UI.Controls.Inputs.TextFieldSpec { Placeholder = "p" })
+                .GetLogicalDescendants().OfType<Border>().FirstOrDefault(border => border.BorderThickness == new Thickness(FieldTokens.Border))?.BorderBrush as SolidColorBrush;
+            var labBorder = FieldBorder()?.Color;
+            service.Update(settings => settings.ControlColors = "strict");
+            Expect(ControlContrast.Strict, "Control colors strict reaches ControlContrast.Strict when the update returns");
+            var strictBorder = FieldBorder()?.Color;
+            Expect(labBorder == lightPalette.Faint && strictBorder is { } strictColor && strictColor != labBorder, "a field built after the flip wears the strict border, not the lab raw one");
+            service.Update(settings => settings.ControlColors = "lab");
+            Expect(!ControlContrast.Strict && FieldBorder()?.Color == labBorder, "flipping back restores the lab field border");
+        }
+        finally { ControlContrast.Strict = false; }
         var sections = (System.Collections.IEnumerable)typeof(AntiNotepad.UI.SettingsWindow).GetField("Sections", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         Expect(sections.Cast<object>().Last().ToString()!.Contains("experimental"), "Experimental is the last Settings page");
 
