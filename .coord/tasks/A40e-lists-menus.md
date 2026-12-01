@@ -1,7 +1,7 @@
 # A40e-lists-menus: dropdown, list rows, row highlight and menus as library controls
 
 Tier: Medium · new library families, Settings dropdowns, pad right-click menu, lab match
-State: checking
+State: hand-tested
 Branch: `refactor/A40e-lists-menus` in `.claude/worktrees/refactor/A40e-lists-menus` (off `refactor/A40-ui-library` 9ec712ac; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
@@ -68,3 +68,7 @@ Verdict: accepted pending hand test
 - Gate (tip after fixes): build 0 warnings, selftest, seam, tokens, contract, format, size PASS; Scope WARN (new `Lists/` and `Menus/` helper files beyond the card list, loose scope); Survival FAIL, reasons: `Design.cs` DesignHash (changes with any token or draw change); `SettingsParts` Popup placement lines (A40d) and `GlyphIcon` chevron (A40c): the old `Dropdown` is replaced by `ChoiceField` on purpose; `PadMenu` `Tip.Set` and usings: hero tooltips moved into `MenuStyle`; the rest (`ButtonTokens` tint alias, `Kit.IconButton`, `PadWindow` buttons, `SettingsWindow` glyph, `Controls.Buttons` builder check) are A40c lines already changed by A40d and accepted by the A40 manager (T24-survival-exceptions).
 - Bounds: within plan. Differences from lab, on purpose: decision 32 disabled .5 on face and hero cells; fourth Delete hero cell (menu 283 px wide); hero cell tooltips.
 - Not done: Settings open-time before/after line (needs a live run; see Hand test).
+
+## Hand test
+User, 2026-12-01 (verbatim): "The dropdowns work as intended but the animation is really poor. make a note of this in parent chat, ill accept it for now." Menu: "Visibly shown but needs polish in terms of animation and responsiveness. especially the hero cells. Dimmed/Disabled options are still too close to white + icons dont dim". Dropdowns again: "Definitely needs polish for animation and repsonsiveness". Overall: "good first pass for now. Hand test is complete".
+Follow-ups for the A40 manager (not fixed here): dropdown and menu animation and responsiveness polish (hero cells most); disabled menu rows and icons: stronger dim, icons must dim too. Settings open-time line not taken (needs a live run).
