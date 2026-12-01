@@ -219,7 +219,7 @@ internal sealed class SegmentedControl : Grid
     }
 
     private void UpdateLabelInk(int index) => _labels[index].Foreground = new SolidColorBrush(
-        TogglePaint.OptionInk(_palette, index == _selected, _washLevels[index]));
+        TogglePaint.OptionInk(_palette, index == _selected));
 
     private void PlaceTarget(bool firstLayout, bool animate = true)
     {

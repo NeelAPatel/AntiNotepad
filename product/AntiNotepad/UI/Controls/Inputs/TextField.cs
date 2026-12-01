@@ -34,10 +34,10 @@ internal sealed class TextField : Grid
     public TextField(Palette p, TextFieldSpec spec)
     {
         _p = p; _spec = spec; _committed = spec.Text;
-        Box = new TextBox { Text = spec.Text, Height = FieldTokens.BoxHeight, MinWidth = FieldTokens.TextMinWidth, Padding = default, VerticalContentAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, BorderThickness = default, Foreground = new SolidColorBrush(spec.ReadOnly ? Contrast.EnsureOn(p.Muted, p.Surface, Contrast.Text) : p.Ink), CaretBrush = new SolidColorBrush(p.Caret), SelectionBrush = new SolidColorBrush(p.Accent, FieldTokens.Selection), SelectionForegroundBrush = new SolidColorBrush(p.Ink), FocusAdorner = null, IsReadOnly = spec.ReadOnly };
+        Box = new TextBox { Text = spec.Text, Height = FieldTokens.BoxHeight, MinWidth = FieldTokens.TextMinWidth, Padding = default, VerticalContentAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, BorderThickness = default, Foreground = new SolidColorBrush(spec.ReadOnly ? ControlContrast.Text(p.Muted, p.Surface) : p.Ink), CaretBrush = new SolidColorBrush(p.Caret), SelectionBrush = new SolidColorBrush(p.Accent, FieldTokens.Selection), SelectionForegroundBrush = new SolidColorBrush(p.Ink), FocusAdorner = null, IsReadOnly = spec.ReadOnly };
         FieldChrome.StripChrome(Box);
         AutomationProperties.SetName(Box, spec.Name ?? (spec.Search ? "Search" : "Text field"));
-        _placeholder = new TextBlock { Text = spec.Placeholder, Foreground = new SolidColorBrush(Contrast.EnsureOn(p.Faint, p.Surface, Contrast.Text)), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        _placeholder = new TextBlock { Text = spec.Placeholder, Foreground = new SolidColorBrush(ControlContrast.Placeholder(p.Faint, p.Surface)), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
         var edit = new Grid { Margin = new Thickness(spec.Search ? 0 : FieldTokens.TextInset, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { Box, _placeholder } };
         var columns = new Grid { ColumnDefinitions = new ColumnDefinitions((spec.Search ? $"{FieldTokens.IconCell},*," : "*,") + (spec.ClearButton && !spec.ReadOnly ? FieldTokens.IconCell : 0)), Background = Brushes.Transparent };
         if (spec.Search) columns.Children.Add(Icon(Icons.FieldSearch));
@@ -49,7 +49,7 @@ internal sealed class TextField : Grid
         _wash = new Border { CornerRadius = new CornerRadius(Shape.Control), IsHitTestVisible = false };
         _error = new Border { CornerRadius = new CornerRadius(Shape.Control), Background = new SolidColorBrush(p.Error, FieldTokens.ErrorWash), Opacity = 0, IsHitTestVisible = false };
         _underline = new Border { Height = FieldTokens.FocusLine, VerticalAlignment = VerticalAlignment.Bottom, Background = new SolidColorBrush(Contrast.EnsureOn(p.Accent, p.Surface, Contrast.Mark)), Opacity = 0, IsHitTestVisible = false };
-        _face = new Border { Height = FieldTokens.FaceHeight, ClipToBounds = true, CornerRadius = new CornerRadius(Shape.Control), BorderThickness = new Thickness(FieldTokens.Border), BorderBrush = new SolidColorBrush(Contrast.EnsureOn(p.Faint, p.Surface, Contrast.Mark)), Background = new SolidColorBrush(p.Surface), Child = new Grid { Children = { _wash, _error, columns, _underline } } };
+        _face = new Border { Height = FieldTokens.FaceHeight, ClipToBounds = true, CornerRadius = new CornerRadius(Shape.Control), BorderThickness = new Thickness(FieldTokens.Border), BorderBrush = new SolidColorBrush(ControlContrast.Mark(p.Faint, p.Surface)), Background = new SolidColorBrush(p.Surface), Child = new Grid { Children = { _wash, _error, columns, _underline } } };
         Children.Add(_face);
         Box.TextChanged += (_, _) => { Refresh(); spec.Changed?.Invoke(Value); };
         Box.GotFocus += (_, _) => { SetHover(0); Refresh(); }; Box.LostFocus += (_, _) => { SetHover(IsPointerOver && !spec.ReadOnly ? 1 : 0); Refresh(); };
@@ -113,7 +113,7 @@ internal sealed class TextField : Grid
     private void RefreshInk()
     {
         _underline.Background = new SolidColorBrush(FieldPaint.MarkInk(_p, _p.Accent, _hover, _error.Opacity));
-        _placeholder.Foreground = new SolidColorBrush(FieldPaint.TextInk(_p, _p.Faint, _hover, _error.Opacity));
+        _placeholder.Foreground = new SolidColorBrush(ControlContrast.Placeholder(_p.Faint, _p.Surface));
         var enabled = FieldPaint.TextInk(_p, _spec.ReadOnly ? _p.Muted : _p.Ink, _hover, _error.Opacity);
         Box.Foreground = new SolidColorBrush(FieldPaint.Mix(enabled, _p.Muted, _disabled));
     }
@@ -140,7 +140,7 @@ internal sealed class TextField : Grid
         Value = state == "Placeholder" ? "" : state is "Typing" or "Clear hover" or "Clear pressed" ? "Example" : _spec.Text;
         _error.Opacity = state == "Error" ? 1 : 0;
         RefreshInk();
-        _face.BorderBrush = new SolidColorBrush(state == "Error" ? _p.Error : Contrast.EnsureOn(_p.Faint, _p.Surface, Contrast.Mark));
+        _face.BorderBrush = new SolidColorBrush(state == "Error" ? _p.Error : ControlContrast.Mark(_p.Faint, _p.Surface));
         SetHover(state == "Hover" && !_spec.ReadOnly ? 1 : 0);
         SetClear(state == "Clear hover" ? 1 : state == "Clear pressed" ? 2 : 0, true);
         Refresh();

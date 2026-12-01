@@ -84,22 +84,39 @@ internal static partial class SelfTest
         }
         finally { CultureInfo.CurrentCulture = savedCulture; }
 
-        foreach (var palette in Palette.All)
-            foreach (var accent in Palette.Accents.Select(a => (string?)a.Hex).Prepend(null))
+        try
+        {
+            foreach (var strict in new[] { true, false })
             {
-                var theme = palette.Customize(accent, "default");
-                foreach (var level in new[] { 0.0, 1.0, 2.0 })
-                    foreach (var error in new[] { 0.0, 1.0 })
-                        foreach (var preferred in new[] { theme.Ink, theme.Muted, theme.Faint })
-                            Expect(Contrast.Ratio(FieldPaint.TextInk(theme, preferred, level, error), FieldPaint.Surface(theme, level, error)) >= Contrast.Text,
-                                $"field text states {theme.Id}");
-                foreach (var error in new[] { 0.0, 1.0 })
-                    Expect(Contrast.Ratio(FieldPaint.MarkInk(theme, theme.Accent, 0, error), FieldPaint.Surface(theme, 0, error)) >= Contrast.Mark,
-                        $"field focus error state {theme.Id}");
-                Expect(Contrast.Ratio(theme.Ink, theme.Surface) >= Contrast.Text, $"field text {theme.Id}");
-                Expect(Contrast.Ratio(Contrast.EnsureOn(theme.Ink, theme.Surface, Contrast.Mark), theme.Surface) >= Contrast.Mark, $"field glyph {theme.Id}");
-                Expect(Contrast.Ratio(Contrast.EnsureOn(theme.Accent, theme.Surface, Contrast.Mark), theme.Surface) >= Contrast.Mark, $"field focus {theme.Id}");
+                ControlContrast.Strict = strict;
+                foreach (var palette in Palette.All)
+                    foreach (var accent in Palette.Accents.Select(a => (string?)a.Hex).Prepend(null))
+                    {
+                        var theme = palette.Customize(accent, "default");
+                        Expect(Contrast.Ratio(theme.Ink, theme.Surface) >= Contrast.Text, $"field text {theme.Id}");
+                        if (!strict)
+                        {
+                            Expect(FieldPaint.TextInk(theme, theme.Muted, 0) == theme.Muted && FieldPaint.MarkInk(theme, theme.Faint, 0) == theme.Faint, $"lab raw field colors {theme.Id}");
+                            continue;
+                        }
+                        foreach (var level in new[] { 0.0, 1.0, 2.0 })
+                            foreach (var error in new[] { 0.0, 1.0 })
+                            {
+                                foreach (var preferred in new[] { theme.Ink, theme.Muted, theme.Faint })
+                                    Expect(Contrast.Ratio(FieldPaint.TextInk(theme, preferred, level, error), FieldPaint.Surface(theme, level, error)) >= Contrast.Text, $"strict field text states {theme.Id}");
+                                Expect(Contrast.Ratio(FieldPaint.MarkInk(theme, theme.Faint, level, error), FieldPaint.Surface(theme, level, error)) >= Contrast.Mark, $"strict field border states {theme.Id}");
+                            }
+                        Expect(Contrast.Ratio(ControlContrast.Placeholder(theme.Faint, theme.Surface), theme.Surface) >= Contrast.Text, $"strict placeholder {theme.Id}");
+                        Expect(Contrast.Ratio(ControlContrast.Mark(theme.Accent, theme.Surface), theme.Surface) >= Contrast.Mark, $"strict accent mark {theme.Id}");
+                    }
             }
+            // Default mode: the lab's own placeholder rule (3:1) and raw Faint, Muted values.
+            ControlContrast.Strict = false;
+            foreach (var theme in Palette.All)
+                Expect(ControlContrast.Placeholder(theme.Faint, theme.Surface) == Contrast.EnsureOn(theme.Faint, theme.Surface, Contrast.Mark)
+                    && ControlContrast.Mark(theme.Accent, theme.Surface) == theme.Accent, $"lab placeholder and accent {theme.Id}");
+        }
+        finally { ControlContrast.Strict = false; }
         report = failures.Count == 0 ? "input recipes, geometry and ranges pass" : string.Join(", ", failures);
         return failures.Count == 0;
     }

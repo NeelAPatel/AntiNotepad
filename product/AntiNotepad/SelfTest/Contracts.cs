@@ -331,6 +331,7 @@ internal static partial class SelfTest
             new("shared-control-hover", "Selection and field hover washes use the single 83 ms duration.", "A40d-toggles-inputs", controlsInputs, null),
             new("field-bottom-focus", "Text and number focus use a 2 px bottom accent line.", "A40d-toggles-inputs", controlsInputs, "Tab and click both fields in the dev preview."),
             new("control-disabled-opacity", "Disabled controls fade as a whole to .5 over 160 ms.", "A40d-toggles-inputs", controlsToggles, "Disable parent groups and compare the lab."),
+            new("control-lab-colors", "Library controls use the lab's raw colors unless ControlContrast.Strict is on; the selected label never changes color when pressed.", "A40d-toggles-inputs", controlsToggles, "Compare a Paper and an Ink pad with the lab; press a selected segment."),
         ];
 
         var passed = 0;

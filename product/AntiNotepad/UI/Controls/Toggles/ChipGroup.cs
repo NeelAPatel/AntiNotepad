@@ -187,7 +187,7 @@ internal sealed class ChipGroup : Grid
 
     private void UpdateLabel(int index)
     {
-        _labels[index].Foreground = new SolidColorBrush(TogglePaint.OptionInk(_palette, _selected[index], _washLevels[index], _tints[index].Opacity));
+        _labels[index].Foreground = new SolidColorBrush(TogglePaint.OptionInk(_palette, _selected[index], _tints[index].Opacity));
         _labels[index].FontWeight = _selected[index] ? Typography.Strong : Typography.Regular;
     }
 

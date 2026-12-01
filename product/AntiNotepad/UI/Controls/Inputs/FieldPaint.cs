@@ -15,11 +15,11 @@ internal static class FieldPaint
 
     /// <summary>Keeps editable, placeholder and helper text readable over the current face.</summary>
     public static Color TextInk(Palette p, Color preferred, double hover, double error = 0) =>
-        Contrast.EnsureOn(preferred, Surface(p, hover, error), Contrast.Text);
+        ControlContrast.Text(preferred, Surface(p, hover, error));
 
     /// <summary>Keeps field outlines and focus lines visible over every enabled face state.</summary>
     public static Color MarkInk(Palette p, Color preferred, double hover, double error = 0) =>
-        Contrast.EnsureOn(preferred, Surface(p, hover, error), Contrast.Mark);
+        ControlContrast.Mark(preferred, Surface(p, hover, error));
 
     public static double DisabledOpacity(double amount) => 1 - amount * (1 - Paint.DisabledIcon);
     public static Color Mix(Color a, Color b, double t) => Color.FromArgb(L(a.A, b.A, t), L(a.R, b.R, t), L(a.G, b.G, t), L(a.B, b.B, t));

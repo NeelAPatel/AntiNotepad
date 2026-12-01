@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using AntiNotepad.Theme;
 using AntiNotepad.UI.Controls.Toggles;
@@ -94,40 +95,73 @@ internal static partial class SelfTest
         Expect(chips.Selected.SequenceEqual([false, false, false]), "chip preview supports the pressed state");
 
         var switchSpec = new UiToggleSpec();
-        foreach (var basePalette in Palette.All)
-            foreach (var accent in Palette.Accents.Select(value => (string?)value.Hex).Prepend(null))
+        string? Label(Button hit) => hit.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault()?.Foreground is SolidColorBrush b ? b.Color.ToString() : null;
+        try
+        {
+            // Strict: 4.5:1 text and 3:1 marks everywhere; default: the lab's raw colors.
+            foreach (var strict in new[] { true, false })
             {
-                var p = basePalette.Customize(accent, "default");
-                foreach (var selected in new[] { false, true })
-                {
-                    foreach (var wash in new[] { 0.0, ToggleTokens.Hover(p.Dark), ToggleTokens.Pressed(p.Dark) })
+                ControlContrast.Strict = strict;
+                foreach (var basePalette in Palette.All)
+                    foreach (var accent in Palette.Accents.Select(value => (string?)value.Hex).Prepend(null))
                     {
-                        var baseFill = Contrast.Over(p.Accent, selected ? Paint.SelectedTint(p.Dark) : 0, p.Surface);
-                        var surface = Contrast.Over(p.Ink, wash, baseFill);
-                        var textRatio = Contrast.Ratio(TogglePaint.OptionInk(p, selected, wash), surface);
-                        minimumText = Math.Min(minimumText, textRatio);
-                        Expect(textRatio >= Contrast.Text, $"segment/chip text contrast {p.Name}, selected={selected}, wash={wash:F2}: {textRatio:F3}:1");
+                        var p = basePalette.Customize(accent, "default");
+                        foreach (var selected in new[] { false, true })
+                        {
+                            foreach (var level in new[] { 0, 1, 2 })
+                            {
+                                var track = TogglePaint.SwitchFill(p, selected, level);
+                                var knob = TogglePaint.SwitchKnob(p, selected, level);
+                                if (strict)
+                                {
+                                    var knobRatio = Contrast.Ratio(knob, track);
+                                    minimumMark = Math.Min(minimumMark, knobRatio);
+                                    Expect(knobRatio >= Contrast.Mark, $"switch thumb contrast {p.Name}, selected={selected}, level={level}: {knobRatio:F3}:1");
+                                }
+                                else Expect(knob == (selected ? p.Canvas : p.Muted), $"lab switch knob {p.Name}, selected={selected}");
+                            }
 
-                        var borderRatio = Contrast.Ratio(TogglePaint.SwitchBorder(p, switchSpec, selected), p.Surface);
-                        minimumMark = Math.Min(minimumMark, borderRatio);
-                        Expect(borderRatio >= Contrast.Mark, $"switch border contrast {p.Name}, selected={selected}: {borderRatio:F3}:1");
-                        var track = TogglePaint.SwitchFill(p, selected, wash == 0 ? 0 : wash == ToggleTokens.Hover(p.Dark) ? 1 : 2);
-                        var knobRatio = Contrast.Ratio(TogglePaint.SwitchKnob(p, selected, wash == 0 ? 0 : wash == ToggleTokens.Hover(p.Dark) ? 1 : 2), track);
-                        minimumMark = Math.Min(minimumMark, knobRatio);
-                        Expect(knobRatio >= Contrast.Mark, $"switch thumb contrast {p.Name}, selected={selected}, wash={wash:F2}: {knobRatio:F3}:1");
+                            var tintSurface = Contrast.Over(p.Accent, Paint.SelectedTint(p.Dark) * (selected ? 1 : 0), p.Surface);
+                            var ink = TogglePaint.OptionInk(p, selected);
+                            var border = TogglePaint.SwitchBorder(p, switchSpec, selected);
+                            if (strict)
+                            {
+                                var textRatio = Contrast.Ratio(ink, tintSurface);
+                                minimumText = Math.Min(minimumText, textRatio);
+                                Expect(textRatio >= Contrast.Text, $"segment/chip text contrast {p.Name}, selected={selected}: {textRatio:F3}:1");
+                                var borderRatio = Contrast.Ratio(border, p.Surface);
+                                minimumMark = Math.Min(minimumMark, borderRatio);
+                                Expect(borderRatio >= Contrast.Mark, $"switch border contrast {p.Name}, selected={selected}: {borderRatio:F3}:1");
+                                foreach (var tintOpacity in new[] { 0.0, .25, .5, .75, 1.0 })
+                                    Expect(TogglePaint.HasOptionContrast(p, selected, tintOpacity), $"chip transition text contrast {p.Name}, selected={selected}, tint={tintOpacity:F2}");
+                            }
+                            else
+                            {
+                                Expect(ink == (selected ? p.Ink : p.Muted), $"lab label color {p.Name}, selected={selected}");
+                                Expect(border == (selected ? p.Accent : p.Muted), $"lab switch border {p.Name}, selected={selected}");
+                            }
+                        }
+
+                        var focus = Contrast.Over(p.Ink, Paint.FocusBorder, p.Surface);
+                        var focusRatio = Contrast.Ratio(focus, p.Surface);
+                        minimumMark = Math.Min(minimumMark, focusRatio);
+                        Expect(focusRatio >= Contrast.Mark, $"focus ring contrast {p.Name}: {focusRatio:F3}:1");
                     }
 
-                    foreach (var tintOpacity in new[] { 0.0, .25, .5, .75, 1.0 })
-                        foreach (var wash in new[] { 0.0, ToggleTokens.Hover(p.Dark), ToggleTokens.Pressed(p.Dark) })
-                            Expect(TogglePaint.HasOptionContrast(p, selected, wash, tintOpacity),
-                                $"chip transition text contrast {p.Name}, selected={selected}, tint={tintOpacity:F2}, wash={wash:F2}");
+                // The selected label keeps one color rested and pressed, in both modes, on every palette.
+                foreach (var basePalette in Palette.All)
+                {
+                    var segments = new SegmentedControl(basePalette, new SegmentedSpec { Options = ["One", "Two"], Selected = 0, Name = "Press test" });
+                    var chipsPressed = new ChipGroup(basePalette, new ChipSpec { Options = ["One", "Two"], Selected = [true, false], Name = "Press chips" });
+                    segments.ForcePreview("Rest"); var rested = Label(segments.Hits[0]);
+                    chipsPressed.ForcePreview("Rest"); var chipRested = Label(chipsPressed.Hits[0]);
+                    segments.ForcePreview("Pressed"); chipsPressed.ForcePreview("Pressed");
+                    Expect(rested is not null && rested == Label(segments.Hits[0]), $"segment selected label unchanged when pressed {basePalette.Name}, strict={strict}");
+                    Expect(chipRested is not null && chipRested == Label(chipsPressed.Hits[0]), $"chip selected label unchanged when pressed {basePalette.Name}, strict={strict}");
                 }
-
-                var focus = Contrast.Over(p.Ink, Paint.FocusBorder, p.Surface);
-                var focusRatio = Contrast.Ratio(focus, p.Surface);
-                minimumMark = Math.Min(minimumMark, focusRatio);
-                Expect(focusRatio >= Contrast.Mark, $"focus ring contrast {p.Name}: {focusRatio:F3}:1");
             }
+        }
+        finally { ControlContrast.Strict = false; }
 
         var sourceRoot = FindControlSourceRoot();
         Expect(sourceRoot is not null, "product source root found");
@@ -151,9 +185,9 @@ internal static partial class SelfTest
                 "hover and focus fades remain short with reduced motion enabled");
         }
 
-        Console.WriteLine($"TOGGLE contrast: {minimumText:F3}:1 text and {minimumMark:F3}:1 marks across palettes and accents");
+        Console.WriteLine($"TOGGLE strict contrast: {minimumText:F3}:1 text and {minimumMark:F3}:1 marks across palettes and accents");
         report = failures.Count == 0
-            ? $"switch, segmented and chip contracts pass; minimum contrast {minimumText:F3}:1 text, {minimumMark:F3}:1 marks"
+            ? $"switch, segmented and chip contracts pass; strict minimum {minimumText:F3}:1 text, {minimumMark:F3}:1 marks"
             : string.Join("; ", failures);
         return failures.Count == 0;
     }

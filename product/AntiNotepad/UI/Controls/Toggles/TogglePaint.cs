@@ -30,30 +30,28 @@ internal static class TogglePaint
     /// <summary>Returns the shared accent tint behind selected chips.</summary>
     public static Color SelectedTint(Palette p, ChipSpec spec) => Accent(p, Paint.SelectedTint(p.Dark));
 
-    /// <summary>Returns the label color after checking it against the selected tint and current wash.</summary>
-    public static Color OptionInk(Palette p, bool selected, double washAlpha = 0, double tintOpacity = -1)
+    /// <summary>Returns the label color; judged on the resting tint so hover and press never change it.</summary>
+    public static Color OptionInk(Palette p, bool selected, double tintOpacity = -1)
     {
         var tint = tintOpacity < 0 ? (selected ? 1 : 0) : tintOpacity;
         var surface = Contrast.Over(p.Accent, Paint.SelectedTint(p.Dark) * tint, p.Surface);
-        surface = Contrast.Over(p.Ink, washAlpha, surface);
-        return Contrast.EnsureOn(selected ? p.Ink : p.Muted, surface, Contrast.Text);
+        return ControlContrast.Text(selected ? p.Ink : p.Muted, surface);
     }
 
     /// <summary>Returns the switch border with enough contrast against the control surface.</summary>
     public static Color SwitchBorder(Palette p, UiToggleSpec spec, bool selected) =>
-        Contrast.EnsureOn(selected ? p.Accent : p.Muted, p.Surface, Contrast.Mark);
+        ControlContrast.Mark(selected ? p.Accent : p.Muted, p.Surface);
 
     /// <summary>Returns a thumb color that stays visible against its track.</summary>
     public static Color SwitchKnob(Palette p, bool selected, double level) =>
-        Contrast.EnsureOn(selected ? p.Canvas : p.Muted, SwitchFill(p, selected, level), Contrast.Mark);
+        ControlContrast.Mark(selected ? p.Canvas : p.Muted, SwitchFill(p, selected, level));
 
     /// <summary>Returns whether the resting and selected text colors retain their minimum contrast.</summary>
-    public static bool HasOptionContrast(Palette p, bool selected, double washAlpha = 0, double tintOpacity = -1)
+    public static bool HasOptionContrast(Palette p, bool selected, double tintOpacity = -1)
     {
         var tint = tintOpacity < 0 ? (selected ? 1 : 0) : tintOpacity;
         var surface = Contrast.Over(p.Accent, Paint.SelectedTint(p.Dark) * tint, p.Surface);
-        surface = Contrast.Over(p.Ink, washAlpha, surface);
-        return Contrast.Ratio(OptionInk(p, selected, washAlpha, tint), surface) >= Contrast.Text;
+        return Contrast.Ratio(OptionInk(p, selected, tint), surface) >= Contrast.Text;
     }
 
     /// <summary>Returns the opacity used for the whole control as it becomes disabled.</summary>

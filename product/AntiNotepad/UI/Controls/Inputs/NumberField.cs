@@ -45,7 +45,7 @@ internal sealed class NumberField : StackPanel
         var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { Box, Up, Down } };
         _error = new Border { Background = new SolidColorBrush(p.Error, FieldTokens.ErrorWash), CornerRadius = new CornerRadius(Shape.Control), Opacity = 0, IsHitTestVisible = false };
         _line = new Border { Height = FieldTokens.FocusLine, VerticalAlignment = VerticalAlignment.Bottom, Background = new SolidColorBrush(Contrast.EnsureOn(p.Accent, p.Surface, Contrast.Mark)), Opacity = 0, IsHitTestVisible = false };
-        _face = new Border { Height = FieldTokens.FaceHeight, ClipToBounds = true, CornerRadius = new CornerRadius(Shape.Control), BorderThickness = new Thickness(FieldTokens.Border), BorderBrush = new SolidColorBrush(Contrast.EnsureOn(p.Faint, p.Surface, Contrast.Mark)), Background = new SolidColorBrush(p.Surface), Child = new Grid { Children = { _error, row, _line } } };
+        _face = new Border { Height = FieldTokens.FaceHeight, ClipToBounds = true, CornerRadius = new CornerRadius(Shape.Control), BorderThickness = new Thickness(FieldTokens.Border), BorderBrush = new SolidColorBrush(ControlContrast.Mark(p.Faint, p.Surface)), Background = new SolidColorBrush(p.Surface), Child = new Grid { Children = { _error, row, _line } } };
         Children.Add(_face); _hint = FieldChrome.Text("", Contrast.EnsureOn(p.Error, p.Surface, Contrast.Text), Typography.Small); Children.Add(_hint);
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(FieldTokens.RepeatDelay) };
         _timer.Tick += (_, _) =>
