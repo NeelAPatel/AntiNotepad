@@ -19,7 +19,7 @@ foreach ($file in Get-ChildItem (Join-Path $root 'product/AntiNotepad/Theme') -F
     }
 }
 $icons = [IO.File]::ReadAllText((Join-Path $root 'product/AntiNotepad/Icons.cs'))
-foreach ($match in [regex]::Matches($icons, '\bpublic\s+static\s+readonly\s+Icon\s+(\w+)\s*=\s*(Segoe|Fluent)\("[^"]*",\s*(0x[0-9A-Fa-f]+)')) {
+foreach ($match in [regex]::Matches($icons, '\bpublic\s+static\s+readonly\s+Icon\s+(\w+)\s*=\s*(FluentFilled|Fluent)\("[^"]*",\s*(0x[0-9A-Fa-f]+)')) {
     $rows.Add('| `Icons.' + $match.Groups[1].Value + '` | `' + $match.Groups[2].Value + ' ' + $match.Groups[3].Value + '` | `Icons.cs` |')
 }
 $generated = "`n| Name | Value (source expression) | Source |`n| --- | --- | --- |`n" + (($rows | Sort-Object -CaseSensitive) -join "`n") + "`n"

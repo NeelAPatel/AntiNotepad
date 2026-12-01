@@ -5,4 +5,4 @@ product/AntiNotepad/SelfTest/Store.cs	697	Groups store behavior checks and their
 product/AntiNotepad/SelfTest/UI.cs	1484	Groups UI behavior checks and their shared test helpers.
 product/AntiNotepad/UI/PadWindow.Layout.cs	895	Builds and wires the pad window layout and its controls.
 product/AntiNotepad/UI/PadWindow.cs	683	Owns pad window behavior and coordinates its partial implementations.
-product/AntiNotepad/UI/SettingsWindow.cs	1033	Owns settings window navigation, page construction, and interaction.
+product/AntiNotepad/UI/SettingsWindow.cs	1167	Owns settings window navigation, page construction, and interaction.

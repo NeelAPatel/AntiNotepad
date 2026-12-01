@@ -533,7 +533,7 @@ internal static partial class SelfTest
         if (rule.TargetKind == LayerTargetKind.PInvokeHolder) return IsPInvokeHolder(to);
         if (rule.TargetKind == LayerTargetKind.RawType) return IsRawInteropType(to, rule.RawTypeName!);
         if (rule.TargetKind == LayerTargetKind.UiFeatureNamespace)
-            return InNamespace(to.Namespace, "UI") && !InNamespace(to.Namespace, "UI.Controls");
+            return InNamespace(to.Namespace, "UI") && !InNamespace(to.Namespace, "UI.Controls") && !InNamespace(to.Namespace, "UI.Motion");
         if (rule.TargetKind == LayerTargetKind.WindowsNamespace)
             return to.Namespace == "Windows" || to.Namespace?.StartsWith("Windows.", StringComparison.Ordinal) == true;
         if (rule.AnyAntiNotepadNamespace)

@@ -104,7 +104,7 @@ internal static class ChromeTokens
         public const double SaveFailureCardMaxWidth = 420, SaveFailureCardMinWidth = 240;
         public const double SearchResultCardHeight = 152;
         public const double SettingsPrimaryRowMinHeight = 64, SettingsSecondaryRowMinHeight = 56;
-        public const double SettingsSubrowIndent = 48;
+        public const double SettingsSubrowIndent = SettingsTokens.SubIndent;
         public const double SettingsTextBoxMinHeight = 40, SettingsTextBoxMaxHeight = 68;
         public const double SettingsSampleFieldWidth = 160;
         public const double SettingsSampleSliderWidth = 180;
@@ -146,3 +146,4 @@ internal static class ChromeTokens
         }
     }
 }
+

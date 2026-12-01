@@ -20,6 +20,9 @@ using AntiNotepad.Platform;
 using AntiNotepad.Theme;
 using AntiNotepad.UI.Controls.Toggles;
 using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Motion;
 
 namespace AntiNotepad.UI;
 
@@ -52,7 +55,8 @@ internal sealed partial class SettingsWindow : Window
     private readonly MotionPreview _preview;
     private readonly SmoothScroll _smoothScroll;
     private readonly ScrollViewer _scroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-    private readonly StackPanel _rail = new() { Spacing = Space.Nudge };
+    private SettingsSidebar _sidebar = null!;
+    private readonly Border _pageHost = new();
     private TextBox _find = null!;
     private Border _tint = null!;
     private string? _appliedMaterial;
@@ -63,6 +67,7 @@ internal sealed partial class SettingsWindow : Window
     private bool _notesFolderRestartPending;
     private Palette? _stylesPalette;
     private string? _searchQuery;
+    private bool _recordSettingsCards;
     private FocusIdentity? _focusBeforeSet;
     private string? _shortcutUndoTarget;
     private Dictionary<string, string>? _shortcutUndoOverrides;
@@ -92,6 +97,7 @@ internal sealed partial class SettingsWindow : Window
         FontFamily = new FontFamily(Typography.UiFamily);
         TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
         _preview = new MotionPreview(_p, S, _notes);
+        _scroll.Content = _pageHost;
         ApplyLook();
         Build();
         Show(_section, animate: false);
@@ -297,9 +303,24 @@ internal sealed partial class SettingsWindow : Window
         };
         Closed += (_, _) => findPause.Stop();
         railHost.Children.Add(find);
-        // The rail and the scroller outlive a rebuild (theme change): take them off the old frame first.
-        if (_rail.Parent is Panel oldRail) oldRail.Children.Remove(_rail);
-        railHost.Children.Add(_rail);
+        _sidebar = new SettingsSidebar(_p, Sections.Select(s => s.Name).ToArray(), Sections.Select(s => s.Icon).ToArray());
+        for (var i = 0; i < Sections.Length; i++)
+            AutomationProperties.SetName(_sidebar.Buttons[i], Sections[i].Name + " settings");
+        _sidebar.Compact = Width < SettingsTokens.CompactBelow;
+        _sidebar.Changed += index =>
+        {
+            var target = Sections[index].Id;
+            var hadSearch = _find.Text is { Length: > 0 };
+            if (!hadSearch && _section == target && _pageHost.Child is not null) return;
+            Control[] RailControls() => _sidebar.Buttons.Cast<Control>().ToArray();
+            var focus = IdentifyFocus(RailControls(), _sidebar.Buttons[index]);
+            RebuildWithFocus(() =>
+            {
+                if (hadSearch) _find.Text = "";
+                if (_section != target || _pageHost.Child is null) Show(target);
+            }, RailControls, focus);
+        };
+        railHost.Children.Add(_sidebar);
         if (_devControls && Controls.ControlsPreview.IsAvailable)
             railHost.Children.Add(TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p)));
         body.Children.Add(railHost);
@@ -310,41 +331,6 @@ internal sealed partial class SettingsWindow : Window
         Content = root;
     }
 
-    private void BuildRail(string? selected)
-    {
-        _rail.Children.Clear();
-        foreach (var (id, name, glyph) in Sections)
-        {
-            var on = id == selected;
-            var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, Margin = new Thickness(Space.M, 0), VerticalAlignment = VerticalAlignment.Center };
-            face.Children.Add(new Controls.GlyphIcon(glyph, on ? IconInk : _p.Muted, Typography.IconLarge) { VerticalAlignment = VerticalAlignment.Center });
-            face.Children.Add(Kit.Text(name, on ? _p.Ink : _p.Muted, Typography.Large, on ? Typography.Strong : Typography.Regular));
-            var item = Kit.Plain(face, _p, height: 36, radius: Shape.Popup);
-            item.HorizontalAlignment = HorizontalAlignment.Stretch;
-            if (on && item.Content is Border b)
-            {
-                var fill = new SolidColorBrush(_p.Accent, Paint.Selected(_p.Dark));
-                b.Background = fill;
-                item.PointerExited += (_, _) => b.Background = fill;
-            }
-            var target = id;
-            item.Click += (_, _) =>
-            {
-                var hadSearch = _find.Text is { Length: > 0 };
-                if (!hadSearch && _section == target && _scroll.Content is not null) return;
-                Control[] RailControls() => _rail.Children.OfType<Control>().ToArray();
-                var focus = IdentifyFocus(RailControls(), item);
-                RebuildWithFocus(() =>
-                {
-                    if (hadSearch) _find.Text = "";
-                    if (_section != target || _scroll.Content is null) Show(target);
-                }, RailControls, focus);
-            };
-            Avalonia.Automation.AutomationProperties.SetName(item, name + " settings");
-            _rail.Children.Add(item);
-        }
-    }
-
     // ---------- pages ----------
 
     private StackPanel NewPage() => new() { Margin = new Thickness(Space.L, Space.Nudge, Space.Xxl, Space.Xxl), MaxWidth = ChromeTokens.Size.SettingsPageMaxWidth, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -352,19 +338,15 @@ internal sealed partial class SettingsWindow : Window
     private void Show(string section, bool animate = true, bool keepScroll = false)
     {
         _section = section;
-        BuildRail(section);
+        _sidebar.Selected = Array.FindIndex(Sections, s => s.Id == section);
         var offset = _scroll.Offset;
         var page = BuildSection(section, withPreview: true);
         _smoothScroll.Stop();
-        _scroll.Content = page;
+        if (animate) PageTransition.Show(_pageHost, page);
+        else _pageHost.Child = page;
         if (keepScroll) { _scroll.Offset = offset; Dispatcher.UIThread.Post(() => _scroll.Offset = offset, DispatcherPriority.Loaded); }
         else _scroll.Offset = default;
-        if (!animate || Anim.Reduced) return;
-        // Tab change: the page rises a few pixels as it fades in.
-        var shift = new TranslateTransform(0, 10);
-        page.RenderTransform = shift;
-        page.Opacity = 0;
-        Anim.Run(page, MotionTokens.SettingsPage, t => { var e = Anim.EaseOut(t); page.Opacity = e; shift.Y = 10 * (1 - e); }, () => { page.Opacity = 1; page.RenderTransform = null; });
+
     }
 
     private StackPanel BuildSection(string section, bool withPreview, string? query = null)
@@ -387,35 +369,185 @@ internal sealed partial class SettingsWindow : Window
         return page;
     }
 
+    /// <summary>Collects a row's search data and control content before building its shared library item.</summary>
+    private SettingsEntry? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
+        Func<string?>? describe = null, Func<string, bool>? descriptionMatches = null)
+    {
+        // resolve -> filter -> capture
+
+        // resolve
+        var shownDescription = description;
+        var descriptionResolved = describe is null;
+        string? ResolveDescription()
+        {
+            if (!descriptionResolved) { shownDescription = describe!() ?? shownDescription; descriptionResolved = true; }
+            return shownDescription;
+        }
+        // filter
+        if (_searchQuery is { } query && !SearchMatches(title + " " + description, query))
+        {
+            if (descriptionMatches is not null)
+            {
+                if (!descriptionMatches(query)) return null;
+            }
+            else
+            {
+                shownDescription = ResolveDescription();
+                if (!SearchMatches(title + " " + shownDescription, query)) return null;
+            }
+        }
+        if (describe is not null) shownDescription = ResolveDescription();
+
+        // capture
+        var iconControl = icon?.Invoke();
+        _controlTitle = title;
+        var trailing = control?.Invoke();
+        var tag = title + " " + shownDescription;
+        return new SettingsEntry(tag, SettingsEntryKind.Row,
+            new SettingsItemSpec { IconControl = iconControl, Title = title, Description = shownDescription, Trailing = trailing });
+    }
+
+    /// <summary>Collects a nested row, preserving its search tag and wide-control layout.</summary>
+    private SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null)
+    {
+        var tag = searchTag ?? "sub " + title;
+        if (!SearchMatches(tag, _searchQuery)) return null;
+        _controlTitle = title ?? "";
+        return new SettingsEntry(tag, SettingsEntryKind.Sub, SubTitle: title, SubControl: control(), Wide: wide);
+    }
+
+    /// <summary>Collects an expander header and its nested rows for one library expander.</summary>
+    private SettingsEntry?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<SettingsEntry?>?[] subs)
+    {
+        var query = _searchQuery;
+        var titleMatches = query is not null && SearchMatches(title, query);
+        if (titleMatches) _searchQuery = null;
+        var children = subs.Where(sub => sub is not null).Select(sub => sub!()).Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
+        _searchQuery = query;
+        if (titleMatches) children = children.Select(child => child with { Tag = child.Tag + " " + title }).ToArray();
+
+        var row = Row(icon, title, description, null);
+        var tag = row?.Tag ?? title + " " + description;
+        var spec = row?.Item is { } item ? item with { Kind = SettingsItemKind.Expand, Value = value } : null;
+        return [new SettingsEntry(tag, SettingsEntryKind.Row, spec, ExpanderKey: key, Children: children)];
+    }
+
+    /// <summary>Builds library controls for a card, or records neutral entries while search scans a section.</summary>
+    /// <summary>Builds a library card or records its entries while search scans a section.</summary>
+    private Border Card(params SettingsEntry?[] entries)
+    {
+        var recorded = entries.Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
+        var tag = new SettingsEntry.CardTag(recorded);
+        if (_recordSettingsCards) return new Border { Tag = tag };
+
+        var controls = recorded.SelectMany(BuildSettingsEntry).ToArray();
+        var card = SettingsGroup.Make(_p, controls);
+        card.Tag = tag;
+        return card;
+    }
+
+    /// <summary>Builds the library control represented by one entry.</summary>
+    private IEnumerable<Control> BuildSettingsEntry(SettingsEntry entry)
+    {
+        if (entry.Kind == SettingsEntryKind.Sub)
+        {
+            var sub = new SettingsSubItem(_p, entry.SubTitle ?? "", entry.SubControl!, wide: entry.Wide) { Tag = entry.Tag };
+            yield return sub;
+            yield break;
+        }
+        if (entry.Item is not { } spec) yield break;
+        if (entry.ExpanderKey is { } key)
+        {
+            var children = (entry.Children ?? []).Select(child => new SettingsSubItem(_p, child.SubTitle ?? "", child.SubControl!, wide: child.Wide) { Tag = child.Tag }).Cast<Control>().ToArray();
+            var expander = new SettingsExpander(_p, spec, open: _searchQuery is not null || Expanded.Contains(key), subs: children) { Tag = entry.Tag };
+            expander.Toggled += open => { if (open) Expanded.Add(key); else Expanded.Remove(key); };
+            yield return expander;
+            yield break;
+        }
+        yield return new SettingsItem(_p, spec) { Tag = entry.Tag };
+    }
+
+    /// <summary>Selects matching entries and lifts nested matches out of their expanders.</summary>
+    private static IEnumerable<SettingsEntry> SearchEntries(SettingsEntry entry, string query)
+    {
+        if (entry.Kind == SettingsEntryKind.Sub)
+        {
+            if (SearchMatches(entry.Tag, query)) yield return entry;
+            yield break;
+        }
+        if (entry.ExpanderKey is not null)
+        {
+            if (entry.Item is not null && SearchMatches(entry.Tag, query))
+            {
+                var children = (entry.Children ?? []).Where(child => SearchMatches(child.Tag, query)).ToArray();
+                yield return entry with { Children = children };
+                yield break;
+            }
+            foreach (var child in entry.Children ?? [])
+                foreach (var match in SearchEntries(child, query)) yield return match;
+            yield break;
+        }
+        if (entry.Item is not null && SearchMatches(entry.Tag, query)) yield return entry;
+    }
+
+    /// <summary>Builds an outlined or filled text button from the shared button library.</summary>
+    private Button TextButton(string text, Action click, bool primary = false) => UiButton.Create(new ButtonSpec
+    {
+        Kind = ButtonKind.Text,
+        Style = primary ? ButtonStyle.Filled : ButtonStyle.Outlined,
+        Label = text,
+        Weight = primary ? Typography.Strong : Typography.Regular,
+        LabelMargin = new Thickness(Space.M, Space.Xs),
+        Width = double.NaN,
+        Height = ButtonTokens.Box,
+        Radius = Shape.Control,
+        Click = click,
+    }, _p);
+
     /// <summary>Search: every row whose title or description matches, gathered under its section's name, still live.</summary>
     private void ShowResults(string query)
     {
-        BuildRail(null);
+        _sidebar.Selected = -1;
         _smoothScroll.Stop();
-        _scroll.Content = BuildSearchResults(query);
+        _pageHost.Child = BuildSearchResults(query);
         _scroll.Offset = default;
     }
 
+    /// <summary>Builds search result cards from matching entries in each Settings section.</summary>
     private StackPanel BuildSearchResults(string query)
     {
+        // normalize -> collect -> select -> build
+
+        // normalize
         query = query.Trim();
         var page = NewPage();
         page.Children.Add(Heading("Results"));
-        var any = false;
+        var scannedSections = new List<(string Name, SettingsEntry[] Entries)>();
+
+        // collect
         foreach (var (id, name, _) in Sections)
         {
-            var built = BuildSection(id, withPreview: false, query);
-            var matches = built.Children.OfType<Border>().Where(c => Equals(c.Tag, "card"))
-                .SelectMany(c => ((StackPanel)c.Child!).Children.OfType<Border>())
-                .Where(r => r.Tag is string tag && SearchMatches(tag, query))
-                .ToList();
-            if (matches.Count == 0) continue;
+            StackPanel built;
+            var wasRecording = _recordSettingsCards;
+            _recordSettingsCards = true;
+            try { built = BuildSection(id, withPreview: false, query); }
+            finally { _recordSettingsCards = wasRecording; }
+            var entries = built.Children.OfType<Border>().Select(card => card.Tag).OfType<SettingsEntry.CardTag>()
+                .SelectMany(card => card.Entries).ToArray();
+            scannedSections.Add((name, entries));
+        }
+
+        // select -> build
+        var any = false;
+        foreach (var (name, entries) in scannedSections)
+        {
+            var matches = entries.SelectMany(entry => SearchEntries(entry, query)).ToArray();
+            if (matches.Length == 0) continue;
             any = true;
-            // Nested rows come along even when their expander is closed; their indent lines them up with the titles.
-            foreach (var row in matches) { ((Panel)row.Parent!).Children.Remove(row); row.IsVisible = true; }
             page.Children.Add(Group(name));
             page.Children.Add(Card([.. matches]));
         }
+        // empty state
         if (!any) page.Children.Add(Kit.Text($"No setting matches “{query}”.", _p.Muted, Typography.Body));
         return page;
     }
@@ -556,12 +688,14 @@ internal sealed partial class SettingsWindow : Window
 
     private void FeelPage(StackPanel page, bool withPreview)
     {
+        Func<SettingsEntry?>[] scrollRows = [
+            () => SubRow("Style", () => Choices([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
+            .. TuningRows()];
         if (withPreview) page.Children.Add(Preview(feel: true));
         page.Children.Add(Group("Scrolling"));
         page.Children.Add(Card([
             .. Expander("scrolling", () => Fl(Icons.VerticalScroll), "Vertical scroll style", ScrollHint(S.Scrolling), ScrollName(S.Scrolling),
-                [() => SubRow("Style", () => Choices([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
-                 .. TuningRows()]),
+                scrollRows),
         ]));
 
         page.Children.Add(Group("Switching between notes"));
@@ -579,7 +713,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Presets for the chosen scroll style, shown under it.</summary>
-    private Func<Border?>[] TuningRows() => S.Scrolling switch
+    private Func<SettingsEntry?>[] TuningRows() => S.Scrolling switch
     {
         "lines" => [() => SubRow("Lines per notch", () => Choices([("2", "2"), ("3", "3"), ("4", "4"), ("6", "6")], Closest(S.LinesPerNotch, 2, 3, 4, 6), v => Set(() => S.LinesPerNotch = int.Parse(v))))],
         "free" =>
@@ -685,7 +819,7 @@ internal sealed partial class SettingsWindow : Window
         AfterSet(rows: true);
         Dispatcher.UIThread.Post(() =>
         {
-            if (_scroll.Content is not Control page) return;
+            if (_pageHost.Child is not Control page) return;
             var host = page.GetLogicalDescendants().OfType<ContentControl>()
                 .FirstOrDefault(control => AutomationProperties.GetName(control) == id && control.Tag is HotkeyRecorder);
             (host?.Tag as HotkeyRecorder)?.FocusChange();

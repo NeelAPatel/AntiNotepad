@@ -210,8 +210,8 @@ internal static partial class SelfTest
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .ToArray();
-            Expect(builders.SequenceEqual(["product/AntiNotepad/UI/Controls/Buttons/UiButton.cs", "product/AntiNotepad/UI/Controls/Menus/MenuStyle.cs"], StringComparer.Ordinal),
-                "button builders stay in UiButton and the shared MenuStyle");
+            Expect(builders.SequenceEqual(["product/AntiNotepad/UI/Controls/Buttons/RowButton.cs", "product/AntiNotepad/UI/Controls/Buttons/UiButton.cs", "product/AntiNotepad/UI/Controls/Menus/MenuStyle.cs"], StringComparer.Ordinal),
+                "button builders stay in RowButton, UiButton and the shared MenuStyle");
         }
 
         Console.WriteLine($"BUTTON filled states: {lockedMinimum:F4}:1 minimum across 22 locked rows");

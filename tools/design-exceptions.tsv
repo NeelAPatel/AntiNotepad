@@ -3,6 +3,7 @@ product/AntiNotepad/Editor/Motion.cs	radius	2	Caret artwork uses a small radius 
 product/AntiNotepad/Editor/PadView.cs	color	1	Black RGB is the alpha mask for the editor edge gradient.
 product/AntiNotepad/Editor/Renderers.cs	radius	4	Drawn pause glyph uses small rounded bars; badge uses the shape token.
 product/AntiNotepad/Editor/Renderers.cs	stroke	1	Drawn editor artwork uses a proportional 1.6 px pen.
+product/AntiNotepad/UI/Controls/Settings/SettingsPaint.cs	color	1	Clear copies a palette color at alpha 0 for a fade gradient; no new color value.
 product/AntiNotepad/UI/NoteSwipe.cs	spacing	1	Minimum denominator guards swipe calculation; not a layout token.
 product/AntiNotepad/UI/PadBar.cs	color	1	Black RGB is the shadow color; alpha uses the shadow tokens.
 product/AntiNotepad/UI/PadMenu.cs	color	1	Black RGB is the shadow color; alpha uses the shadow tokens.

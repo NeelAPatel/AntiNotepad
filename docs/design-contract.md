@@ -10,8 +10,8 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 - **Typography:** the UI ramp is 12 px (Micro, Caption, Small, Label), 14 px (Body, BodyEmphasis, Large), 16 px Input, 18 px DialogTitle and PanelTitle, and 28 px Display. Use regular and strong weights for chrome; bold is for editor content. Editor text follows the user's font settings; the result chip scales with that text.
 - **Corners and strokes:** use `Shape.Hairline` 2 px for the smallest corner, `Control` and `Key` 4, `Card` and `Popup` 8, and `Dialog` 12; round elements derive their radius from their size. Use `Shape.Thin` 1 px and `Shape.Thick` 2 px strokes. The 8 px icon hover radius distinguishes the hit area; the prominent search input also uses 8 px. Checkbox pens 1.6 and 1.9 scale with drawn editor geometry.
 - **Color:** use palette roles and `Paint` for chrome, not literal colors or opacity. User-selected tint is a setting. The default Amber accent uses `#AF5B00` on Paper and `#FFA554` on Ink. Preserve the lab-tuned top backdrop: stops 40 and 52, blur 10 and tint 0.4.
-- **Icons:** use the typed `Icons` registry and its specified font. `Typography` sizes are 14 px for IconBody and IconSmall, 16 px for IconInput and IconMedium, and 20 px for IconLarge and IconXLarge. Choose a glyph whose meaning matches the action.
-- **Focus:** keep a visible focus ring, using the 2 px thick stroke. Field focus uses the accent if it reaches 3:1 against Surface, otherwise Ink; focus adorners must remain visible within their controls.
+- **Icons:** use the typed `Icons` registry with Fluent UI System Icons Regular at 20 px, drawn 1:1. The filled pin uses the bundled Fluent Filled font. Choose a glyph whose meaning matches the action.
+- **Focus:** keep a visible focus ring, using the 2 px thick stroke. Fields use a 2 px Fluent bottom line on focus; focus adorners must remain visible within their controls.
 - **Contrast:** model at least 4.5:1 for text and 3:1 for non-text marks. The selftest sweeps eight palettes with each default and eight accent overrides: primary text on accent; button text, washes and selected rings; field rest and focus on Surface; toast text/action on its composited background; failure detail on Surface; empty-note hint on Surface and Canvas; markdown marker text on Canvas; placeholder text on Surface; toggle off/on on the Settings card composited over Canvas; and pager empty, filled and selected marks on Surface and Canvas. Hint and marker limitations are listed below. Clear tint over the desktop is modeled, not measured live.
 - **Labels and tooltips:** use concise, consistent US English and name the action or setting, including the current value where relevant to accessible dropdown names. Icon-only actions need an accessible name and an action-identifying tooltip; include a shortcut when one exists. Describe context that changes an action, such as the pane affected by swap, and explain disabled dependencies where applicable.
 - **Motion:** keep durations and delays in `MotionTokens` and `TimingTokens`; `MotionTokens.HoverWash` names the 83 ms hover wash in and out, with press immediate. `TimingTokens.TooltipDelayMs` is the shared 450 ms tooltip delay. Preserve fast show/hide; timing is outside the visual-literal ratchet.
@@ -44,7 +44,7 @@ The shared selection and field controls follow these lab decisions: selection ti
 | `product/AntiNotepad/SelfTest/UI.cs` | 1484 | Groups UI behavior checks and their shared test helpers. |
 | `product/AntiNotepad/UI/PadWindow.Layout.cs` | 895 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 683 | Owns pad window behavior and coordinates its partial implementations. |
-| `product/AntiNotepad/UI/SettingsWindow.cs` | 1033 | Owns settings window navigation, page construction, and interaction. |
+| `product/AntiNotepad/UI/SettingsWindow.cs` | 1167 | Owns settings window navigation, page construction, and interaction. |
 <!-- design-size-exceptions:end -->
 
 ## Custom controls
@@ -222,7 +222,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.SettingsSampleSliderWidth` | `180` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSearchFieldHeight` | `32` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsSecondaryRowMinHeight` | `56` | `ChromeTokens.cs` |
-| `ChromeTokens.SettingsSubrowIndent` | `48` | `ChromeTokens.cs` |
+| `ChromeTokens.SettingsSubrowIndent` | `SettingsTokens.SubIndent` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsTextBoxMaxHeight` | `68` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsTextBoxMinHeight` | `40` | `ChromeTokens.cs` |
 | `ChromeTokens.SettingsWindowHeight` | `720` | `ChromeTokens.cs` |
@@ -279,17 +279,17 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.Accent` | `Fluent 0xF2F5` | `Icons.cs` |
 | `Icons.Answers` | `Fluent 0xF20A` | `Icons.cs` |
 | `Icons.AppData` | `Fluent 0xE542` | `Icons.cs` |
-| `Icons.Back` | `Segoe 0xE76B` | `Icons.cs` |
+| `Icons.Back` | `Fluent 0xF15B` | `Icons.cs` |
 | `Icons.Background` | `Fluent 0xF592` | `Icons.cs` |
 | `Icons.Backing` | `Fluent 0xF462` | `Icons.cs` |
 | `Icons.CaretGlide` | `Fluent 0xE0CD` | `Icons.cs` |
 | `Icons.CleanMarkdown` | `Fluent 0xE7DB` | `Icons.cs` |
-| `Icons.Close` | `Segoe 0xE711` | `Icons.cs` |
+| `Icons.Close` | `Fluent 0xF369` | `Icons.cs` |
 | `Icons.CodeLanguages` | `Fluent 0xF2EF` | `Icons.cs` |
-| `Icons.Copy` | `Segoe 0xE8C8` | `Icons.cs` |
-| `Icons.Cut` | `Segoe 0xE8C6` | `Icons.cs` |
+| `Icons.Copy` | `Fluent 0xF32B` | `Icons.cs` |
+| `Icons.Cut` | `Fluent 0xF33A` | `Icons.cs` |
 | `Icons.DarkMode` | `Fluent 0xF87D` | `Icons.cs` |
-| `Icons.Delete` | `Segoe 0xE74D` | `Icons.cs` |
+| `Icons.Delete` | `Fluent 0xF34C` | `Icons.cs` |
 | `Icons.EditorTab` | `Fluent 0xF386` | `Icons.cs` |
 | `Icons.FeelTab` | `Fluent 0xEC8D` | `Icons.cs` |
 | `Icons.FieldDismiss` | `Fluent 0xF369` | `Icons.cs` |
@@ -297,39 +297,39 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.Folding` | `Fluent 0xE32F` | `Icons.cs` |
 | `Icons.Font` | `Fluent 0xF7E4` | `Icons.cs` |
 | `Icons.FontSize` | `Fluent 0xF7E6` | `Icons.cs` |
-| `Icons.Forward` | `Segoe 0xE76C` | `Icons.cs` |
+| `Icons.Forward` | `Fluent 0xF181` | `Icons.cs` |
 | `Icons.FreshNote` | `Fluent 0xF2DD` | `Icons.cs` |
-| `Icons.Grid` | `Segoe 0xF0E2` | `Icons.cs` |
-| `Icons.Hide` | `Segoe 0xE921` | `Icons.cs` |
+| `Icons.Grid` | `Fluent 0xF462` | `Icons.cs` |
+| `Icons.Hide` | `Fluent 0xEBD0` | `Icons.cs` |
 | `Icons.HideWhenClickAway` | `Fluent 0xEBD0` | `Icons.cs` |
 | `Icons.HorizontalScroll` | `Fluent 0xF18D` | `Icons.cs` |
-| `Icons.KeepOnTop` | `Segoe 0xE718` | `Icons.cs` |
-| `Icons.KeepOnTopFilled` | `Segoe 0xE842` | `Icons.cs` |
+| `Icons.KeepOnTop` | `Fluent 0xF601` | `Icons.cs` |
+| `Icons.KeepOnTopFilled` | `FluentFilled 0xF60B` | `Icons.cs` |
 | `Icons.KeepOnTopSetting` | `Fluent 0xF601` | `Icons.cs` |
 | `Icons.Keyboard` | `Fluent 0xF4B8` | `Icons.cs` |
 | `Icons.LightMode` | `Fluent 0xF8A1` | `Icons.cs` |
 | `Icons.LineSpacing` | `Fluent 0xF7F6` | `Icons.cs` |
-| `Icons.List` | `Segoe 0xEA37` | `Icons.cs` |
-| `Icons.NewNote` | `Segoe 0xE710` | `Icons.cs` |
+| `Icons.List` | `Fluent 0xF4ED` | `Icons.cs` |
+| `Icons.NewNote` | `Fluent 0xF109` | `Icons.cs` |
 | `Icons.NewNoteHotkey` | `Fluent 0xF8BD` | `Icons.cs` |
 | `Icons.NotesFolder` | `Fluent 0xF418` | `Icons.cs` |
 | `Icons.OpenAt` | `Fluent 0xEE77` | `Icons.cs` |
 | `Icons.OpenTrash` | `Fluent 0xEF12` | `Icons.cs` |
 | `Icons.PaperTone` | `Fluent 0xF2F9` | `Icons.cs` |
-| `Icons.Paste` | `Segoe 0xE77F` | `Icons.cs` |
+| `Icons.Paste` | `Fluent 0xF2D5` | `Icons.cs` |
 | `Icons.RecoveredNotes` | `Fluent 0xF47E` | `Icons.cs` |
-| `Icons.Redo` | `Segoe 0xE7A6` | `Icons.cs` |
+| `Icons.Redo` | `Fluent 0xF16E` | `Icons.cs` |
 | `Icons.ReduceMotion` | `Fluent 0xF103` | `Icons.cs` |
 | `Icons.RestoreDefaults` | `Fluent 0xF19F` | `Icons.cs` |
-| `Icons.Search` | `Segoe 0xE721` | `Icons.cs` |
-| `Icons.SelectAll` | `Segoe 0xE8B3` | `Icons.cs` |
-| `Icons.Settings` | `Segoe 0xE713` | `Icons.cs` |
+| `Icons.Search` | `Fluent 0xF68F` | `Icons.cs` |
+| `Icons.SelectAll` | `Fluent 0xEA86` | `Icons.cs` |
+| `Icons.Settings` | `Fluent 0xF6A9` | `Icons.cs` |
 | `Icons.SettingsChevron` | `Fluent 0xF2A2` | `Icons.cs` |
 | `Icons.SettingsSearch` | `Fluent 0xEA7C` | `Icons.cs` |
 | `Icons.ShortLinks` | `Fluent 0xF4E4` | `Icons.cs` |
 | `Icons.SidePane` | `Fluent 0xE8BD` | `Icons.cs` |
-| `Icons.Split` | `Segoe 0xE90D` | `Icons.cs` |
-| `Icons.Stack` | `Segoe 0xE81E` | `Icons.cs` |
+| `Icons.Split` | `Fluent 0xEB60` | `Icons.cs` |
+| `Icons.Stack` | `Fluent 0xF792` | `Icons.cs` |
 | `Icons.StartWithWindows` | `Fluent 0xF60E` | `Icons.cs` |
 | `Icons.StorageTab` | `Fluent 0xE466` | `Icons.cs` |
 | `Icons.System` | `Fluent 0xF359` | `Icons.cs` |
@@ -337,7 +337,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.ThemeTab` | `Fluent 0xF2F5` | `Icons.cs` |
 | `Icons.Tint` | `Fluent 0xF595` | `Icons.cs` |
 | `Icons.UiTab` | `Fluent 0xF592` | `Icons.cs` |
-| `Icons.Undo` | `Segoe 0xE7A7` | `Icons.cs` |
+| `Icons.Undo` | `Fluent 0xF199` | `Icons.cs` |
 | `Icons.VerticalScroll` | `Fluent 0xE077` | `Icons.cs` |
 | `ListTokens.CheckColumn` | `24` | `ListTokens.cs` |
 | `ListTokens.ChoiceChevronColumn` | `32` | `ListTokens.cs` |
@@ -374,7 +374,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `MenuTokens.HeroIconSize` | `20` | `MenuTokens.cs` |
 | `MenuTokens.HeroLabelGap` | `4` | `MenuTokens.cs` |
 | `MenuTokens.HeroWidth` | `64` | `MenuTokens.cs` |
-| `MenuTokens.IconGlyphSize` | `16` | `MenuTokens.cs` |
+| `MenuTokens.IconGlyphSize` | `20` | `MenuTokens.cs` |
 | `MenuTokens.IconSize` | `20` | `MenuTokens.cs` |
 | `MenuTokens.RowHeight` | `32` | `MenuTokens.cs` |
 | `MenuTokens.SeparatorMargin` | `4` | `MenuTokens.cs` |
@@ -415,6 +415,28 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Paint.SelectedTintDark` | `.30` | `Paint.cs` |
 | `Paint.SelectedTintLight` | `.24` | `Paint.cs` |
 | `Paint.Toast` | `.9` | `Paint.cs` |
+| `SettingsTokens.BarHeight` | `16` | `SettingsTokens.cs` |
+| `SettingsTokens.BarRadius` | `1.5` | `SettingsTokens.cs` |
+| `SettingsTokens.BarWidth` | `3` | `SettingsTokens.cs` |
+| `SettingsTokens.ChevronSize` | `16` | `SettingsTokens.cs` |
+| `SettingsTokens.ColumnGap` | `12` | `SettingsTokens.cs` |
+| `SettingsTokens.ColumnMin` | `380` | `SettingsTokens.cs` |
+| `SettingsTokens.CompactBelow` | `640` | `SettingsTokens.cs` |
+| `SettingsTokens.LineDark` | `.09` | `SettingsTokens.cs` |
+| `SettingsTokens.LineLight` | `.06` | `SettingsTokens.cs` |
+| `SettingsTokens.NarrowRow` | `330` | `SettingsTokens.cs` |
+| `SettingsTokens.PageRise` | `6` | `SettingsTokens.cs` |
+| `SettingsTokens.RowIconSlot` | `20` | `SettingsTokens.cs` |
+| `SettingsTokens.SidebarGap` | `2` | `SettingsTokens.cs` |
+| `SettingsTokens.SidebarRow` | `36` | `SettingsTokens.cs` |
+| `SettingsTokens.SubIndent` | `52` | `SettingsTokens.cs` |
+| `SettingsTokens.SubRowLight` | `.02` | `SettingsTokens.cs` |
+| `SettingsTokens.TabBar` | `3` | `SettingsTokens.cs` |
+| `SettingsTokens.TabBarRadius` | `1.5` | `SettingsTokens.cs` |
+| `SettingsTokens.TabFade` | `28` | `SettingsTokens.cs` |
+| `SettingsTokens.TabHeight` | `36` | `SettingsTokens.cs` |
+| `SettingsTokens.TabPad` | `12` | `SettingsTokens.cs` |
+| `SettingsTokens.TabWheel` | `60` | `SettingsTokens.cs` |
 | `Shape.Card` | `8` | `Shape.cs` |
 | `Shape.CheckboxAccentPen` | `1.6` | `Shape.cs` |
 | `Shape.CheckboxCheckPen` | `1.9` | `Shape.cs` |
@@ -516,6 +538,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `product/AntiNotepad/Editor/PadView.cs` | `color` | 1 | Black RGB is the alpha mask for the editor edge gradient. |
 | `product/AntiNotepad/Editor/Renderers.cs` | `radius` | 4 | Drawn pause glyph uses small rounded bars; badge uses the shape token. |
 | `product/AntiNotepad/Editor/Renderers.cs` | `stroke` | 1 | Drawn editor artwork uses a proportional 1.6 px pen. |
+| `product/AntiNotepad/UI/Controls/Settings/SettingsPaint.cs` | `color` | 1 | Clear copies a palette color at alpha 0 for a fade gradient; no new color value. |
 | `product/AntiNotepad/UI/NoteSwipe.cs` | `spacing` | 1 | Minimum denominator guards swipe calculation; not a layout token. |
 | `product/AntiNotepad/UI/PadBar.cs` | `color` | 1 | Black RGB is the shadow color; alpha uses the shadow tokens. |
 | `product/AntiNotepad/UI/PadMenu.cs` | `color` | 1 | Black RGB is the shadow color; alpha uses the shadow tokens. |

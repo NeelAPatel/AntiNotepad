@@ -29,6 +29,8 @@ internal static partial class SelfTest
         var controlsToggles = Memoize(() => RunExistingCheck(ControlsToggleChecks, "toggle controls: "));
         var controlsInputs = Memoize(() => RunExistingCheck(ControlsInputChecks, "input controls: "));
         var controlsLists = Memoize(() => RunExistingCheck(ControlsListsChecks, "list controls: "));
+        var controlsSettings = Memoize(() => RunExistingCheck(ControlsSettingsChecks, "settings controls: "));
+        var controlsSettingsWindow = Memoize(() => RunExistingCheck(ControlsSettingsWindowChecks, "settings window library: "));
         var controlsMenus = Memoize(() => RunExistingCheck(ControlsMenusChecks, "menu controls: "));
         var controlsListsAndMenus = Memoize(() =>
         {
@@ -343,6 +345,16 @@ internal static partial class SelfTest
             new("experimental-defaults", "Experimental settings (control colors, chrome button size) default to lab and 32 px when absent.", "A40d-toggles-inputs", controlsToggles, null),
             new("experimental-persist", "Control colors and chrome button size save and load.", "A40d-toggles-inputs", controlsToggles, null),
             new("experimental-live", "Changing an experimental setting sets ControlContrast.Strict and the chrome button box at once.", "A40d-toggles-inputs", controlsToggles, "Open Settings, Experimental; switch both rows and watch the pad's top buttons."),
+            new("settings-kit-structure", "Cards have hairlines, expanders animate open and are instant under Reduce motion, sidebar bar follows the selected row, page change rises 6 px in 167 ms, Settings pieces follow the chrome size.",
+                "A40f-settings-kit", controlsSettings, "Open Settings, open an expander, click sidebar rows."),
+            new("settings-expander-motion", "The expander body animates open and is instant under Reduce motion.", "A40f-settings-kit", controlsSettings, "Check open and close animation in a dev copy."),
+            new("settings-sidebar-navigation", "The sidebar bar follows the selected row and Up/Down move focus.", "A40f-settings-kit", controlsSettings, "Use Up and Down and observe focus and the selection bar in a dev copy."),
+            new("settings-page-motion", "Page changes rise 6 px in 167 ms; Reduce motion snaps the rise.", "A40f-settings-kit", controlsSettings, "Observe the page transition in a dev copy."),
+            new("settings-fluent-icons", "Pad and Settings icons use Fluent; the filled pin uses the Filled font.", "A40f-settings-kit", () => RunExistingCheck(IconRegistrySelfTest, "icon registry: "), null),
+            new("settings-chrome-box", "Settings close and text buttons and rows follow ButtonTokens.Box at 32 and 40.", "A40f-settings-kit", controlsSettingsWindow, "Check both chrome sizes in a dev copy."),
+            new("settings-control-sources", "Controls use shared button constructors and Settings and Navigation use palette color helpers.", "A40f-settings-kit", () => RunExistingCheck(ControlsSourceChecks, "control sources: "), null),
+            new("settings-window-library", "Every Settings section builds library cards and expanders; search keeps nested rows and expander children; text buttons use UiButton.",
+                "A40f-settings-kit-b3", controlsSettingsWindow, null),
             new(
                 "choice-selected-row-hover",
                 "A selected dropdown row keeps its accent tint under the pointer wash.",

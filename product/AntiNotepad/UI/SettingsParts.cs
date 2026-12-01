@@ -22,8 +22,8 @@ namespace AntiNotepad.UI;
 internal sealed partial class SettingsWindow
 {
     private string _controlTitle = "";
-    private SolidColorBrush Line => new(_p.Ink, _p.Dark ? .09 : .06);
     private Color IconInk => Color.FromArgb(Paint.IconInkAlpha, _p.Ink.R, _p.Ink.G, _p.Ink.B);
+    private SolidColorBrush Line => new(_p.Ink, _p.Dark ? .09 : .06);
 
     // ---------- page structure ----------
 
@@ -44,150 +44,6 @@ internal sealed partial class SettingsWindow
         Foreground = new SolidColorBrush(_p.Ink),
         Margin = new Thickness(Space.Nudge, Space.Xl, 0, Space.S)
     };
-
-    /// <summary>A rounded card; rows inside are divided by hairlines.</summary>
-    private Border Card(params Border?[] rows)
-    {
-        var stack = new StackPanel();
-        var visibleRows = rows.Where(row => row is not null).Cast<Border>().ToArray();
-        var first = true;
-        foreach (var row in visibleRows)
-        {
-            if (row is null) continue;
-            if (row.Child is Button expander && expander.Content is Border face)
-                face.CornerRadius = new CornerRadius(first ? Shape.Card : default, first ? Shape.Card : default,
-                    ReferenceEquals(row, visibleRows.Last()) ? Shape.Card : default, ReferenceEquals(row, visibleRows.Last()) ? Shape.Card : default);
-            row.BorderBrush = Line;
-            row.BorderThickness = first ? default : new Thickness(0, Shape.Thin, 0, 0);
-            first = false;
-            stack.Children.Add(row);
-        }
-        return new Border
-        {
-            Background = new SolidColorBrush(_p.Surface, Paint.CardSurface(_p.Dark)),
-            BorderBrush = Line,
-            BorderThickness = new Thickness(Shape.Thin),
-            CornerRadius = new CornerRadius(Shape.Card),
-            ClipToBounds = true,
-            Child = stack,
-            Tag = "card",
-        };
-    }
-
-    /// <summary>Icon, title and an optional description on the left; the control on the right.</summary>
-    private Border? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
-        Func<string?>? describe = null, Func<string, bool>? descriptionMatches = null)
-    {
-        var shownDescription = description;
-        var descriptionResolved = describe is null;
-        string? ResolveDescription()
-        {
-            if (!descriptionResolved) { shownDescription = describe!() ?? shownDescription; descriptionResolved = true; }
-            return shownDescription;
-        }
-        if (_searchQuery is { } query && !SearchMatches(title + " " + description, query))
-        {
-            if (descriptionMatches is not null)
-            {
-                if (!descriptionMatches(query)) return null;
-            }
-            else
-            {
-                shownDescription = ResolveDescription();
-                if (!SearchMatches(title + " " + shownDescription, query)) return null;
-            }
-        }
-        if (describe is not null) shownDescription = ResolveDescription();
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        grid.Children.Add(new Border { Width = ChromeTokens.Size.SettingsIconBoxSize, Height = ChromeTokens.Size.SettingsIconBoxSize, Margin = new Thickness(0, 0, Space.L, 0), Child = icon?.Invoke(), VerticalAlignment = VerticalAlignment.Center });
-        var text = Texts(title, shownDescription);
-        Grid.SetColumn(text, 1); grid.Children.Add(text);
-        _controlTitle = title;
-        var right = control?.Invoke();
-        if (right is not null)
-        {
-            right.Margin = new Thickness(Space.L, 0, 0, 0);
-            right.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(right, 2); grid.Children.Add(right);
-        }
-        return new Border { MinHeight = ChromeTokens.Size.SettingsPrimaryRowMinHeight, Padding = new Thickness(Space.L, Space.M), Child = grid, Tag = title + " " + shownDescription };
-    }
-
-    private StackPanel Texts(string title, string? description)
-    {
-        var text = new StackPanel { Spacing = Space.Nudge, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, FontSize = Typography.Large, FontWeight = Typography.Strong, Foreground = new SolidColorBrush(_p.Ink), TextWrapping = TextWrapping.Wrap });
-        if (!string.IsNullOrEmpty(description))
-            text.Children.Add(new TextBlock { Text = description, FontSize = Typography.Small, Foreground = new SolidColorBrush(_p.Muted), TextWrapping = TextWrapping.Wrap });
-        return text;
-    }
-
-    /// <summary>A nested row under an expander, indented to the titles above. Wide controls take the whole row.</summary>
-    private Border? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null)
-    {
-        var tag = searchTag ?? "sub " + title;
-        if (!SearchMatches(tag, _searchQuery)) return null;
-        _controlTitle = title ?? "";
-        var content = control();
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        if (wide) { Grid.SetColumnSpan(content, 2); grid.Children.Add(content); }
-        else
-        {
-            grid.Children.Add(Texts(title ?? "", null));
-            content.Margin = new Thickness(Space.L, 0, 0, 0);
-            content.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(content, 1); grid.Children.Add(content);
-        }
-        return new Border
-        {
-            MinHeight = ChromeTokens.Size.SettingsSecondaryRowMinHeight,
-            Padding = new Thickness(ChromeTokens.Size.SettingsSubrowIndent, Space.M, Space.L, Space.M),
-            Background = new SolidColorBrush(_p.Ink, Paint.RowWash(_p.Dark)),
-            Child = grid,
-            Tag = tag,
-        };
-    }
-
-    /// <summary>A row that opens the rows under it. Which ones are open is remembered while AntiNotepad runs.</summary>
-    private Border?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<Border?>?[] subs)
-    {
-        var open = Expanded.Contains(key);
-        Controls.GlyphIcon? chevron = null;
-        var query = _searchQuery;
-        var titleMatches = query is not null && SearchMatches(title, query);
-        if (titleMatches) _searchQuery = null;
-        var kids = subs.Where(s => s is not null).Select(s => s!()).Where(s => s is not null).Cast<Border>().ToArray();
-        _searchQuery = query;
-        if (titleMatches) foreach (var kid in kids) kid.Tag += " " + title;
-        var row = Row(icon, title, description, () =>
-        {
-            chevron = new Controls.GlyphIcon(Icons.SettingsChevron, _p.Muted, Typography.IconMedium) { RenderTransform = new RotateTransform(open ? 180 : 0), VerticalAlignment = VerticalAlignment.Center };
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M };
-            right.Children.Add(Kit.Text(value, _p.Muted, Typography.Body));
-            right.Children.Add(chevron);
-            return right;
-        });
-        if (row is null) return [.. kids];
-        foreach (var kid in kids) kid.IsVisible = open;
-        // The whole row toggles, with the soft hover every other clickable surface has.
-        var face = row.Child!;
-        row.Child = null;
-        var button = Kit.Plain(face, _p, radius: 0);
-        button.HorizontalAlignment = HorizontalAlignment.Stretch;
-        row.Padding = default;
-        if (button.Content is Border inner) inner.Padding = new Thickness(Space.L, Space.M);
-        button.Click += (_, _) =>
-        {
-            open = !open;
-            if (open) Expanded.Add(key); else Expanded.Remove(key);
-            foreach (var kid in kids) kid.IsVisible = open;
-            ((RotateTransform)chevron!.RenderTransform!).Angle = open ? 180 : 0;
-        };
-        Avalonia.Automation.AutomationProperties.SetName(button, title);
-        row.Child = button;
-        return [row, .. kids];
-    }
 
     internal static bool SearchMatches(string? tag, string? query) => query is null
         || tag is not null && tag.Replace("sub ", "").Contains(query, StringComparison.OrdinalIgnoreCase);
@@ -239,27 +95,6 @@ internal sealed partial class SettingsWindow
             MinWidth = minWidth,
             Changed = pick,
         });
-
-    /// <summary>A small text button (Change, Restore, Show). <paramref name="primary"/> fills it with the accent for the one action that changes something.</summary>
-    private Button TextButton(string text, System.Action click, bool primary = false)
-    {
-        var a = _p.Accent;
-        var onAccent = Contrast.BestText(a);
-        var label = Kit.Text(text, primary ? onAccent : _p.Ink, Typography.Body, primary ? Typography.Strong : Typography.Regular);
-        label.Margin = new Thickness(Space.M, Space.Xs);
-        var face = primary
-            ? new Border { Background = new SolidColorBrush(a), CornerRadius = new CornerRadius(Shape.Control), Child = label }
-            : new Border { BorderBrush = Line, BorderThickness = new Thickness(Shape.Thin), CornerRadius = new CornerRadius(Shape.Control), Child = label };
-        var button = Kit.Plain(face, _p, height: ChromeTokens.ButtonSize, radius: Shape.Control);
-        if (primary)
-        {
-            // The filled face hides Plain's hover tint, so it lightens a little instead.
-            button.PointerEntered += (_, _) => face.Opacity = Paint.HoverFace;
-            button.PointerExited += (_, _) => face.Opacity = 1;
-        }
-        button.Click += (_, _) => click();
-        return button;
-    }
 
     /// <summary>A palette-styled, selectable path field that cannot be edited.</summary>
     private Control ReadOnlyPath(string path) => new TextField(_p, new TextFieldSpec

@@ -1,7 +1,7 @@
 # A40f-settings-kit: Settings building blocks on the control library
 
 Tier: Medium · library move, Settings sections, icon remap
-State: building
+State: checking
 Branch: `refactor/A40f-settings-kit` in `.claude/worktrees/refactor/A40f-settings-kit` (off `refactor/A40-ui-library` 222ffdcd; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
@@ -60,5 +60,11 @@ User, 2026-12-01: "Approve" (includes downloading the Filled font; done: `Fluent
 (Filled per run after Approve; roles terra for 1-2, worker for 3, quick for 4, terra for 5.)
 
 ## Check
+Verdict: accepted
+- Build: Codex terra runs b1, b2, b4, b5, b6 and worker b3 (26 min), all exit 0; selftest hang in b1 (check called from `Run.cs`) fixed in b2. Haiku made four few-line fixes (3 lab mismatches, color-scan exclusion, tokens plus one `design-exceptions.tsv` row, sample search tag). `codex-use-check`: no Codex run under the exact task id (runs logged as `-bN`) and the Haiku edits; informational.
+- Gate (tip): build 0 warnings, selftest, seam, tokens, contract, format, loop-lint PASS; Scope WARN (new library files beyond the card list, loose scope); Size WARN (`SettingsWindow.cs` 1033 to 1167, A39c splits it); LoopLint WARN (card 5.9 KB). Survival FAIL, reasons: lines earlier children wrote that this item replaces on purpose: A40c `SettingsParts` chevron/glyph, `SettingsWindow` glyph, `Kit.IconButton`, `PadMenu`/`PadWindow` button lines now Fluent, `GlyphIcon` default size 20, builders list in `Controls.Buttons` (adds `RowButton`), `Controls.Tooltips` counts; A40d and A40e `SettingsParts` Popup/Child/Tag lines (builders deleted), `MenuTokens` glyph 16 to 20; `DesignHash` (every child). T24-survival-exceptions. Ready gate run without `-Umbrella`.
+- Review (Codex Sol, `.coord/reports/A40f-settings-kit.review.md`): rework on one major: Control colors sample lost its search tag. Fixed with a check (`Control colors sample stays searchable`). Justified: search expanders open when a result matches (children would be hidden). Unproven (hand test): RowButton pressed wash, focus restore.
+- Bounds: within plan. Differences: shared `RowButton`; Codex edited STATUS in b1 (reverted); Settings open-time and after-baseline taken at hand test.
+- Misses: b1 check called from `Run.cs` (found at selftest hang; cause code; caught by hang; lesson: register controls checks through `Contracts.cs`).
 
 ## Hand test

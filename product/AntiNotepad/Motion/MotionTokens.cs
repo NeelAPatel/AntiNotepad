@@ -44,6 +44,5 @@ internal static class MotionTokens
     public const double NoteArrivalShift = 34, NoteArrivalOpacity = 0.25;
 
     /// <summary>Settings page transitions.</summary>
-    public const double SettingsPage = 160;
     public const double ToggleRest = 12, ToggleHover = 14, TogglePressedWidth = 17;
 }

@@ -6,8 +6,8 @@ namespace AntiNotepad;
 /// <summary>The font family that owns an icon code.</summary>
 internal enum IconFont
 {
-    Segoe,
-    Fluent
+    Fluent,
+    FluentFilled
 }
 
 /// <summary>An icon code, its source glyph name when available, and the meaning shown by the UI.</summary>
@@ -20,29 +20,29 @@ internal sealed record Icon(string Name, IconFont Font, int Code, string? FontGl
 /// <summary>The single registry for icons used by application chrome and Settings.</summary>
 internal static class Icons
 {
-    private static readonly FontFamily SegoeFamily = new("Segoe Fluent Icons, Segoe MDL2 Assets");
     private static readonly FontFamily FluentFamily = new($"{AppInfo.ResourceUri}Assets/Fonts#FluentSystemIcons-Regular");
+    private static readonly FontFamily FluentFilledFamily = new($"{AppInfo.ResourceUri}Assets/Fonts#FluentSystemIcons-Filled");
 
-    public static readonly Icon Delete = Segoe("Delete", 0xE74D, "Delete a note or selection");
-    public static readonly Icon NewNote = Segoe("New note", 0xE710, "Create a note");
-    public static readonly Icon Back = Segoe("Back", 0xE76B, "Go to the previous note or leave trash");
-    public static readonly Icon Forward = Segoe("Forward", 0xE76C, "Go to the next note");
-    public static readonly Icon Search = Segoe("Search", 0xE721, "Search notes");
-    public static readonly Icon Split = Segoe("Split", 0xE90D, "Toggle split view");
-    public static readonly Icon KeepOnTop = Segoe("Keep on top", 0xE718, "Keep the window on top");
-    public static readonly Icon KeepOnTopFilled = Segoe("Keep on top fill", 0xE842, "Fill for the pinned window icon");
-    public static readonly Icon Settings = Segoe("Settings", 0xE713, "Open Settings");
-    public static readonly Icon Hide = Segoe("Hide", 0xE921, "Hide the app");
-    public static readonly Icon List = Segoe("List", 0xEA37, "Show the stack or list view");
-    public static readonly Icon Grid = Segoe("Grid", 0xF0E2, "Show the slots or grid view");
-    public static readonly Icon Stack = Segoe("Stack", 0xE81E, "Show the stack view");
-    public static readonly Icon Close = Segoe("Close", 0xE711, "Close an overlay or window");
-    public static readonly Icon Undo = Segoe("Undo", 0xE7A7, "Undo an edit");
-    public static readonly Icon Redo = Segoe("Redo", 0xE7A6, "Redo an edit");
-    public static readonly Icon SelectAll = Segoe("Select all", 0xE8B3, "Select all text");
-    public static readonly Icon Cut = Segoe("Cut", 0xE8C6, "Cut selected text");
-    public static readonly Icon Copy = Segoe("Copy", 0xE8C8, "Copy selected text");
-    public static readonly Icon Paste = Segoe("Paste", 0xE77F, "Paste text");
+    public static readonly Icon Delete = Fluent("Delete", 0xF34C, "ic_fluent_delete_20_regular", "Delete a note or selection");
+    public static readonly Icon NewNote = Fluent("New note", 0xF109, "ic_fluent_add_20_regular", "Create a note");
+    public static readonly Icon Back = Fluent("Back", 0xF15B, "ic_fluent_arrow_left_20_regular", "Go to the previous note or leave trash");
+    public static readonly Icon Forward = Fluent("Forward", 0xF181, "ic_fluent_arrow_right_20_regular", "Go to the next note");
+    public static readonly Icon Search = Fluent("Search", 0xF68F, "ic_fluent_search_20_regular", "Search notes");
+    public static readonly Icon Split = Fluent("Split", 0xEB60, "ic_fluent_split_vertical_20_regular", "Toggle split view");
+    public static readonly Icon KeepOnTop = Fluent("Keep on top", 0xF601, "ic_fluent_pin_20_regular", "Keep the window on top");
+    public static readonly Icon KeepOnTopFilled = FluentFilled("Keep on top fill", 0xF60B, "ic_fluent_pin_20_filled", "Fill for the pinned window icon");
+    public static readonly Icon Settings = Fluent("Settings", 0xF6A9, "ic_fluent_settings_20_regular", "Open Settings");
+    public static readonly Icon Hide = Fluent("Hide", 0xEBD0, "ic_fluent_subtract_20_regular", "Hide the app");
+    public static readonly Icon List = Fluent("List", 0xF4ED, "ic_fluent_list_20_regular", "Show the stack or list view");
+    public static readonly Icon Grid = Fluent("Grid", 0xF462, "ic_fluent_grid_20_regular", "Show the slots or grid view");
+    public static readonly Icon Stack = Fluent("Stack", 0xF792, "ic_fluent_stack_20_regular", "Show the stack view");
+    public static readonly Icon Close = Fluent("Close", 0xF369, "ic_fluent_dismiss_20_regular", "Close an overlay or window");
+    public static readonly Icon Undo = Fluent("Undo", 0xF199, "ic_fluent_arrow_undo_20_regular", "Undo an edit");
+    public static readonly Icon Redo = Fluent("Redo", 0xF16E, "ic_fluent_arrow_redo_20_regular", "Redo an edit");
+    public static readonly Icon SelectAll = Fluent("Select all", 0xEA86, "ic_fluent_select_all_on_20_regular", "Select all text");
+    public static readonly Icon Cut = Fluent("Cut", 0xF33A, "ic_fluent_cut_20_regular", "Cut selected text");
+    public static readonly Icon Copy = Fluent("Copy", 0xF32B, "ic_fluent_copy_20_regular", "Copy selected text");
+    public static readonly Icon Paste = Fluent("Paste", 0xF2D5, "ic_fluent_clipboard_paste_20_regular", "Paste text");
 
     public static readonly Icon ThemeTab = Fluent("Theme tab", 0xF2F5, "ic_fluent_color_20_regular", "Open Theme settings");
     public static readonly Icon Accent = Fluent("Accent", 0xF2F5, "ic_fluent_color_20_regular", "Set the accent color");
@@ -103,12 +103,13 @@ internal static class Icons
     /// <summary>Returns the font family declared by an icon.</summary>
     public static FontFamily FontFamily(IconFont font) => font switch
     {
-        IconFont.Segoe => SegoeFamily,
         IconFont.Fluent => FluentFamily,
+        IconFont.FluentFilled => FluentFilledFamily,
         _ => throw new ArgumentOutOfRangeException(nameof(font))
     };
 
-    private static Icon Segoe(string name, int code, string meaning) => new(name, IconFont.Segoe, code, null, meaning);
+    private static Icon FluentFilled(string name, int code, string glyphName, string meaning) =>
+        new(name, IconFont.FluentFilled, code, glyphName, meaning);
 
     private static Icon Fluent(string name, int code, string glyphName, string meaning) =>
         new(name, IconFont.Fluent, code, glyphName, meaning);
