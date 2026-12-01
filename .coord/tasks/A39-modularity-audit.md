@@ -27,6 +27,30 @@ Umbrella branch `refactor/A39-modularity-audit`. Each child is `A39<letter>-<slu
 Rule override (loop.md "Rule overrides"): umbrella merge variant, children merge into the umbrella branch; named to the user 2026-11-24, logged in `.coord/lessons.md`.
 Cap: approve cap stays 3; one child at a time; never `-Cap`.
 
+## Era 0 overlap
+Era 0 already ran an "A39-A44 modularity reorg" (release 0.6.0 r7, 2026-10-28; git `f4b8aeeb`, `5fdd4e16`, `1e892883`; old STATUS in tag `archive/full-history-2026-10-29`). Its items are named "Era 0 ..." here and do not count for current-era labels (user). Its code is in the product today. Era 0 A38-mvvm-audit reached the same verdict as this umbrella: no MVVM, targeted refactors. Read 2026-12-01 from git and dev.
+
+**Already delivered (Era 0, in the code today):**
+- Era 0 A39-motion-out-of-ui: Editor no longer depends on UI (`Anim` to `Motion/`, `ChromeTokens` to `Theme/`); IL-based `LAYERS` selftest (`SelfTest/Layers.cs`), later grown by A41-A44 rows.
+- Era 0 A40-settings-change-event: `Model/SettingsService.cs` (278 lines) with one `Changed` event; `UI/ISettingsHost.cs`.
+- Era 0 A41-padwindow-split, cut to two small items: Era 0 A41a-hotkeys (`Platform/HotkeyRegistrar.cs`, 136 lines) and Era 0 A41b-clipboard-policy (`Editor/ClipboardCapturePolicy.cs`, 35). Save scheduler, navigation core, taskbar, blur and OCR were skipped on purpose; `PadWindow*.cs` is still 2,857 lines.
+- Era 0 A42-padview-commands, stopped at its gate: Era 0 A42a-math-notes (`Editor/MathNotes.cs`, `ListEditing.cs`) and Era 0 A42b-note-analysis-file (`Editor/NoteAnalysis.cs`, 272). A42c and A42d not started; `PadView.cs` is still 1,075 lines.
+- Era 0 A43-app-context: `RuntimeLog.cs`, `NotesSession.cs`, `Platform/NotesLocation.cs`, `INotesLocation`, `Program.` tokens outside Program.cs 0.
+- Era 0 A44-platform-seam: `Platform/DesktopPlatform.cs`, P/Invoke externs nested in private `Win32` holders, `tools/check-platform-seam.ps1`, `PLATFORM` and `LAYERS` rules (about 100 rows).
+
+**Current goals against it:**
+| Goal | Status | Why |
+|---|---|---|
+| Layer rules (Model/Editor/Platform not UI) | done in Era 0 | Only "Model must not use Avalonia" is new (`Model/Timers.cs`). |
+| Platform seam | done in Era 0 | Nothing to redo. |
+| Architecture map, feature register, speed baseline | valid, delivered by A39b-speed-baseline-arch-doc | Era 0 had none; none overlaps. |
+| ChromeButton and Chrome buttons | valid, delivered by A39a-chrome-button | New, no Era 0 overlap. |
+| Save and navigation extraction (PadWindow) | valid, unchanged | Era 0 skipped both. Save timing alone was done later by A21b-save-scheduler-extract (current era); timers, queue and retry stay in `PadWindow`. |
+| PadWindow region split | valid, unchanged | Only hotkeys and clipboard policy left it. |
+| A39c-settings-split | valid, shrunk a little | Change event and `ISettingsHost` exist; shortcut and notes-folder logic still sit in `SettingsWindow`. `NotesSession` already holds the heavy folder logic, as the A39c card says. |
+| A39d-padview-split | valid, shrunk | `NoteAnalysis`, `MathNotes`, `ListEditing` are already out; do not re-extract them. Still to do: `DocumentCache`, EdgeFade, NoteMotion, scheduler, links, keys, folding, menu, paste. |
+| Feature switches | valid, unchanged | No Era 0 work. |
+
 ## Files
 - `.coord/tasks/A39-modularity-audit.md`
 - `.coord/reports/A39-modularity-audit.md`
