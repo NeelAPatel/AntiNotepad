@@ -18,8 +18,9 @@ namespace AntiNotepad.UI;
 /// <summary>Small hand-built controls so the chrome follows the palette exactly (no Fluent theme chrome).</summary>
 internal static class Kit
 {
-    public static Button IconButton(Icon icon, string name, Palette p, Action click, double size = ButtonTokens.Target, bool filled = false, Color? color = null, double radius = ButtonTokens.IconRadius, Color? hoverColor = null) =>
-        UiButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size, Height = size, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
+    /// <summary>An icon button; without a size it takes the chrome box (<see cref="ButtonTokens.Box"/>) current at creation.</summary>
+    public static Button IconButton(Icon icon, string name, Palette p, Action click, double? size = null, bool filled = false, Color? color = null, double radius = ButtonTokens.IconRadius, Color? hoverColor = null) =>
+        UiButton.Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size ?? ButtonTokens.Box, Height = size ?? ButtonTokens.Box, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
 
     /// <summary>A borderless button with a soft rounded hover fill.</summary>
     public static Button Plain(Control content, Palette p, double width = double.NaN, double height = double.NaN, double radius = ButtonTokens.PlainRadius) =>

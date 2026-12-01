@@ -191,7 +191,8 @@ internal sealed partial class SettingsWindow : Window
 
     private void AfterSet(bool rows)
     {
-        if (!Equals(_p, _host.CurrentPalette)) { _p = _host.CurrentPalette; RebuildWithFocus(Restyle); return; }
+        // A new chrome button box needs the header's close button rebuilt, so the whole window restyles.
+        if (!Equals(_p, _host.CurrentPalette) || _builtBox != ButtonTokens.Box) { _p = _host.CurrentPalette; RebuildWithFocus(Restyle); return; }
         ApplyLook();
         _preview.ApplyLook(_p, S);
         if (!rows) return;
@@ -246,8 +247,11 @@ internal sealed partial class SettingsWindow : Window
 
     // ---------- frame ----------
 
+    private double _builtBox;
+
     private void Build()
     {
+        _builtBox = ButtonTokens.Box;
         var root = new Grid { RowDefinitions = new RowDefinitions("42,*") };
         _tint = new Border();
         Grid.SetRowSpan(_tint, 2);
@@ -263,7 +267,7 @@ internal sealed partial class SettingsWindow : Window
         title.Margin = new Thickness(Space.L, 0, 0, 0);
         title.IsHitTestVisible = false;
         top.Children.Add(title);
-        var close = Kit.IconButton(Icons.Close, "Close (Esc)", _p, Close, 32);
+        var close = Kit.IconButton(Icons.Close, "Close (Esc)", _p, Close);
         close.Margin = new Thickness(0, 0, Space.S, 0);
         Grid.SetColumn(close, 1);
         top.Children.Add(close);

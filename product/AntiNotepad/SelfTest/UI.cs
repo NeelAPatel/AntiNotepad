@@ -303,6 +303,7 @@ internal static partial class SelfTest
                 Expect(ring.BorderBrush is SolidColorBrush brush && brush.Color == pad.CurrentPalette.Accent,
                     "palette accent brush");
             }
+            ChromeBoxChecks(pad, failures);
             settings.Current.Chrome = "fade";
             settings.Changed += pad.HandleSettingsChanged;
             var icons = (Control)typeof(UI.PadWindow).GetField("_icons", fields)!.GetValue(pad)!;
