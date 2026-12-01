@@ -103,7 +103,7 @@ internal sealed class NumberField : StackPanel
         }, easing: MotionTokens.Win11Enter);
     }
     /// <summary>Fades the bottom accent line for pointer or keyboard focus.</summary>
-    private void FocusLine(bool focus) { _focusAnim?.Cancel(); var from = _line.Opacity; _focusAnim = Anim.Run(this, MotionTokens.Win11Faster, t => _line.Opacity = from + ((focus ? 1 : 0) - from) * t, decorative: false, easing: MotionTokens.Win11Exit); }
+    private void FocusLine(bool focus) { _focusAnim?.Cancel(); var from = _line.Opacity; _focusAnim = Anim.Run(this, MotionTokens.Win11Faster, t => _line.Opacity = from + ((focus ? 1 : 0) - from) * t, easing: MotionTokens.Win11Exit); }
     /// <summary>Creates a stock button with a centered step mark and state wash.</summary>
     private Button StepButton(bool up, Border wash)
     {
@@ -117,7 +117,7 @@ internal sealed class NumberField : StackPanel
     /// <summary>Connects a stepper wash and captured hold-repeat lifetime.</summary>
     private void Setup(Button b, Border wash, bool up)
     {
-        void Level(double target, bool instant = false) { if (up) _upAnim?.Cancel(); else _downAnim?.Cancel(); var from = up ? _upLevel : _downLevel; var anim = Anim.Run(this, instant ? 0 : MotionTokens.Win11Faster, t => { var level = from + (target - from) * t; if (up) _upLevel = level; else _downLevel = level; wash.Background = new SolidColorBrush(_p.Ink, FieldPaint.Wash(_p, level)); }, decorative: false, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit); if (up) _upAnim = anim; else _downAnim = anim; }
+        void Level(double target, bool instant = false) { if (up) _upAnim?.Cancel(); else _downAnim?.Cancel(); var from = up ? _upLevel : _downLevel; var anim = Anim.Run(this, instant ? 0 : MotionTokens.Win11Faster, t => { var level = from + (target - from) * t; if (up) _upLevel = level; else _downLevel = level; wash.Background = new SolidColorBrush(_p.Ink, FieldPaint.Wash(_p, level)); }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit); if (up) _upAnim = anim; else _downAnim = anim; }
         b.PointerEntered += (_, _) => Level(1); b.PointerExited += (_, _) => Level(0);
         b.AddHandler(PointerPressedEvent, (_, e) =>
         {

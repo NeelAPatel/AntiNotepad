@@ -151,7 +151,7 @@ internal sealed class UiToggle : Grid
         {
             _washLevel = fromWash + (target - fromWash) * t;
             Draw();
-        }, decorative: false, easing: target > fromWash ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
+        }, easing: target > fromWash ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
         var width = _knobWidth;
         var height = _knobHeight;
         _pointer?.Cancel();
@@ -174,7 +174,7 @@ internal sealed class UiToggle : Grid
         {
             _focusAmount = from + (to - from) * t;
             _focus.Opacity = _focusAmount;
-        }, decorative: false, easing: MotionTokens.Win11Exit);
+        }, easing: MotionTokens.Win11Exit);
     }
 
     private void SetDisabled(bool disabled)

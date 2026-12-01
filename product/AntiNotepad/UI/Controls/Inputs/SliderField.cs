@@ -107,7 +107,7 @@ internal sealed class SliderField : StackPanel
     /// <summary>Resizes the thumb dot with immediate pressed feedback.</summary>
     private void Dot(double target, bool instant = false) { _dotAnim?.Cancel(); var from = _size; _dotAnim = Anim.Run(this, instant ? 0 : MotionTokens.Win11Faster, t => { _size = from + (target - from) * t; Draw(); }, easing: MotionTokens.Win11Enter); }
     /// <summary>Fades the keyboard-only thumb focus ring.</summary>
-    private void FocusRing(bool focus) { _focusAnim?.Cancel(); var from = _ring.Opacity; _focusAnim = Anim.Run(this, MotionTokens.Win11Faster, t => _ring.Opacity = from + ((focus ? 1 : 0) - from) * t, decorative: false, easing: MotionTokens.Win11Exit); }
+    private void FocusRing(bool focus) { _focusAnim?.Cancel(); var from = _ring.Opacity; _focusAnim = Anim.Run(this, MotionTokens.Win11Faster, t => _ring.Opacity = from + ((focus ? 1 : 0) - from) * t, easing: MotionTokens.Win11Exit); }
     /// <summary>Fades the whole field when its effective enabled state changes.</summary>
     private void Disabled(bool disabled) { _disableAnim?.Cancel(); var from = _disabled; _disableAnim = Anim.Run(this, MotionTokens.PillFade, t => { _disabled = from + ((disabled ? 1 : 0) - from) * t; Opacity = FieldPaint.DisabledOpacity(_disabled); }); }
     /// <summary>Applies an isolated gallery state before attachment.</summary>

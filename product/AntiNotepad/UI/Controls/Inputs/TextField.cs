@@ -81,7 +81,7 @@ internal sealed class TextField : Grid
             _hover = from + (target - from) * t;
             _wash.Background = new SolidColorBrush(_p.Ink, FieldPaint.Wash(_p, _hover));
             RefreshInk();
-        }, decorative: false, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
+        }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
     }
 
     /// <summary>Fades the clear cell independently and applies presses immediately.</summary>
@@ -93,7 +93,7 @@ internal sealed class TextField : Grid
         {
             _clearLevel = from + (target - from) * t;
             _clearWash.Background = new SolidColorBrush(_p.Ink, FieldPaint.Wash(_p, _clearLevel));
-        }, decorative: false, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
+        }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
     }
 
     /// <summary>Keeps the placeholder, clear action and bottom focus line in sync.</summary>
@@ -106,7 +106,7 @@ internal sealed class TextField : Grid
         var from = _underline.Opacity;
         _focusAnim = Anim.Run(this, MotionTokens.HoverWash,
             t => _underline.Opacity = from + ((focus ? 1 : 0) - from) * t,
-            decorative: false, easing: MotionTokens.Win11Exit);
+            easing: MotionTokens.Win11Exit);
     }
 
     /// <summary>Checks text against the composed face, including hover and error washes.</summary>

@@ -34,7 +34,7 @@ internal static class ControlsPreview
         AddGroup(content, p, "Chip group", ["Rest", "On", "Hover", "Pressed", "Focus", "Disabled", "Disabled-on"], state =>
             new ChipGroup(p, new ChipSpec { Options = ["Alpha", "Beta", "Gamma"], Selected = state == "On" || state == "Disabled-on" ? [true, false, true] : [false, true, false], Changed = (_, _) => { } }).Also(state));
         AddGroup(content, p, "Text field", ["Placeholder", "Hover", "Focus", "Typing", "Clear hover", "Clear pressed", "Error", "Disabled"], state =>
-            new TextField(p, new TextFieldSpec(Text: "Example", Placeholder: "Type here", Search: true, ClearButton: true, Name: "Preview text field")).Also(state));
+            new TextField(p, new TextFieldSpec(Text: "Example", Placeholder: "Type here", Search: true, ClearButton: true, Name: "Preview text field")) { HorizontalAlignment = HorizontalAlignment.Left }.Also(state));
         AddGroup(content, p, "Read-only path", ["Rest", "Hover", "Disabled"], state =>
             new TextField(p, new TextFieldSpec(Text: @"C:\Users\Example\Notes", ReadOnly: true, Name: "Preview read-only path")).Also(state));
         AddGroup(content, p, "Number field", ["Rest", "Hover", "Focus", "Invalid", "Pressed (stepper)", "At min", "At max", "Disabled"], state =>

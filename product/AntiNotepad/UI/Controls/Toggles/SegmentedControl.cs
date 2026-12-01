@@ -195,7 +195,7 @@ internal sealed class SegmentedControl : Grid
             _washLevels[index] = alpha;
             wash.Background = alpha <= 0 ? Brushes.Transparent : new SolidColorBrush(Color.FromArgb((byte)Math.Round(255 * alpha), color.Color.R, color.Color.G, color.Color.B));
             UpdateLabelInk(index);
-        }, decorative: false, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
+        }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
     }
 
     private void SetFocus(int index, bool visible)
@@ -204,8 +204,7 @@ internal sealed class SegmentedControl : Grid
         var from = focus.Opacity;
         var to = visible && IsEffectivelyEnabled ? 1.0 : 0.0;
         _focusFades[index]?.Cancel();
-        _focusFades[index] = Anim.Run(_hits[index], MotionTokens.HoverWash, t => focus.Opacity = from + (to - from) * t,
-            decorative: false);
+        _focusFades[index] = Anim.Run(_hits[index], MotionTokens.HoverWash, t => focus.Opacity = from + (to - from) * t);
     }
 
     private void UpdateLabels()

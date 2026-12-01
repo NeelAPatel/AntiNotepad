@@ -180,9 +180,9 @@ internal static partial class SelfTest
             Expect(segmentSource.Contains("Key.Left", StringComparison.Ordinal) && segmentSource.Contains("Key.Right", StringComparison.Ordinal)
                 && segmentSource.Contains("Key.Home", StringComparison.Ordinal) && segmentSource.Contains("Key.End", StringComparison.Ordinal),
                 "single selection supports arrow, Home and End keys");
-            Expect(views.All(source => source.Contains("decorative: false", StringComparison.Ordinal)
+            Expect(views.All(source => !source.Contains("decorative: false", StringComparison.Ordinal)
                 && source.Contains("MotionTokens.HoverWash", StringComparison.Ordinal)),
-                "hover and focus fades remain short with reduced motion enabled");
+                "hover and focus fades are decorative, so they finish instantly with reduced motion");
         }
 
         Console.WriteLine($"TOGGLE strict contrast: {minimumText:F3}:1 text and {minimumMark:F3}:1 marks across palettes and accents");
