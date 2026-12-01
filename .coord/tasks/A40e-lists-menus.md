@@ -1,7 +1,7 @@
 # A40e-lists-menus: dropdown, list rows, row highlight and menus as library controls
 
 Tier: Medium · new library families, Settings dropdowns, pad right-click menu, lab match
-State: approved
+State: checking
 Branch: `refactor/A40e-lists-menus` in `.claude/worktrees/refactor/A40e-lists-menus` (off `refactor/A40-ui-library` 9ec712ac; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
@@ -61,3 +61,10 @@ User, 2026-11-30: "Approve". Earlier same day: menu on the stock flyout base, "i
 
 ## For Codex
 Role: worker (gpt-6-luna xhigh), because the popup first-open sizing and shared row/menu state are subtle. Branch is checked out: never switch, merge or commit; never launch AntiNotepad; offline only; `AVALONIA_TELEMETRY_OPTOUT=1`. Read `AGENTS.md`, `.claude/rules/coding.md`, this card, the findings report, and how A40d did Spec/Paint/tokens/selftests (`UI/Controls/Toggles`, `Inputs`, `SelfTest/Controls.*.cs`). Read every lab constant from `.coord/scratch/a40e-lab/proposed` (ChoiceField, ListStyles, ListRow, MenuSkin, PopupCard, ProposedPaint, Marks), never memory; the lab look is the rule, port its mechanisms (alpha-color BrushTransition layers, never Opacity brushes; SkinFlyout prebuild). Order: (1) tokens `ListTokens`, `MenuTokens`; (2) `Lists/` then `Menus/`, each Spec + view + pure paint; (3) migrate `SettingsWindow` dropdown callers and `PadMenu` (map `MenuEntry` to library `MenuSpec`; keep `MenuActionRow`/`MenuColorIcons` behavior and a Delete cell; keep `ConfigurePopup`/`DesktopPlatform.ConfigurePopupWindow` working), delete `Dropdown`, `MenuButton`, `AddHover`; (4) selftests `Controls.Lists.cs`, `Controls.Menus.cs` incl. layout probes (face height vs `ButtonTokens.Box`, row 32, popup width = face, selected row has tint and hover wash), contract rows, `Layers` rule (Controls must not reference Editor/Model), `-Write`; (5) preview page entries; (6) report section 10 "Lab match": `constant | product (file:line) | lab (file:line) | match`, every row of the findings table. Disabled = decision 32 (.5, 160 ms) for the face and hero cells. Report `.coord/reports/A40e-lists-menus.md` in template order. Done means: build 0 warnings, `--selftest` pass, `tools/gate.ps1 -Task A40e-lists-menus -Base refactor/A40-ui-library -LooseScope -Umbrella refactor/A40-ui-library -Offline` (Survival reasons listed), contract `-Write` clean.
+
+## Check
+Verdict: accepted pending hand test
+- Build: Codex worker r1 and r2 hit the time limit (45 and 50 min) before the report; code was in the tree and verified here. Claude Sonnet filled the Lab match table (`.coord/reports/A40e-lists-menus.md` section 10, 23 rows); Haiku fixed two misses (disabled face lacked the lab grey fill; disabled rows dimmed twice). No Sol or Opus used (user limit).
+- Gate (tip after fixes): build 0 warnings, selftest, seam, tokens, contract, format, size PASS; Scope WARN (new `Lists/` and `Menus/` helper files beyond the card list, loose scope); Survival FAIL, reasons: `Design.cs` DesignHash (changes with any token or draw change); `SettingsParts` Popup placement lines (A40d) and `GlyphIcon` chevron (A40c): the old `Dropdown` is replaced by `ChoiceField` on purpose; `PadMenu` `Tip.Set` and usings: hero tooltips moved into `MenuStyle`; the rest (`ButtonTokens` tint alias, `Kit.IconButton`, `PadWindow` buttons, `SettingsWindow` glyph, `Controls.Buttons` builder check) are A40c lines already changed by A40d and accepted by the A40 manager (T24-survival-exceptions).
+- Bounds: within plan. Differences from lab, on purpose: decision 32 disabled .5 on face and hero cells; fourth Delete hero cell (menu 283 px wide); hero cell tooltips.
+- Not done: Settings open-time before/after line (needs a live run; see Hand test).
