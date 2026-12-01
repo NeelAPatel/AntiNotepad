@@ -1,7 +1,7 @@
 # A40e-lists-menus: dropdown, list rows, row highlight and menus as library controls
 
 Tier: Medium · new library families, Settings dropdowns, pad right-click menu, lab match
-State: plan ready
+State: approved
 Branch: `refactor/A40e-lists-menus` in `.claude/worktrees/refactor/A40e-lists-menus` (off `refactor/A40-ui-library` 9ec712ac; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
@@ -57,4 +57,7 @@ A40 manager, 2026-11-30: move the dropdown/choice field, list rows, row highligh
 New rows: dropdown selected row also shows hover; one hover duration for rows and menus (83 ms); menu keys Up/Down/Left/Right/Esc work; disabled choice field and hero cells are whole-control .5.
 
 ## Approve
-(waiting)
+User, 2026-11-30: "Approve". Earlier same day: menu on the stock flyout base, "i want it to work like the lab is"; "not stock default avalonia, the style we have created together in the lab, the proposed one". Branch and worktree already exist (umbrella child), so `tools/approve.ps1` was not run.
+
+## For Codex
+Role: worker (gpt-6-luna xhigh), because the popup first-open sizing and shared row/menu state are subtle. Branch is checked out: never switch, merge or commit; never launch AntiNotepad; offline only; `AVALONIA_TELEMETRY_OPTOUT=1`. Read `AGENTS.md`, `.claude/rules/coding.md`, this card, the findings report, and how A40d did Spec/Paint/tokens/selftests (`UI/Controls/Toggles`, `Inputs`, `SelfTest/Controls.*.cs`). Read every lab constant from `.coord/scratch/a40e-lab/proposed` (ChoiceField, ListStyles, ListRow, MenuSkin, PopupCard, ProposedPaint, Marks), never memory; the lab look is the rule, port its mechanisms (alpha-color BrushTransition layers, never Opacity brushes; SkinFlyout prebuild). Order: (1) tokens `ListTokens`, `MenuTokens`; (2) `Lists/` then `Menus/`, each Spec + view + pure paint; (3) migrate `SettingsWindow` dropdown callers and `PadMenu` (map `MenuEntry` to library `MenuSpec`; keep `MenuActionRow`/`MenuColorIcons` behavior and a Delete cell; keep `ConfigurePopup`/`DesktopPlatform.ConfigurePopupWindow` working), delete `Dropdown`, `MenuButton`, `AddHover`; (4) selftests `Controls.Lists.cs`, `Controls.Menus.cs` incl. layout probes (face height vs `ButtonTokens.Box`, row 32, popup width = face, selected row has tint and hover wash), contract rows, `Layers` rule (Controls must not reference Editor/Model), `-Write`; (5) preview page entries; (6) report section 10 "Lab match": `constant | product (file:line) | lab (file:line) | match`, every row of the findings table. Disabled = decision 32 (.5, 160 ms) for the face and hero cells. Report `.coord/reports/A40e-lists-menus.md` in template order. Done means: build 0 warnings, `--selftest` pass, `tools/gate.ps1 -Task A40e-lists-menus -Base refactor/A40-ui-library -LooseScope -Umbrella refactor/A40-ui-library -Offline` (Survival reasons listed), contract `-Write` clean.
