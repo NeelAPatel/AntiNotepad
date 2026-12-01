@@ -20,6 +20,7 @@ A40 manager, 2026-11-30: move the dropdown/choice field, list rows, row highligh
 
 ## Plan
 - **After:** `Lists/`: `ChoiceField` (stock ComboBox under a face, `ChoiceSpec`), `ListRow`, `RowHighlight` (tint under wash, alpha brushes, 83 ms, hover also on the selected row), `RowPaint`. `Menus/`: `MenuStyle` (stock MenuFlyout restyle, prebuilt first open, hero row), `MenuSpec` (neutral records; `PadMenu` maps `MenuEntry`). Tokens `ListTokens`, `MenuTokens`. `Dropdown` and `PadMenu.MenuButton`/`AddHover` deleted; `PadMenu` becomes a thin caller. Face height follows `ButtonTokens.Box`; disabled = whole control .5, 160 ms (decision 32).
+- **Look (user, 2026-11-30):** the lab's proposed style, never default Avalonia; "stock" only names the base control that is restyled (same as the lab code).
 - **Rule (user, 2026-11-30: "i want it to work like the lab is"):** every constant, state and motion follows lab out101 exactly; the only differences are decision 32 (disabled = whole control .5, 160 ms; the lab dropdown code still shows colors only) and the fourth Delete cell the product menu already has.
 - **Must not change:** show/hide path, palette values, setting values, `MenuEntry` contents, AvaloniaEdit completion list.
 - **Scope questions:** menu approach answered by the user, 2026-11-30: "Stock flyout (lab)" (stock MenuFlyout restyle; fall back to the current popup only if first-open clipping cannot be fixed).
