@@ -21,11 +21,11 @@ A40 manager, 2026-11-30: move the dropdown/choice field, list rows, row highligh
 ## Plan
 - **After:** `Lists/`: `ChoiceField` (stock ComboBox under a face, `ChoiceSpec`), `ListRow`, `RowHighlight` (tint under wash, alpha brushes, 83 ms, hover also on the selected row), `RowPaint`. `Menus/`: `MenuStyle` (stock MenuFlyout restyle, prebuilt first open, hero row), `MenuSpec` (neutral records; `PadMenu` maps `MenuEntry`). Tokens `ListTokens`, `MenuTokens`. `Dropdown` and `PadMenu.MenuButton`/`AddHover` deleted; `PadMenu` becomes a thin caller. Face height follows `ButtonTokens.Box`; disabled = whole control .5, 160 ms (decision 32).
 - **Must not change:** show/hide path, palette values, setting values, `MenuEntry` contents, AvaloniaEdit completion list.
-- **Scope questions:** see Approve block (menu approach).
+- **Scope questions:** menu approach answered by the user, 2026-11-30: "Stock flyout (lab)" (stock MenuFlyout restyle; fall back to the current popup only if first-open clipping cannot be fixed).
 - **Test plan:** `SelfTest/Controls.Lists.cs`, `Controls.Menus.cs` (each <= 400 lines): every Spec builds; selected row has tint plus hover wash; row 32 and face follows chrome size; popup width = face; no duration literal in `Controls/`; hero cells .5 when disabled; 4.5:1 and 3:1 sweeps over palettes x accents; contract rows, `-Write`. Settings open-time line from the dev log before and after. Dev preview page gains the new families. Hand test: dropdowns in Settings (open, hover each row incl. selected, keys, disabled) and right-click menu (rows, submenu, Up/Down/Right/Left/Esc, Delete/Cut/Copy/Paste, first open not clipped).
 - **Lab match:** table in the findings report; Codex section 10 and Check re-read it; mismatch = rework. Full side-by-side waits for board row 8.
 - **Gates:** build 0 warnings; `--selftest`; `tools/gate.ps1 -Task A40e-lists-menus -Base refactor/A40-ui-library -LooseScope -Umbrella refactor/A40-ui-library -Offline` (Survival reasons under Check); Codex review; contract `-Write`.
-- **Needs from you:** one menu decision (below).
+- **Needs from you:** Approve.
 
 ## Files
 - `.coord/tasks/A40e-lists-menus.md`
