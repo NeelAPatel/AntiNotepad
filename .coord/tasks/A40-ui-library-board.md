@@ -11,7 +11,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 5 | A40f-settings-kit | Medium | landed 470a9fc0 | A39c |
 | 6 | A40g-status-feedback | Medium | landed d5a50b97 | |
 | 7 | A40h-retire-kit | Low | landed 1d0d0465 | |
-| 8 | A40-final-lab-check | Low | next: full side-by-side vs lab out101 with the library used in the real app (user) | |
+| 8 | A40i-final-lab-check | Low | running (own chat) | |
 
 Plan: `.coord/tasks/A40-ui-library.md` (main checkout).
 
