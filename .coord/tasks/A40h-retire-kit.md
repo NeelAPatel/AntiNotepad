@@ -33,4 +33,39 @@ A40 manager: delete old Kit and SettingsParts once nothing references them; move
 Approved by the user, 2026-12-02, with: give Codex more of the work (Claude usage is low). Codex also does selftest edits, docs and contract regeneration; Claude commits, runs the gate and DesignHash, and the ready check.
 
 ## Files
+- `.claude/rules/coding.md`
+- `.coord/reports/A40h-retire-kit-b1.md`
+- `.coord/reports/A40h-retire-kit-b2.md`
+- `.coord/reports/A40h-retire-kit-b3.md`
+- `.coord/tasks/A40h-retire-kit-b1.md`
+- `.coord/tasks/A40h-retire-kit-b2.md`
+- `.coord/tasks/A40h-retire-kit-b3.md`
 - `.coord/tasks/A40h-retire-kit.md`
+- `AGENTS.md`
+- `docs/architecture.md`
+- `docs/design-contract.md`
+- `product/AntiNotepad/SelfTest/Bar.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/Controls.Buttons.cs`
+- `product/AntiNotepad/SelfTest/Controls.ChromeBox.cs`
+- `product/AntiNotepad/SelfTest/Controls.Settings.Window.cs`
+- `product/AntiNotepad/SelfTest/UI.cs`
+- `product/AntiNotepad/UI/Controls/Buttons/UiButton.cs`
+- `product/AntiNotepad/UI/Controls/Styles/LibraryStyles.cs`
+- `product/AntiNotepad/UI/Controls/Text/UiText.cs`
+- `product/AntiNotepad/UI/HotkeyRecorder.cs`
+- `product/AntiNotepad/UI/Kit.cs`
+- `product/AntiNotepad/UI/MotionPreview.cs`
+- `product/AntiNotepad/UI/PadWindow.Layout.cs`
+- `product/AntiNotepad/UI/PadWindow.cs`
+- `product/AntiNotepad/UI/SearchOverlay.cs`
+- `product/AntiNotepad/UI/SettingsParts.cs`
+- `product/AntiNotepad/UI/SettingsWindow.Parts.cs`
+- `product/AntiNotepad/UI/SettingsWindow.cs`
+- `product/AntiNotepad/UI/WindowMaterial.cs`
+- `tools/check-design-tokens.ps1`
+- `tools/design-exceptions.tsv`
+
+## Check
+- Gate `-LooseScope -Umbrella -Offline`: build 0 warnings, selftest, seam, tokens, contract, format, scope, lint, size all PASS. Survival FAIL, expected: 64 of the 67 missing lines are already missing at the branch base (earlier children replaced them), so not this child's.
+- This child's survival reasons: `Kit.cs` and `SettingsParts.cs` removed or renamed (GONE rows); `Kit.IconButton` calls and the `kitSource` pins in `Controls.Buttons.cs` moved to `UiButton.Icon` and the new `LibraryStyles` pin; `DesignHash` changes with the contract. (T24-survival-exceptions)
