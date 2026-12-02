@@ -8,9 +8,11 @@ using AntiNotepad;
 using AntiNotepad.Theme;
 using AntiNotepad.UI.Controls.Buttons;
 using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Dialogs;
 using AntiNotepad.UI.Controls.Lists;
 using AntiNotepad.UI.Controls.Menus;
 using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Controls.Status;
 using AntiNotepad.UI.Controls.Settings;
 using AntiNotepad.UI.Controls.Navigation;
 using AntiNotepad.UI.Motion;
@@ -30,6 +32,7 @@ internal static class ControlsPreview
     {
         if (!IsDevSlot) return;
 
+        var root = new Grid();
         var content = new StackPanel { Spacing = Space.L, Margin = new Thickness(Space.L) };
         content.Children.Add(Heading("Toggles and inputs", p, Typography.PanelTitle));
         content.Children.Add(Description("Each state is a separate live control. Disabled rows sit beside enabled examples for direct comparison.", p));
@@ -90,6 +93,40 @@ internal static class ControlsPreview
             Child = menuCard,
         });
 
+        content.Children.Add(Heading("Status", p, Typography.PanelTitle));
+        foreach (var color in Enum.GetValues<BadgeColor>())
+        {
+            var badges = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M };
+            badges.Children.Add(new Badge(p, BadgeSpec.Dot(color)));
+            badges.Children.Add(new Badge(p, BadgeSpec.CountBadge(color, 3)));
+            badges.Children.Add(new Badge(p, BadgeSpec.LabelBadge(color, color.ToString())));
+            content.Children.Add(badges);
+        }
+        var countBadge = new Badge(p, BadgeSpec.CountBadge(BadgeColor.Error, 1));
+        var minus = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "-", Name = "Decrease count" }, p);
+        var plus = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "+", Name = "Increase count" }, p);
+        minus.Click += (_, _) => countBadge.SetCount(countBadge.Count - 1);
+        plus.Click += (_, _) => countBadge.SetCount(countBadge.Count + 1);
+        content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S, Children = { minus, countBadge, plus } });
+        var bar = new UiProgressBar(p); bar.SetValue(.5);
+        var moving = new UiProgressBar(p); moving.SetIndeterminate(true);
+        var ring = new ProgressRing(p); ring.SetIndeterminate(true);
+        var tone = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Change progress tone", Name = "Change progress tone" }, p);
+        var toneIndex = 0;
+        tone.Click += (_, _) => { toneIndex = (toneIndex + 1) % 4; bar.SetTone((ProgressTone)toneIndex); moving.SetTone((ProgressTone)toneIndex); ring.SetTone((ProgressTone)toneIndex); };
+        content.Children.Add(bar); content.Children.Add(moving); content.Children.Add(ring); content.Children.Add(tone);
+
+        content.Children.Add(Heading("Dialogs and Toasts", p, Typography.PanelTitle));
+        var dialogButton = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = "Open dialog", Name = "Open dialog", Width = MenuTokens.HeroColumnsMinWidth }, p);
+        dialogButton.Click += (_, _) => Dialog.Show(root, p, new DialogSpec("Example dialog", "This is a modal dialog.", "Continue", "Cancel"), null, dialogButton);
+        content.Children.Add(dialogButton);
+        foreach (var kind in Enum.GetValues<ToastKind>())
+        {
+            var button = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Text, Label = kind.ToString(), Name = $"Show {kind} toast", Width = MenuTokens.HeroColumnsMinWidth }, p);
+            button.Click += (_, _) => Toast.Show(root, p, new ToastSpec($"{kind} message", kind, Action: kind == ToastKind.Info ? "Undo" : null, Persistent: kind == ToastKind.Error));
+            content.Children.Add(button);
+        }
+
         content.Children.Add(Heading("Settings", p, Typography.PanelTitle));
         SettingsTile? blank = null;
         SettingsTile? dotted = null;
@@ -140,8 +177,9 @@ internal static class ControlsPreview
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = new SolidColorBrush(p.Canvas),
             RequestedThemeVariant = p.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
-            Content = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
+            Content = root,
         };
+        root.Children.Add(new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         window.Show(owner);
     }
 

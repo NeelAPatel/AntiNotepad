@@ -90,6 +90,11 @@ internal static class Icons
     public static readonly Icon AppData = Fluent("App data", 0xE542, "ic_fluent_document_settings_20_regular", "Open app data");
     public static readonly Icon OpenTrash = Fluent("Open trash", 0xEF12, "ic_fluent_recycle_20_regular", "Open trash");
 
+    public static readonly Icon Info = Fluent("Info", 0xF4A3, "ic_fluent_info_20_regular", "Information message");
+    public static readonly Icon Success = Fluent("Success", 0xF298, "ic_fluent_checkmark_circle_20_regular", "Success message");
+    public static readonly Icon Warning = Fluent("Warning", 0xF869, "ic_fluent_warning_20_regular", "Warning message");
+    public static readonly Icon ErrorCircle = Fluent("Error", 0xF3F1, "ic_fluent_error_circle_20_regular", "Error message");
+
     public static IReadOnlyList<Icon> All { get; } =
     [
         Delete, NewNote, Back, Forward, Search, Split, KeepOnTop, KeepOnTopFilled, Settings, Hide, List, Grid, Slots, Stack, Close,
@@ -98,7 +103,7 @@ internal static class Icons
         SidePane, Tint, Font, FontSize, LineSpacing, PaperTone, Backing, Answers, CleanMarkdown, Folding, ShortLinks,
         CodeLanguages, VerticalScroll, HorizontalScroll, ReduceMotion, NewNoteHotkey, OpenAt, FreshNote,
         KeepOnTopSetting, HideWhenClickAway, StartWithWindows, RestoreDefaults, SettingsChevron, RecoveredNotes, AppData,
-        OpenTrash, FieldSearch, FieldDismiss
+        OpenTrash, FieldSearch, FieldDismiss, Info, Success, Warning, ErrorCircle
     ];
 
     /// <summary>Returns the font family declared by an icon.</summary>
