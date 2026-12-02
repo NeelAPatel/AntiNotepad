@@ -101,8 +101,7 @@ internal static class ChromeTokens
         public const double SettingsSearchFieldHeight = 32;
         public const double CompletionWindowMinWidth = 300, CompletionWindowWidth = 340;
         public const double PadWindowMinWidth = 320, PadWindowMinHeight = 260;
-        public const double ToastMaxWidth = 380, ToastTextMaxWidth = 300, SaveFailureReasonMaxWidth = 380;
-        public const double SaveFailureCardMaxWidth = 420, SaveFailureCardMinWidth = 240;
+        public const double ToastMaxWidth = 380, ToastTextMaxWidth = 300;
         public const double SearchResultCardHeight = 152;
         public const double SettingsPrimaryRowMinHeight = 64, SettingsSecondaryRowMinHeight = 56;
         public const double SettingsSubrowIndent = SettingsTokens.SubIndent;
