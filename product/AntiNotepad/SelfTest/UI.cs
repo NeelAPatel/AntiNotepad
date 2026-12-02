@@ -430,7 +430,7 @@ internal static partial class SelfTest
         var first = Positions();
         bar.Update(context with { ViewSlot = 2 }, actions);
         var second = Positions();
-        var plain = UI.Kit.Plain(new TextBlock(), Palette.All[0]);
+        var plain = UI.Controls.Buttons.UiButton.Plain(new TextBlock(), Palette.All[0]);
         var ok = segments.Length == 2 && segments.All(b => b.MinHeight >= ChromeTokens.ButtonSize)
             && text.Height >= ChromeTokens.ButtonSize
             && first.Length == 9 && first.SequenceEqual(second)

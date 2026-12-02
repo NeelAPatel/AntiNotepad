@@ -1,4 +1,6 @@
 // Presents note and trash search inside the pad, with navigation and selection of results.
+using AntiNotepad.UI.Controls;
+using AntiNotepad.UI.Controls.Buttons;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -61,7 +63,7 @@ internal sealed class SearchOverlay : Grid
             CaretBrush = new SolidColorBrush(_p.Caret), SelectionBrush = new SolidColorBrush(_p.Selection),
         };
         Avalonia.Automation.AutomationProperties.SetName(_query, "Search notes");
-        _status = Kit.Text("", _p.Faint, Typography.Caption);
+        _status = UiText.Create("", _p.Faint, Typography.Caption);
         _status.Margin = new Thickness(Space.Xs, Space.S, 0, 0);
         _query.TextChanged += (_, _) =>
         {
@@ -77,11 +79,11 @@ internal sealed class SearchOverlay : Grid
         _query.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
 
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.Nudge, Margin = new Thickness(Space.S, 0, 0, 0) };
-        tools.Children.Add(Kit.IconButton(GridView ? Icons.List : Icons.Grid,
+        tools.Children.Add(UiButton.Icon(GridView ? Icons.List : Icons.Grid,
             ShortcutTooltip(GridView ? "List view" : "Card grid", window.Shortcuts.GetLabel("grid")), _p, ToggleGrid, 32));
-        tools.Children.Add(Kit.IconButton(trash ? Icons.Back : Icons.OpenTrash,
+        tools.Children.Add(UiButton.Icon(trash ? Icons.Back : Icons.OpenTrash,
             ShortcutTooltip(trash ? "Back to notes" : $"Trash · {window.Data.Trash.Count}", window.Shortcuts.GetLabel("trash")), _p, ToggleTrash, 32));
-        tools.Children.Add(Kit.IconButton(Icons.Close, "Close (Esc)", _p, window.CloseOverlay, 32));
+        tools.Children.Add(UiButton.Icon(Icons.Close, "Close (Esc)", _p, window.CloseOverlay, 32));
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, Space.S) };
         header.Children.Add(_query);
         Grid.SetColumn(tools, 1); header.Children.Add(tools);
@@ -184,7 +186,7 @@ internal sealed class SearchOverlay : Grid
 
     private Border Card(Note note, SearchMatchResult match, int index, string[] terms)
     {
-        var title = Kit.Text(match.Title, _p.Ink, Typography.BodyEmphasis, Typography.Strong);
+        var title = UiText.Create(match.Title, _p.Ink, Typography.BodyEmphasis, Typography.Strong);
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         var snippet = new TextBlock
         {
@@ -197,9 +199,9 @@ internal sealed class SearchOverlay : Grid
         };
         Highlight(snippet, match.Snippet, terms);
         var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
-        if (note.Slot > 0) meta.Children.Add(Kit.Text($"slot {note.Slot}", _p.Accent, Typography.Micro, Typography.Strong));
-        if (match.Mode != NoteMode.Plain) meta.Children.Add(Kit.Text(Modes.Label(match.Mode, match.ModeArgument), _p.Keyword, Typography.Micro, Typography.Strong));
-        meta.Children.Add(Kit.Text(ShowingTrash && note.Deleted is { } del ? "deleted " + Kit.Ago(del) : Kit.Ago(note.Modified), _p.Faint, Typography.Micro));
+        if (note.Slot > 0) meta.Children.Add(UiText.Create($"slot {note.Slot}", _p.Accent, Typography.Micro, Typography.Strong));
+        if (match.Mode != NoteMode.Plain) meta.Children.Add(UiText.Create(Modes.Label(match.Mode, match.ModeArgument), _p.Keyword, Typography.Micro, Typography.Strong));
+        meta.Children.Add(UiText.Create(ShowingTrash && note.Deleted is { } del ? "deleted " + Ago(del) : Ago(note.Modified), _p.Faint, Typography.Micro));
         var body = new StackPanel { Spacing = Space.Xs, Children = { title, snippet, meta } };
         var border = new Border
         {
@@ -449,4 +451,15 @@ internal sealed class SearchOverlay : Grid
     }
 
     private void ToggleTrash() => _window.OpenSearch("", !ShowingTrash);
+    /// <summary>Formats a note timestamp for the search results.</summary>
+    private static string Ago(DateTime when)
+    {
+        var d = DateTime.Now - when;
+        if (d.TotalMinutes < 1) return "just now";
+        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes}m ago";
+        if (d.TotalHours < 24 && when.Date == DateTime.Today) return when.ToString("t");
+        if (when.Date == DateTime.Today.AddDays(-1)) return "yesterday";
+        if (d.TotalDays < 7) return when.ToString("ddd");
+        return when.ToString("MMM d");
+    }
 }

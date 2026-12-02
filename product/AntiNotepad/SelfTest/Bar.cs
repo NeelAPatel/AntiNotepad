@@ -31,7 +31,7 @@ internal static partial class SelfTest
         settings.ShowDeleteButton = false;
         settings.SlotDots = "quiet";
         var round = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings))!;
-        var iconButton = Kit.IconButton(Icons.Delete, "Delete", Palette.All[0], () => { }, hoverColor: Palette.All[0].Error);
+        var iconButton = UiButton.Icon(Icons.Delete, "Delete", Palette.All[0], () => { }, hoverColor: Palette.All[0].Error);
         var face = (Avalonia.Controls.Border)iconButton.Content!;
         var enabledOpacity = face.Opacity * ((GlyphIcon)face.Child!).Opacity;
         iconButton.IsEnabled = false;
@@ -122,7 +122,7 @@ internal static partial class SelfTest
         var dotMark = (Border)((Border)dot.Content!).Child!;
         var emptyMark = (Border)((Border)emptyDot.Content!).Child!;
         var filledMark = (Border)((Border)filledDot.Content!).Child!;
-        var nonPin = Kit.IconButton(Icons.Delete, "Delete", palette, () => { }, filled: true);
+        var nonPin = UiButton.Icon(Icons.Delete, "Delete", palette, () => { }, filled: true);
         var variants = ((Border)text.Content!).Child is TextBlock textLabel && textLabel.Text == "Retry"
             && Avalonia.Automation.AutomationProperties.GetName(text) == "Retry"
             && countLabel.Text == "2 / 12" && countLabel.FontSize == 12 && countLabel.FontFeatures?.Count == 1
@@ -369,7 +369,7 @@ internal static partial class SelfTest
         {
             Anim.Reduced = true;
             var palette = Palette.All[0];
-            var button = Kit.Plain(new TextBlock(), palette);
+            var button = UiButton.Plain(new TextBlock(), palette);
             var face = (Border)button.Content!;
             void Pointer(Avalonia.Interactivity.RoutedEvent routedEvent)
             {

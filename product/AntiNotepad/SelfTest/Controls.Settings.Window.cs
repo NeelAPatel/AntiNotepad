@@ -134,11 +134,11 @@ internal static partial class SelfTest
             else
             {
                 var product = Path.Combine(sourceRoot, "product", "AntiNotepad");
-                var forbidden = new[] { "Build" + "Rail", "Kit." + "Section", "Kit." + "PanelHeader" };
+                var forbidden = new[] { "Build" + "Rail", "Ki" + "t.Section", "Ki" + "t.PanelHeader" };
                 Check(!Directory.EnumerateFiles(product, "*.cs", SearchOption.AllDirectories)
                     .Any(file => forbidden.Any(term => File.ReadAllText(file).Contains(term, StringComparison.Ordinal))),
                     "obsolete settings builders removed from product");
-                var parts = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "SettingsParts.cs"));
+                var parts = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "SettingsWindow.Parts.cs"));
                 var source = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "SettingsWindow.cs"));
                 var start = source.IndexOf("private Button TextButton(", StringComparison.Ordinal);
                 var end = source.IndexOf("\n    private ", start + 1, StringComparison.Ordinal);
