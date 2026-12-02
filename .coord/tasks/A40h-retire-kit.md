@@ -1,7 +1,7 @@
 # A40h-retire-kit: retire Kit.cs and SettingsParts.cs
 
 Tier: Low (proposed) · mechanical move and delete, no visible change
-State: approved
+State: accepted
 Branch: `refactor/A40h-retire-kit` in `.claude/worktrees/refactor/A40h-retire-kit` (off `refactor/A40-ui-library`; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
