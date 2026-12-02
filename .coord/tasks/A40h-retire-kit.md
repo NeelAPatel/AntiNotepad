@@ -69,3 +69,8 @@ Approved by the user, 2026-12-02, with: give Codex more of the work (Claude usag
 ## Check
 - Gate `-LooseScope -Umbrella -Offline`: build 0 warnings, selftest, seam, tokens, contract, format, scope, lint, size all PASS. Survival FAIL, expected: 64 of the 67 missing lines are already missing at the branch base (earlier children replaced them), so not this child's.
 - This child's survival reasons: `Kit.cs` and `SettingsParts.cs` removed or renamed (GONE rows); `Kit.IconButton` calls and the `kitSource` pins in `Controls.Buttons.cs` moved to `UiButton.Icon` and the new `LibraryStyles` pin; `DesignHash` changes with the contract. (T24-survival-exceptions)
+- Verdict: accepted.
+- Ready gate run without `-Umbrella` (as A40f): survival only compares against earlier children's lines.
+
+## Hand test
+User, 2026-12-02: dev copy looks and behaves as before (pad, search, Settings, material). Passed. Speed baseline skipped by the user (call sites only; no show/hide change).
