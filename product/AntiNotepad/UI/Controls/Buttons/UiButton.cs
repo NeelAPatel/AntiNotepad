@@ -18,6 +18,14 @@ namespace AntiNotepad.UI.Controls.Buttons;
 /// <summary>Creates buttons with a shared face, state wash and keyboard focus ring.</summary>
 internal static class UiButton
 {
+    /// <summary>An icon button; without a size it takes the chrome box (<see cref="ButtonTokens.Box"/>) current at creation.</summary>
+    public static Button Icon(Icon icon, string name, Palette p, Action click, double? size = null, bool filled = false, Color? color = null, double radius = ButtonTokens.IconRadius, Color? hoverColor = null) =>
+        Create(new ButtonSpec { Icon = icon, Name = name, Click = click, Width = size ?? ButtonTokens.Box, Height = size ?? ButtonTokens.Box, Radius = radius, Toggled = filled && ReferenceEquals(icon, Icons.KeepOnTop), ToggledIcon = Icons.KeepOnTopFilled, Color = color, Highlight = hoverColor }, p);
+
+    /// <summary>A borderless button with a soft rounded hover fill.</summary>
+    public static Button Plain(Control content, Palette p, double width = double.NaN, double height = double.NaN, double radius = ButtonTokens.PlainRadius) =>
+        Create(new ButtonSpec { Kind = ButtonKind.Content, Content = content, Width = width, Height = height, Radius = radius }, p);
+
     /// <summary>Hosts a compound control's own face and feedback in the stock button template.</summary>
     public static Button CreateHost(Control content, double width = double.NaN, double height = double.NaN,
         bool focusable = true, double minHeight = 0, double minWidth = 0)

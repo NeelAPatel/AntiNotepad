@@ -329,11 +329,11 @@ internal sealed partial class SettingsWindow : Window
         WindowDecorationProperties.SetElementRole(drag, WindowDecorationsElementRole.TitleBar);
         Grid.SetColumnSpan(drag, 2);
         top.Children.Add(drag);
-        var title = Kit.Text($"{AppInfo.Name} Settings", _p.Muted, Typography.Small);
+        var title = Controls.UiText.Create($"{AppInfo.Name} Settings", _p.Muted, Typography.Small);
         title.Margin = new Thickness(Space.L, 0, 0, 0);
         title.IsHitTestVisible = false;
         top.Children.Add(title);
-        var close = Kit.IconButton(Icons.Close, "Close (Esc)", _p, Close);
+        var close = UiButton.Icon(Icons.Close, "Close (Esc)", _p, Close);
         close.Margin = new Thickness(0, 0, ButtonTokens.CornerGap, 0);
         Grid.SetColumn(close, 1);
         top.Children.Add(close);
@@ -618,7 +618,7 @@ internal sealed partial class SettingsWindow : Window
             page.Children.Add(Card([.. matches]));
         }
         // empty state
-        if (!any) page.Children.Add(Kit.Text($"No setting matches “{query}”.", _p.Muted, Typography.Body));
+        if (!any) page.Children.Add(Controls.UiText.Create($"No setting matches “{query}”.", _p.Muted, Typography.Body));
         return page;
     }
 
@@ -1053,7 +1053,7 @@ internal sealed partial class SettingsWindow : Window
 
             if (_pendingNotesFolder is { } target)
             {
-                var pending = Kit.Text($"New location: {target}", _p.Muted, Typography.Small);
+                var pending = Controls.UiText.Create($"New location: {target}", _p.Muted, Typography.Small);
                 pending.TextWrapping = TextWrapping.Wrap;
                 details.Children.Add(pending);
             }

@@ -137,7 +137,7 @@ internal sealed partial class SettingsWindow
             chip.Children.Add(restRing);
             chip.Children.Add(selectedRing);
             var id = palette.Id;
-            var button = Kit.Plain(chip, _p, width: ChromeTokens.Size.PaletteChipWidth, radius: Shape.Round(SettingsTokens.PaletteChipRadius));
+            var button = Controls.Buttons.UiButton.Plain(chip, _p, width: ChromeTokens.Size.PaletteChipWidth, radius: Shape.Round(SettingsTokens.PaletteChipRadius));
             button.Cursor = new Cursor(StandardCursorType.Hand);
             var ringOff = RowPaint.Brush(_p.Faint, Paint.CardBorderOff).Color;
             var fade = new SettingsSelectionFade(button, $"palette:{(dark ? "dark" : "light")}:{id}", selected,
@@ -174,7 +174,7 @@ internal sealed partial class SettingsWindow
             var selectedRing = new Border { CornerRadius = new CornerRadius(Shape.Round(ChromeTokens.Size.AccentDotSize)), BorderThickness = new Thickness(Shape.Thick), IsHitTestVisible = false };
             ring.Children.Add(restRing);
             ring.Children.Add(selectedRing);
-            var button = Kit.Plain(ring, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
+            var button = Controls.Buttons.UiButton.Plain(ring, _p, ChromeTokens.ButtonSize, ChromeTokens.ButtonSize, Shape.Round(ChromeTokens.ButtonSize));
             var ringOn = RowPaint.Brush(_p.Ink, Paint.CardBorderOn).Color;
             var ringOff = RowPaint.Brush(_p.Faint, Paint.CardBorderOff).Color;
             var fade = new SettingsSelectionFade(button, "accent:" + (hex ?? "default"), selected, ringOn, ringOff);

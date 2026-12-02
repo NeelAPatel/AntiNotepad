@@ -15,7 +15,7 @@ $patterns = [ordered]@{
     # Literal font-family constructor arguments.
     'font-family' = '\b(?:FontFamily|Typeface)\s*\(\s*(?:\$@?|@\$?)?"[^"\r\n]+"'
     # Font sizes in properties, named arguments, and common text helpers.
-    'font-size' = "\b(?:FontSize\s*=|(?:fontSize|size)\s*[:=])\s*$number|\b(?:Kit\.)?Text\s*\([^\r\n;]*?,\s*$number(?=\s*[,\)])|\bnew\s+GlyphIcon\s*\([^\r\n;]*?,\s*$number(?=\s*[,\)])"
+    'font-size' = "\b(?:FontSize\s*=|(?:fontSize|size)\s*[:=])\s*$number|\b(?:(?:Kit\.)?Text|UiText\.Create)\s*\([^\r\n;]*?,\s*$number(?=\s*[,\)])|\bnew\s+GlyphIcon\s*\([^\r\n;]*?,\s*$number(?=\s*[,\)])"
     # Enum and numeric font weights.
     'font-weight' = "\bFontWeight\.[A-Za-z]+\b|\b(?:new\s+FontWeight\s*\(|FontWeight\s*=\s*)\s*$number"
     # Hex color strings and numeric RGB constructors.

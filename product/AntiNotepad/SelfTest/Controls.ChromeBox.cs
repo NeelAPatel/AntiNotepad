@@ -1,4 +1,5 @@
 // Checks that every chrome icon button follows the chrome button box and keeps one gap between neighbors.
+using AntiNotepad.UI.Controls.Buttons;
 using System.Reflection;
 using Avalonia.Controls;
 using AntiNotepad.Theme;
@@ -38,7 +39,7 @@ internal static partial class SelfTest
                     && barRoot.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Stretch
                     && barRoot.Margin.Left == cornerGap && barRoot.Margin.Bottom == cornerGap,
                     $"pad corner gaps at {size} px: row={content.RowDefinitions[0].Height.Value}, top box={size}, icons right/neighbor={icons.Margin.Right}/{icons.Spacing}, bar left/bottom={barRoot.Margin.Left}/{barRoot.Margin.Bottom}, expected={cornerGap}");
-                var close = Kit.IconButton(Icons.Close, "Close (Esc)", Palette.All[0], () => { });
+                var close = UiButton.Icon(Icons.Close, "Close (Esc)", Palette.All[0], () => { });
                 Expect(close.Width == size && close.Height == size, $"default icon button (Settings close) is {size} px");
             }
         }

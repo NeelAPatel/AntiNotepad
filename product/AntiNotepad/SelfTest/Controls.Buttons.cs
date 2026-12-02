@@ -169,11 +169,11 @@ internal static partial class SelfTest
         Expect(buttons.All(button => button.Content is Border && button.Classes.Contains("ui-button")), "every appearance builds the shared face");
         Expect(buttons.Select(Avalonia.Automation.AutomationProperties.GetName).SequenceEqual(styles.Select(style => style.ToString())),
             "all appearances expose their accessible name");
-        var iconButton = Kit.IconButton(Icons.Delete, "Delete", samplePalette, () => { });
+        var iconButton = UiButton.Icon(Icons.Delete, "Delete", samplePalette, () => { });
         var iconFace = (Border)iconButton.Content!;
         var glyph = (GlyphIcon)iconFace.Child!;
         glyph.Measure(Size.Infinity);
-        var largeIconButton = Kit.IconButton(Icons.Delete, "Large delete", samplePalette, () => { }, size: ButtonTokens.LargeTarget);
+        var largeIconButton = UiButton.Icon(Icons.Delete, "Large delete", samplePalette, () => { }, size: ButtonTokens.LargeTarget);
         Expect(iconButton.Width == ButtonTokens.Target && iconButton.Height == ButtonTokens.Target
             && iconFace.CornerRadius.TopLeft == ButtonTokens.IconRadius
             && glyph.DesiredSize.Width == ButtonTokens.IconSize + ChromeTokens.GlyphIconBoxExtra
@@ -197,6 +197,9 @@ internal static partial class SelfTest
                 && kitSource.Contains("Class(buttonClass)", StringComparison.Ordinal),
                 "stock presenter chrome stays suppressed for menu plain and shared ui-button classes");
             var uiButtonSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Buttons", "UiButton.cs"));
+            Expect(uiButtonSource.Contains("public static Button Icon(", StringComparison.Ordinal)
+                && uiButtonSource.Contains("public static Button Plain(", StringComparison.Ordinal),
+                "icon and plain factories belong to the shared button control");
             Expect(Regex.IsMatch(uiButtonSource, @"highlightFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
                 && Regex.IsMatch(uiButtonSource, @"focusFade\s*=\s*Anim\.Run\(button,\s*MotionTokens\.HoverWash\s*,")
                 && uiButtonSource.Contains("e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional", StringComparison.Ordinal)

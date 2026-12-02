@@ -335,12 +335,12 @@ internal sealed partial class PadWindow
         if (note.Slot > 0) _meta.Children.Add(Chip($"slot {note.Slot}", p.Accent));
         var label = Modes.Label(_active.Mode, _active.CodeLanguage);
         if (label.Length > 0) _meta.Children.Add(Chip(label, p.Keyword));
-        _saved ??= Kit.Text("", p.Muted, ChromeTokens.SavedLabelFontSize);
+        _saved ??= Controls.UiText.Create("", p.Muted, ChromeTokens.SavedLabelFontSize);
         _saved.Foreground = new SolidColorBrush(p.Muted);
         _meta.Children.Add(_saved);
         SetSavedText(SavedText(note, DateTime.Now), ReferenceEquals(_savedNote, note) ? 0 : direction);
         _savedNote = note;
-        if (_timers.AnyRunning && _active.Mode != NoteMode.Timer) _meta.Children.Add(Kit.Text("● timer running", p.Number, ChromeTokens.RunningTimerFontSize));
+        if (_timers.AnyRunning && _active.Mode != NoteMode.Timer) _meta.Children.Add(Controls.UiText.Create("● timer running", p.Number, ChromeTokens.RunningTimerFontSize));
         foreach (var bar in _bars) bar.Update(BarContextFor(bar.Pane), BarActionsFor(bar.Pane));
         UpdateSwapButton();
         UpdateSavedLabelTimer();
@@ -435,7 +435,7 @@ internal sealed partial class PadWindow
         CornerRadius = new CornerRadius(ChromeTokens.BadgeCornerRadius),
         Padding = new Thickness(ChromeTokens.BadgeHorizontalPadding, ChromeTokens.BadgeTopPadding, ChromeTokens.BadgeHorizontalPadding, ChromeTokens.BadgeBottomPadding),
         Height = ChromeTokens.BadgeHeight,
-        Child = Kit.Text(text, textColor ?? color, ChromeTokens.BadgeFontSize, Typography.Strong),
+        Child = Controls.UiText.Create(text, textColor ?? color, ChromeTokens.BadgeFontSize, Typography.Strong),
         VerticalAlignment = VerticalAlignment.Center
     };
 
@@ -497,7 +497,7 @@ internal sealed partial class PadWindow
     /// <summary>Builds one badge label while keeping the branch glyph in its icon font.</summary>
     private static TextBlock DevBadgeText(string value, Color color, FontFamily? glyphFont)
     {
-        var text = Kit.Text("", color, ChromeTokens.BadgeFontSize, Typography.Strong);
+        var text = Controls.UiText.Create("", color, ChromeTokens.BadgeFontSize, Typography.Strong);
         text.Text = null;
         text.TextWrapping = TextWrapping.NoWrap;
         text.HorizontalAlignment = HorizontalAlignment.Left;
