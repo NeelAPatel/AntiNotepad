@@ -43,9 +43,9 @@ The shared selection and field controls follow these lab decisions: selection ti
 | `product/AntiNotepad/Editor/PadView.cs` | 1075 | Holds the editor view, its setup, and input handling. |
 | `product/AntiNotepad/SelfTest/Editor.cs` | 635 | Groups editor behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/Store.cs` | 697 | Groups store behavior checks and their shared test helpers. |
-| `product/AntiNotepad/SelfTest/UI.cs` | 1487 | Groups UI behavior checks and their shared test helpers. |
-| `product/AntiNotepad/UI/PadWindow.Layout.cs` | 904 | Builds and wires the pad window layout and its controls. |
-| `product/AntiNotepad/UI/PadWindow.cs` | 683 | Owns pad window behavior and coordinates its partial implementations. |
+| `product/AntiNotepad/SelfTest/UI.cs` | 1471 | Groups UI behavior checks and their shared test helpers. |
+| `product/AntiNotepad/UI/PadWindow.Layout.cs` | 820 | Builds and wires the pad window layout and its controls. |
+| `product/AntiNotepad/UI/PadWindow.cs` | 687 | Owns pad window behavior and coordinates its partial implementations. |
 | `product/AntiNotepad/UI/SettingsWindow.cs` | 1237 | Owns settings navigation, page construction, and row/look morph wiring; A39c will split it. |
 <!-- design-size-exceptions:end -->
 
@@ -79,6 +79,21 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 <!-- design-tokens:start -->
 | Name | Value (source expression) | Source |
 | --- | --- | --- |
+| `BadgeTokens.BarWidth` | `220` | `BadgeTokens.cs` |
+| `BadgeTokens.CountHeight` | `16` | `BadgeTokens.cs` |
+| `BadgeTokens.CountRadius` | `8` | `BadgeTokens.cs` |
+| `BadgeTokens.DotRadius` | `4` | `BadgeTokens.cs` |
+| `BadgeTokens.DotSize` | `8` | `BadgeTokens.cs` |
+| `BadgeTokens.IndeterminateFraction` | `.4` | `BadgeTokens.cs` |
+| `BadgeTokens.LabelHeight` | `20` | `BadgeTokens.cs` |
+| `BadgeTokens.LabelPaddingX` | `6` | `BadgeTokens.cs` |
+| `BadgeTokens.NudgeRight` | `.5` | `BadgeTokens.cs` |
+| `BadgeTokens.NudgeUp` | `.5` | `BadgeTokens.cs` |
+| `BadgeTokens.ProgressRadius` | `2` | `BadgeTokens.cs` |
+| `BadgeTokens.ProgressThickness` | `4` | `BadgeTokens.cs` |
+| `BadgeTokens.RingSize` | `24` | `BadgeTokens.cs` |
+| `BadgeTokens.RingStroke` | `3` | `BadgeTokens.cs` |
+| `BadgeTokens.RingSweep` | `.3` | `BadgeTokens.cs` |
 | `ButtonTokens.CountBaseWidth` | `ChromeTokens.PagerCountBaseWidth` | `ButtonTokens.cs` |
 | `ButtonTokens.CountDigitWidth` | `ChromeTokens.PagerCountDigitWidth` | `ButtonTokens.cs` |
 | `ButtonTokens.CountFontSize` | `ChromeTokens.PagerCountFontSize` | `ButtonTokens.cs` |
@@ -206,9 +221,6 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.SavedLabelMinuteMs` | `60_000` | `ChromeTokens.cs` |
 | `ChromeTokens.SavedLabelRefreshMs` | `SaveIdleGateMs` | `ChromeTokens.cs` |
 | `ChromeTokens.SavedLabelTimestampMs` | `300_000` | `ChromeTokens.cs` |
-| `ChromeTokens.SaveFailureCardMaxWidth` | `420` | `ChromeTokens.cs` |
-| `ChromeTokens.SaveFailureCardMinWidth` | `240` | `ChromeTokens.cs` |
-| `ChromeTokens.SaveFailureReasonMaxWidth` | `380` | `ChromeTokens.cs` |
 | `ChromeTokens.SaveIdleGateMs` | `1_000` | `ChromeTokens.cs` |
 | `ChromeTokens.ScreenPictureHeight` | `64` | `ChromeTokens.cs` |
 | `ChromeTokens.SearchResultCardHeight` | `152` | `ChromeTokens.cs` |
@@ -241,6 +253,14 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ChromeTokens.WindowCornerRadius` | `Shape.Card` | `ChromeTokens.cs` |
 | `Contrast.Mark` | `3` | `Contrast.cs` |
 | `Contrast.Text` | `4.5` | `Contrast.cs` |
+| `DialogTokens.ButtonTopMargin` | `Space.Xl - Space.S` | `DialogTokens.cs` |
+| `DialogTokens.MaxWidth` | `420` | `DialogTokens.cs` |
+| `DialogTokens.MinWidth` | `280` | `DialogTokens.cs` |
+| `DialogTokens.OpenScale` | `.97` | `DialogTokens.cs` |
+| `DialogTokens.ScrimDark` | `.55` | `DialogTokens.cs` |
+| `DialogTokens.ScrimLight` | `.32` | `DialogTokens.cs` |
+| `DialogTokens.ShadowDark` | `150` | `DialogTokens.cs` |
+| `DialogTokens.ShadowLight` | `70` | `DialogTokens.cs` |
 | `FieldTokens.Border` | `1` | `FieldTokens.cs` |
 | `FieldTokens.BoxHeight` | `30` | `FieldTokens.cs` |
 | `FieldTokens.DisabledFill` | `.07` | `FieldTokens.cs` |
@@ -289,6 +309,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.DarkMode` | `Fluent 0xF87D` | `Icons.cs` |
 | `Icons.Delete` | `Fluent 0xF34C` | `Icons.cs` |
 | `Icons.EditorTab` | `Fluent 0xF386` | `Icons.cs` |
+| `Icons.ErrorCircle` | `Fluent 0xF3F1` | `Icons.cs` |
 | `Icons.FeelTab` | `Fluent 0xEC8D` | `Icons.cs` |
 | `Icons.FieldDismiss` | `Fluent 0xF369` | `Icons.cs` |
 | `Icons.FieldSearch` | `Fluent 0xF68F` | `Icons.cs` |
@@ -301,6 +322,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.Hide` | `Fluent 0xEBD0` | `Icons.cs` |
 | `Icons.HideWhenClickAway` | `Fluent 0xEBD0` | `Icons.cs` |
 | `Icons.HorizontalScroll` | `Fluent 0xF18D` | `Icons.cs` |
+| `Icons.Info` | `Fluent 0xF4A3` | `Icons.cs` |
 | `Icons.KeepOnTop` | `Fluent 0xF601` | `Icons.cs` |
 | `Icons.KeepOnTopFilled` | `FluentFilled 0xF60B` | `Icons.cs` |
 | `Icons.KeepOnTopSetting` | `Fluent 0xF601` | `Icons.cs` |
@@ -331,6 +353,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.Stack` | `Fluent 0xF792` | `Icons.cs` |
 | `Icons.StartWithWindows` | `Fluent 0xF60E` | `Icons.cs` |
 | `Icons.StorageTab` | `Fluent 0xE466` | `Icons.cs` |
+| `Icons.Success` | `Fluent 0xF298` | `Icons.cs` |
 | `Icons.System` | `Fluent 0xF359` | `Icons.cs` |
 | `Icons.TaskbarIcon` | `Fluent 0xF359` | `Icons.cs` |
 | `Icons.ThemeTab` | `Fluent 0xF2F5` | `Icons.cs` |
@@ -338,6 +361,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Icons.UiTab` | `Fluent 0xF592` | `Icons.cs` |
 | `Icons.Undo` | `Fluent 0xF199` | `Icons.cs` |
 | `Icons.VerticalScroll` | `Fluent 0xE077` | `Icons.cs` |
+| `Icons.Warning` | `Fluent 0xF869` | `Icons.cs` |
 | `ListTokens.CheckColumn` | `24` | `ListTokens.cs` |
 | `ListTokens.ChoiceChevronColumn` | `32` | `ListTokens.cs` |
 | `ListTokens.ChoiceChevronSize` | `16` | `ListTokens.cs` |
@@ -476,6 +500,16 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Space.Xl` | `24` | `Space.cs` |
 | `Space.Xs` | `4` | `Space.cs` |
 | `Space.Xxl` | `32` | `Space.cs` |
+| `ToastTokens.CellMinWidth` | `40` | `ToastTokens.cs` |
+| `ToastTokens.DividerAlpha` | `.24` | `ToastTokens.cs` |
+| `ToastTokens.IconSize` | `20` | `ToastTokens.cs` |
+| `ToastTokens.MaxWidth` | `ChromeTokens.Size.ToastMaxWidth + 2 * CellMinWidth` | `ToastTokens.cs` |
+| `ToastTokens.MinHeight` | `40` | `ToastTokens.cs` |
+| `ToastTokens.TextMaxWidth` | `ChromeTokens.Size.ToastTextMaxWidth` | `ToastTokens.cs` |
+| `ToastTokens.TimeBarHeight` | `3` | `ToastTokens.cs` |
+| `ToastTokens.TimeBarInset` | `Space.S` | `ToastTokens.cs` |
+| `ToastTokens.TimeBarRadius` | `TimeBarHeight / 2` | `ToastTokens.cs` |
+| `ToastTokens.Tint` | `.16` | `ToastTokens.cs` |
 | `ToggleTokens.FaceHeight` | `32` | `ToggleTokens.cs` |
 | `ToggleTokens.FilledHover` | `.12` | `ToggleTokens.cs` |
 | `ToggleTokens.FilledPressed` | `.24` | `ToggleTokens.cs` |

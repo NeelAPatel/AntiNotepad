@@ -11,6 +11,7 @@ using AntiNotepad.Editor;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Dialogs;
 using AntiNotepad.UI.Controls.Lists;
 
 namespace AntiNotepad;
@@ -28,6 +29,7 @@ internal static partial class SelfTest
         public Store Store { get; }
         public UI.PadWindow Pad { get; }
         public string Folder => _folder;
+        public bool ToastHostStartsEmpty { get; }
 
         public DataSafetyFixture(bool reducedMotion = true)
         {
@@ -45,6 +47,8 @@ internal static partial class SelfTest
             Welcome.SeedIfNew(Store.Data, settings);
             var notes = new NotesSession(Store, _folder, _folder, null, _log.Write);
             Pad = new UI.PadWindow(Store, settings, _log, false, true, notes);
+            var toastHost = (Panel)Get(Pad, "_toastHost")!;
+            ToastHostStartsEmpty = toastHost.Children.Count == 0 && !toastHost.IsHitTestVisible && Get(Pad, "_toastHandle") is null;
         }
 
         /// <summary>Attaches a search overlay seeded with synchronous result state.</summary>
@@ -87,15 +91,17 @@ internal static partial class SelfTest
         {
             get
             {
-                var toast = (Border)Get(Pad, "_toast")!;
-                return toast.Child is StackPanel row && row.Children.FirstOrDefault() is TextBlock text ? text.Text ?? "" : "";
+                var toastHost = (Panel)Get(Pad, "_toastHost")!;
+                return toastHost.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault()?.Text ?? "";
             }
         }
 
         public void ClickToastAction()
         {
-            var toast = (Border)Get(Pad, "_toast")!;
-            if (toast.Child is not StackPanel row || row.Children.OfType<Button>().LastOrDefault() is not { } button) return;
+            var toastHost = (Panel)Get(Pad, "_toastHost")!;
+            var button = toastHost.GetLogicalDescendants().OfType<Button>()
+                .FirstOrDefault(candidate => candidate.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Undo"));
+            if (button is null) return;
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
 
@@ -191,47 +197,25 @@ internal static partial class SelfTest
         var restored = Editor.PadView.DocumentFor(slot).Text == "old slot text";
 
         fixture.Pad.DeleteCurrent();
-        var toast = (Border)DataSafetyFixture.Get(fixture.Pad, "_toast")!;
-        var button = toast.Child is StackPanel row ? row.Children.OfType<Button>().LastOrDefault() : null;
+        var toastHost = (Panel)DataSafetyFixture.Get(fixture.Pad, "_toastHost")!;
+        var toastHandle = (ToastHandle)DataSafetyFixture.Get(fixture.Pad, "_toastHandle")!;
+        var button = toastHost.GetLogicalDescendants().OfType<Button>()
+            .FirstOrDefault(candidate => candidate.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Undo"));
         Editor.PadView.DocumentFor(slot).Text = "new slot text";
         var action = DataSafetyFixture.Get(fixture.Pad, "_toastAction");
         var undoArmed = (bool)DataSafetyFixture.Get(fixture.Pad, "_undoArmed")!;
         var normalMotion = !Anim.Reduced;
         button?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var safe = normalMotion && button is not null && action is null && !undoArmed && Editor.PadView.DocumentFor(slot).Text == "new slot text";
-        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={Editor.PadView.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast visible={toast.IsVisible}";
+        var safe = normalMotion && button is not null && action is null && !undoArmed && !toastHandle.IsOpen && Editor.PadView.DocumentFor(slot).Text == "new slot text";
+        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={Editor.PadView.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast open={toastHandle.IsOpen}";
         return restored && safe;
-    }
-
-    /// <summary>Checks that a repeated save prompt refreshes both actions and Enter dispatches to the focused button.</summary>
-    private static bool SaveFailureEnterChecks(out string report)
-    {
-        using var fixture = new DataSafetyFixture();
-        var show = typeof(UI.PadWindow).GetMethod("ShowSaveFailurePrompt", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var firstRetry = 0; var firstQuit = 0; var retry = 0; var quit = 0;
-        show.Invoke(fixture.Pad, ["first failure", (Action)(() => firstRetry++), (Action)(() => firstQuit++)]);
-        show.Invoke(fixture.Pad, ["repeat failure", (Action)(() => retry++), (Action)(() => quit++)]);
-        var retryAction = DataSafetyFixture.Get(fixture.Pad, "_saveFailureRetryAction") as Action;
-        var quitActionField = typeof(UI.PadWindow).GetField("_saveFailureQuitAction", BindingFlags.Instance | BindingFlags.NonPublic);
-        var quitAction = quitActionField?.GetValue(fixture.Pad) as Action;
-        if (retryAction is not null) retryAction();
-        if (quitAction is not null) quitAction();
-        var retryButton = (Button)DataSafetyFixture.Get(fixture.Pad, "_saveFailureRetryButton")!;
-        var quitButton = (Button)DataSafetyFixture.Get(fixture.Pad, "_saveFailureQuitButton")!;
-        var keyHandler = typeof(UI.PadWindow).GetMethod("OnSaveFailureKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var retryEnter = new KeyEventArgs { Key = Key.Enter, Source = retryButton };
-        keyHandler.Invoke(fixture.Pad, [fixture.Pad, retryEnter]);
-        var quitEnter = new KeyEventArgs { Key = Key.Enter, Source = quitButton };
-        keyHandler.Invoke(fixture.Pad, [fixture.Pad, quitEnter]);
-        var passed = firstRetry == 0 && firstQuit == 0 && retry == 2 && quit == 2 && retryAction is not null && quitAction is not null && retryEnter.Handled && quitEnter.Handled;
-        report = passed ? "refreshed prompt actions and focused Retry/Quit Enter routes" : $"latest retry={retryAction is not null}; latest quit={quitAction is not null}; Enter handled={retryEnter.Handled}/{quitEnter.Handled}; calls retry/quit={retry}/{quit}";
-        return passed;
     }
 
     /// <summary>Checks slot-only and mixed search-delete notices against the notes actually moved.</summary>
     private static bool SearchDeleteToastChecks(out string report)
     {
         using var fixture = new DataSafetyFixture();
+        var toastHostStartsEmpty = fixture.ToastHostStartsEmpty;
         var slot = fixture.Store.Data.Slots[0];
         slot.Text = "slot text";
         var overlay = fixture.Search("", false, slot);
@@ -248,8 +232,8 @@ internal static partial class SelfTest
         DataSafetyFixture.Key(overlay, Key.Delete, KeyModifiers.Control);
         var mixedText = fixture.ToastText;
         var mixed = mixedText == "2 notes moved to trash · 1 slot skipped";
-        report = slotsOnly && mixed ? "slot-only and mixed delete counts" : $"slots-only='{slotsOnlyText}' expected={slotsOnly}; mixed='{mixedText}' expected={mixed}";
-        return slotsOnly && mixed;
+        report = toastHostStartsEmpty && slotsOnly && mixed ? "empty lazy toast host, slot-only and mixed delete counts" : $"empty lazy toast host={toastHostStartsEmpty}; slots-only='{slotsOnlyText}' expected={slotsOnly}; mixed='{mixedText}' expected={mixed}";
+        return toastHostStartsEmpty && slotsOnly && mixed;
     }
 
     /// <summary>Checks the Windows motion curves at endpoints and throughout their range.</summary>

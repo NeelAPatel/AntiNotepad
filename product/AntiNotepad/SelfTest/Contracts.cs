@@ -28,6 +28,8 @@ internal static partial class SelfTest
         var controlsTooltips = Memoize(() => RunExistingCheck(ControlsTooltipChecks, "tooltip controls: "));
         var controlsToggles = Memoize(() => RunExistingCheck(ControlsToggleChecks, "toggle controls: "));
         var controlsInputs = Memoize(() => RunExistingCheck(ControlsInputChecks, "input controls: "));
+        var controlsDialogs = Memoize(() => RunExistingCheck(ControlsDialogsChecks, "dialog controls: "));
+        var controlsStatus = Memoize(() => RunExistingCheck(ControlsStatusChecks, "status controls: "));
         var controlsLists = Memoize(() => RunExistingCheck(ControlsListsChecks, "list controls: "));
         var controlsSettings = Memoize(() => RunExistingCheck(ControlsSettingsChecks, "settings controls: "));
         var controlsSettingsWindow = Memoize(() => RunExistingCheck(ControlsSettingsWindowChecks, "settings window library: "));
@@ -395,6 +397,10 @@ internal static partial class SelfTest
                 "A40e-lists-menus",
                 controlsListsAndMenus,
                 "Dev copy: compare disabled controls in the preview and confirm every hero cell's full face fades together."),
+            new("progress-keeps-motion-reduced", "Progress motion continues when reduced motion is enabled.", "A40g-status-feedback", controlsStatus, null),
+            new("badge-count-caps-99", "A count badge hides at zero and caps its display at 99+.", "A40g-status-feedback", controlsStatus, null),
+            new("dialog-esc-dismisses-scrim-does-not", "Escape dismisses the dialog and the scrim does not dismiss by default.", "A40g-status-feedback", controlsDialogs, null),
+            new("toast-warning-alert-closable", "Warning uses Alert and persistent toasts keep a close button.", "A40g-status-feedback", controlsDialogs, null),
         ];
 
         var passed = 0;

@@ -19,7 +19,7 @@ internal sealed partial class PadWindow
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled) return;
+        if (e.Handled || _saveFailureDialog?.IsOpen == true) return;
         if (e.Key == Key.Escape && Editor.Completion.IsOpen) return; // the popup closes itself
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {

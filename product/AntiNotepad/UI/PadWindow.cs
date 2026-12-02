@@ -114,7 +114,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             if (SessionEnd.IsEnding) return;
             if (_isDev) _trace.Write($"pad Avalonia.Deactivated visible={IsVisible} active={IsActive} {_trace.PadActionContext()}");
             SaveImmediately();
-            if (_saveFailureOverlay is { } prompt && IsOverlay(prompt)) CloseOverlay();
+            CloseSaveFailureDialog();
             var taskbarTransfer = _taskbarProxy?.ConsumePadDeactivationToProxy() ?? false;
             // Moving into the Settings window is not "clicking away": the pad stays up, undimmed, to show each change.
             if (_settingsWindow is not null) return;
@@ -152,7 +152,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     {
         if (Settings.Taskbar != "never") EnsureTaskbarProxy();
         RegisterHotkey(Settings.Hotkey);
-        RegisterNewNoteHotkey(Settings.NewNoteHotkey);        _clipboardHook = DesktopPlatform.ListenClipboard(this, () => Dispatcher.UIThread.Post(() => _ = OnClipboardChanged()));
+        RegisterNewNoteHotkey(Settings.NewNoteHotkey); _clipboardHook = DesktopPlatform.ListenClipboard(this, () => Dispatcher.UIThread.Post(() => _ = OnClipboardChanged()));
         ApplyTaskbarSetting();
     }
 
@@ -356,7 +356,11 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         _fade = Anim.Run(this, MotionTokens.WindowFade, t => Opacity = from + (to - from) * t, decorative: false);
     }
 
-    private void FocusActive() { if (IsVisible && !_overlayOpen) _active.FocusText(); }
+    /// <summary>Restores editor focus when the visible pad has no overlay or save prompt.</summary>
+    private void FocusActive()
+    {
+        if (IsVisible && !_overlayOpen && _saveFailureDialog is not { IsOpen: true }) _active.FocusText();
+    }
 
     /// <summary>Applies the user's taskbar choice after a settings change or a pad show/hide.</summary>
     internal void ApplyTaskbarSetting()

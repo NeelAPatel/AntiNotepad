@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "fac62b50946d8c2a1e4dc078c47d870e35b20ebc6b0b65700f02106ed4938015";
+    private const string DesignHash = "e94e50e91c3fcf344e0eb91b1bc9a51f6f7d32513ce891e02e835291e5f49d5d";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
