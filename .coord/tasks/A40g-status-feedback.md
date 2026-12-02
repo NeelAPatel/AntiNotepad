@@ -1,7 +1,7 @@
 # A40g-status-feedback: Badge, progress, Dialog and Toast on the control library
 
 Tier: Medium · library move, pad-chrome toast
-State: approved
+State: accepted
 Branch: `refactor/A40g-status-feedback` in `.claude/worktrees/refactor/A40g-status-feedback` (off `refactor/A40-ui-library` ca7f61e8; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1 (umbrella A40-ui-library)
@@ -95,11 +95,12 @@ User, 2026-12-01: toast and save prompt take the new lab look; saved label stays
 (Filled per run after Approve; terra for runs 1-2 and 4, worker for 3.)
 
 ## Check
-- **Verdict:** accepted by Sol review round 2 (round 1: rework, 3 findings, all fixed in r2; mutation-proved).
+Verdict: accepted
+- **Verdict detail:** accepted by Sol review round 2 (round 1: rework, 3 findings, all fixed in r2; mutation-proved).
 - **Gate:** build 0 warnings; selftest 96 rows (94 pass, 1 manual, 1 deferred); seam, tokens, contract, format, size pass. Survival FAIL: lists lines earlier A40 children replaced (T24-survival-exceptions); scope warning expected (LooseScope).
 - **Bounds:** request, plan and done match. Saved label and shortcut-take dialog untouched; toast and save prompt on the lab look.
 - **Misses:** b1 selftest hang (check rows must sit last in Contracts.cs); Codex pastes dense lab style and cannot run `dotnet format`.
 - **Speed (user OK 2026-12-02):** 3 sessions median 28.9, 29.5, 29.9 ms; p95 36.8, 52.9 (one outlier), 39.3. Machine runs slower today (A40f 28.3). Same-time A/B on Blue/Red: umbrella base 29.2 (p95 41.9) vs this branch 30.5 (p95 36.2), +1.3 ms, inside the 3 ms tolerance. Not focused: 0.
 ## Hand test
 Toasts (copy, timer start, settings reset with Undo and Ctrl+Z, Reduce motion); force a save failure (Retry, Quit anyway, Esc, click outside does nothing); light and dark. Saved label and shortcut dialog unchanged.
-(result pending)
+User, 2026-12-02: "it passed ... i see the new copy, its good!" (first looked at the Red base copy by mistake, then the Blue build of this item).
