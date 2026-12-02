@@ -1,0 +1,21 @@
+# A40g-status-feedback-b3a: pad toast on the library Toast
+
+Run 3a of 5 for card `.coord/tasks/A40g-status-feedback.md`. Read `AGENTS.md`, `.claude/rules/coding.md`, the card, `.coord/reports/A40g-status-feedback-b2.md`, then `UI/Controls/Dialogs/Toast.cs`, `ToastSpec.cs`, `ToastHandle.cs`, and in the pad `UI/PadWindow.Layout.cs` (the `_toast*` fields, `Toast()`, `HideToast()`, layer setup at about line 204 and restyle at 324), `UI/PadWindow.Keys.cs` lines 30-80 (Ctrl+Z undo), `UI/ISettingsHost.cs`.
+
+Role: worker, because it changes shared pad state, timing and key handling. Branch checked out: never switch, merge or commit; do not edit `.coord/STATUS.md` or the card. Never launch AntiNotepad; offline only; `AVALONIA_TELEMETRY_OPTOUT=1`; build into `build/A40g-status-feedback-check`, run `--selftest` with a 5 minute limit, **stop that process before building again**, delete the folder at the end. Do NOT run `dotnet format`. Do not touch the save-failure prompt (run 3b) or `SettingsWindow*`.
+
+## Goal
+`PadWindow.Toast(text, action, onAction, brief, withdrawUndoOnEdit)` and `HideToast()` keep their signatures and behavior (Ctrl+Z undo through `_toastAction` and `_undoArmed`, `_withdrawToastUndoOnEdit`, `ISettingsHost.Toast`, all callers) but draw and time the toast with the library `Toast` (lab look: tinted-capable inverse pill, dividers, 40 px cells, time-left bar with an action, hover pause, fade 167 in / 83 out). The old hand-built `_toast` Border, `_toastTimer`, `_toastAnim`, `_toastGeneration` path is deleted.
+
+## Rules
+1. **No control built at startup or in show/hide.** The pad owns one empty `Panel` host (`_toastHost`, non-hit-testable when empty, same z position the old `_toast` had in `AddChromeLayers`); `Toast.Show` builds the pill on first use only. Do not construct a pill, timer or handler before the first toast.
+2. Spec mapping: `Text`, `Action` + `OnAction` (library dismisses after the action), `Brief` from `brief`, `Kind` Neutral, **`Closable = false`** (pad toasts have no X today), **`EscDismisses = false`**: add that bool to `ToastSpec` (default true, lab behavior) and skip the Esc handler when false, because in the pad Esc hides the window and a toast must never swallow it. Hover and keyboard-focus pause stay on.
+3. `_undoArmed` and `_toastAction` stay exactly as now (set when `onAction` is not null, cleared by `HideToast`). `HideToast()` dismisses the current `ToastHandle` (null-safe) and clears them. A newer toast replaces an older one: a stale handle must not dismiss the new toast (already guaranteed by run 2; keep a check).
+4. Ctrl+Z still runs the action then hides the toast. Typing in a pane that withdraws the undo (`_withdrawToastUndoOnEdit`, `Layout.cs:291-292`) still hides it.
+5. Restyle: when the palette changes, the open toast is closed instantly (or rebuilt); no `_toast.Background` path remains. Remove the now-unused `ChromeTokens.Size.ToastMaxWidth` only if nothing else uses it.
+6. Existing selftests that read `_toast`, `_toastAction`, `_undoArmed` (`SelfTest/UI.cs` about lines 90-100, 160-200; `SelfTest/Store.cs` about 334, 354; any in `Bar.cs`) must keep their intent: adapt them to read the new host/handle (for example the visible pill's text under `_toastHost`), do not weaken them. `SelfTest/Controls.Dialogs.cs` gains a check that `EscDismisses = false` ignores Esc.
+7. Add `Info, Success, Warning, ErrorCircle` to the icon list in `Icons.cs` (the array at about line 95 that `icon-font-glyph-names` iterates) if they are not there; the check must still pass and now count 69 icons.
+8. Repo style (Allman, one statement per line); no duration literal in `UI/Controls/`.
+
+## Done means
+Build 0 warnings; `--selftest` ends `SELFTEST PASS` (design hash lines are the manager's; report what you saw); `pwsh tools/check-design-tokens.ps1` passes; report `.coord/reports/A40g-status-feedback-b3a.md` (1 Summary, 2 Change list `file:lines | what`, 3 Behavior changes (every visible or timing difference vs the old toast), 4 Out-of-scope files, 5 Deviations, 6 Checks run). Stop and report if the same error repeats twice.
