@@ -1,35 +1,20 @@
-// Shared controls for palette-aware application chrome.
+// Palette styles for stock control templates.
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
-using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using AntiNotepad;
 using AntiNotepad.Theme;
-using AntiNotepad.Motion;
-using AntiNotepad.UI.Controls;
-using AntiNotepad.UI.Controls.Buttons;
 
-namespace AntiNotepad.UI;
+namespace AntiNotepad.UI.Controls;
 
-/// <summary>Small hand-built controls so the chrome follows the palette exactly (no Fluent theme chrome).</summary>
-internal static class Kit
+/// <summary>Keeps stock control template chrome on the application palette.</summary>
+internal static class LibraryStyles
 {
-    /// <summary>The window material as a transparency request, best first.</summary>
-    public static WindowTransparencyLevel[] Material(string material) => material switch
-    {
-        "acrylic" => [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Mica, WindowTransparencyLevel.None],
-        "mica" => [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None],
-        _ => [WindowTransparencyLevel.None]
-    };
-
-    /// <summary>Fluent's text boxes go black/teal on focus and its buttons paint square fills; keep both on-palette.</summary>
-    public static void InputStyles(Avalonia.Styling.Styles styles, Palette p, bool legacyFields = true)
+    /// <summary>Applies palette styles, including pad text fields when requested.</summary>
+    public static void Apply(Styles styles, Palette p, bool padFields)
     {
         styles.Clear();
-        if (legacyFields)
+        if (padFields)
         {
             foreach (var state in new[] { "", ":pointerover", ":focus" })
             {
@@ -56,14 +41,4 @@ internal static class Kit
 
     }
 
-    public static string Ago(DateTime when)
-    {
-        var d = DateTime.Now - when;
-        if (d.TotalMinutes < 1) return "just now";
-        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes}m ago";
-        if (d.TotalHours < 24 && when.Date == DateTime.Today) return when.ToString("t");
-        if (when.Date == DateTime.Today.AddDays(-1)) return "yesterday";
-        if (d.TotalDays < 7) return when.ToString("ddd");
-        return when.ToString("MMM d");
-    }
 }

@@ -192,9 +192,9 @@ internal static partial class SelfTest
         if (sourceRoot is not null)
         {
             var product = Path.Combine(sourceRoot, "product", "AntiNotepad");
-            var kitSource = File.ReadAllText(Path.Combine(product, "UI", "Kit.cs"));
-            Expect(Regex.IsMatch(kitSource, @"new\[\]\s*\{\s*""plain""\s*,\s*""ui-button""\s*\}")
-                && kitSource.Contains("Class(buttonClass)", StringComparison.Ordinal),
+            var styleSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Styles", "LibraryStyles.cs"));
+            Expect(Regex.IsMatch(styleSource, @"new\[\]\s*\{\s*""plain""\s*,\s*""ui-button""\s*\}")
+                && styleSource.Contains("Class(buttonClass)", StringComparison.Ordinal),
                 "stock presenter chrome stays suppressed for menu plain and shared ui-button classes");
             var uiButtonSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Buttons", "UiButton.cs"));
             Expect(uiButtonSource.Contains("public static Button Icon(", StringComparison.Ordinal)
@@ -222,6 +222,28 @@ internal static partial class SelfTest
         Console.WriteLine($"BUTTON filled states: {lockedMinimum:F4}:1 minimum across 22 locked rows");
         report = failures.Count == 0 ? "four appearances, 22 locked Filled rows, custom accents and lab geometry pass" : string.Join("; ", failures);
         return failures.Count == 0;
+    }
+
+    /// <summary>Checks that the retired shared helper and its references stay absent.</summary>
+    private static bool RetiredKitChecks(out string report)
+    {
+        var root = FindControlSourceRoot();
+        if (root is null)
+        {
+            report = "product source root not found";
+            return false;
+        }
+
+        var product = Path.Combine(root, "product", "AntiNotepad");
+        var retiredFile = Path.Combine(product, "UI", "Ki" + "t.cs");
+        var reference = new Regex(@"\b" + "Ki" + @"t\s*\.");
+        var references = Directory.EnumerateFiles(product, "*.cs", SearchOption.AllDirectories)
+            .Where(path => reference.IsMatch(File.ReadAllText(path)))
+            .Select(path => Path.GetRelativePath(product, path))
+            .ToArray();
+        var passed = !File.Exists(retiredFile) && references.Length == 0;
+        report = passed ? "retired helper and references absent" : $"retired file exists: {File.Exists(retiredFile)}; references: {string.Join(", ", references)}";
+        return passed;
     }
 
     /// <summary>Finds this worktree from the built application or the current directory.</summary>

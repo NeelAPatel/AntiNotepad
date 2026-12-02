@@ -201,7 +201,7 @@ internal sealed class SearchOverlay : Grid
         var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
         if (note.Slot > 0) meta.Children.Add(UiText.Create($"slot {note.Slot}", _p.Accent, Typography.Micro, Typography.Strong));
         if (match.Mode != NoteMode.Plain) meta.Children.Add(UiText.Create(Modes.Label(match.Mode, match.ModeArgument), _p.Keyword, Typography.Micro, Typography.Strong));
-        meta.Children.Add(UiText.Create(ShowingTrash && note.Deleted is { } del ? "deleted " + Kit.Ago(del) : Kit.Ago(note.Modified), _p.Faint, Typography.Micro));
+        meta.Children.Add(UiText.Create(ShowingTrash && note.Deleted is { } del ? "deleted " + Ago(del) : Ago(note.Modified), _p.Faint, Typography.Micro));
         var body = new StackPanel { Spacing = Space.Xs, Children = { title, snippet, meta } };
         var border = new Border
         {
@@ -451,4 +451,15 @@ internal sealed class SearchOverlay : Grid
     }
 
     private void ToggleTrash() => _window.OpenSearch("", !ShowingTrash);
+    /// <summary>Formats a note timestamp for the search results.</summary>
+    private static string Ago(DateTime when)
+    {
+        var d = DateTime.Now - when;
+        if (d.TotalMinutes < 1) return "just now";
+        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes}m ago";
+        if (d.TotalHours < 24 && when.Date == DateTime.Today) return when.ToString("t");
+        if (when.Date == DateTime.Today.AddDays(-1)) return "yesterday";
+        if (d.TotalDays < 7) return when.ToString("ddd");
+        return when.ToString("MMM d");
+    }
 }

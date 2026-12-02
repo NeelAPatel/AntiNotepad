@@ -123,9 +123,9 @@ internal sealed partial class SettingsWindow : Window
     private void ApplyLook()
     {
         RequestedThemeVariant = _p.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
-        if (_appliedMaterial != S.Material) { TransparencyLevelHint = Kit.Material(S.Material); _appliedMaterial = S.Material; }
+        if (_appliedMaterial != S.Material) { TransparencyLevelHint = WindowMaterial.Levels(S.Material); _appliedMaterial = S.Material; }
         TransparencyBackgroundFallback = new SolidColorBrush(_p.Canvas);
-        if (!Equals(_stylesPalette, _p)) { Kit.InputStyles(Styles, _p, legacyFields: false); _stylesPalette = _p; }
+        if (!Equals(_stylesPalette, _p)) { Controls.LibraryStyles.Apply(Styles, _p, padFields: false); _stylesPalette = _p; }
         // A little denser than the pad: settings are read, not written over the desktop.
         if (_tint is not null) _tint.Background = new SolidColorBrush(_p.Canvas, S.Material == "solid" ? 1 : Math.Max(0.86, S.Tint));
     }

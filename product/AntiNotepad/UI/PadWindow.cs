@@ -649,7 +649,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         RequestedThemeVariant = _palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ApplyPinRing(animate: _pinRingInitialized);
         // Re-applying the material or the styles makes the window flash, so each happens only when its input changed.
-        if (_appliedMaterial != Settings.Material) { TransparencyLevelHint = Kit.Material(Settings.Material); _appliedMaterial = Settings.Material; }
+        if (_appliedMaterial != Settings.Material) { TransparencyLevelHint = WindowMaterial.Levels(Settings.Material); _appliedMaterial = Settings.Material; }
         TransparencyBackgroundFallback = new SolidColorBrush(_palette.Canvas);
         var tint = Settings.Material == "solid" ? 1 : Math.Clamp(Settings.Tint, 0.3, 1);
         _tint.Background = new SolidColorBrush(_palette.Canvas, tint);
@@ -659,7 +659,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         _left?.ApplyLook(_palette, Settings);
         _right?.ApplyLook(SplitPalette(), Settings);
         if (_right is not null) _right.Background = Settings.SplitPalette == "same" ? null : new SolidColorBrush(SplitPalette().Canvas, Settings.Material == "solid" ? 1 : Math.Clamp(Settings.Tint + .08, 0, 1));
-        if (!Equals(_stylesPalette, _palette)) { Kit.InputStyles(Styles, _palette); _stylesPalette = _palette; }
+        if (!Equals(_stylesPalette, _palette)) { Controls.LibraryStyles.Apply(Styles, _palette, padFields: true); _stylesPalette = _palette; }
         RebuildChrome();
         ApplyBars();
         ApplyTopBlur();

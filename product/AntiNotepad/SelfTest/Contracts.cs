@@ -44,6 +44,12 @@ internal static partial class SelfTest
         ContractRow[] rows =
         [
             new(
+                "retired-ui-helper",
+                "The retired UI helper file and its type references stay absent from product source.",
+                "A40h-retire-kit",
+                () => RunExistingCheck(RetiredKitChecks, "retired UI helper: "),
+                null),
+            new(
                 "shared-button-recipe",
                 "Plain, Outlined, Filled and Tonal buttons share the locked state steps, 83 ms wash and checked text contrast.",
                 "A40c-button-tip",
