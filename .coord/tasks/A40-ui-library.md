@@ -48,6 +48,9 @@ Approved by the user, 2026-11-28: the A40a structure plan (tree, palette-only th
 - Verdict: accepted.
 
 ## Hand test
+- 2026-12-03, umbrella tip 0bf0e358, A40 dev copy side by side with Control Lab out101 (hover fade, Settings pages/expanders/close mid-animation, rail alignment, Control preview, Experimental chrome size and control colors). User: "Pass".
+- Full family-by-family side-by-side was A40i-final-lab-check (2026-12-02); its fixes A40j and A40k each passed their own hand test.
+- Commit review: child merges kept as landed (each child tidied before its merge); umbrella-only commits are card/board/report updates. No fold needed.
 
 ## Standing rules for every A40 child (user, 2026-11-29)
 Build is cross-checked against the agreed schematics (lab principles, matrices, locked decisions, lab source constants) and the lab app for an optical match: Plan has a Lab match table, Check re-runs it, Hand test is a side-by-side with the lab build. Briefs for A40d to A40h carry this.
