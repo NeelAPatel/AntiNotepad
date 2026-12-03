@@ -12,7 +12,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 6 | A40g-status-feedback | Medium | landed d5a50b97 | |
 | 7 | A40h-retire-kit | Low | landed 1d0d0465 | |
 | 9 | A40j-hover-exit-fade | Medium | starting (parallel with A40k) | |
-| 10 | A40k-settings-rail-align | Low | starting (parallel with A40j) | |
+| 10 | A40k-settings-rail-align | Low | landed 36c90c7f | |
 | 8 | A40i-final-lab-check | Low | fixes found: A40j-hover-exit-fade, A40k-settings-rail-align (user wants both before A40 concludes) | |
 
 Plan: `.coord/tasks/A40-ui-library.md` (main checkout).
