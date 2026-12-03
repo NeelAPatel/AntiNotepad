@@ -1,0 +1,19 @@
+# A40j-hover-exit-fade-b1: create the UI dispatcher only after Avalonia's platform setup
+
+Role: terra, a one-line move in startup plus two selftests that need care with startup order.
+Goal: hover fades out like the lab on every control family. Root cause (measured, card F4c): `Program.RunApplication` subscribes `Dispatcher.UIThread.UnhandledException` before `AppBuilder...StartWithClassicDesktopLifetime`, which touches the UI dispatcher before the Win32 platform is set up; the UI thread then wakes late and every timer, animation frame and brush transition runs in 110-220 ms steps. A prototype that moved the hook into `AppBuilder.AfterSetup` removed the stall (0 of 40 slow frames, as smooth as the lab).
+Read first: `.coord/tasks/A40j-hover-exit-fade.md` (Findings F4c, Plan, Files), `docs/coding.md`.
+Work in this worktree only. Never commit, never launch AntiNotepad (no window, no dev copy), never touch the installed copy. Build with `AVALONIA_TELEMETRY_OPTOUT=1` into `build/A40j-hover-exit-fade-check`, run `--selftest` there, then delete that folder. Offline only.
+
+## Do
+1. `product/AntiNotepad/Program.cs`: remove the `Dispatcher.UIThread.UnhandledException += ...` block from `RunApplication` and wire the same handler (same `log.LogCrash(e.Exception)` call) in `.AfterSetup(_ => ...)` on the existing `AppBuilder.Configure<App>(...)` chain, before `StartWithClassicDesktopLifetime`. Keep the existing short comment intent (UI-thread exceptions get logged) next to the new location. Nothing else in `Main` or `RunApplication` may touch `Dispatcher` before the builder starts; check and report.
+2. New file `product/AntiNotepad/SelfTest/Startup.cs` (partial `SelfTest` class like its siblings) with two checks, registered as contract rows in `product/AntiNotepad/SelfTest/Contracts.cs` (never `Run.cs`), item `A40j-hover-exit-fade`:
+   - `dispatcher-after-setup`: read the `Program.cs` source the way existing source checks do (see the `UiButton` source regex checks in `SelfTest/Controls.Buttons.cs` for how they locate source) and assert that in `Main` and in `RunApplication` no `Dispatcher.` reference appears before the `AppBuilder.Configure` call, and that an `AfterSetup` call wiring `UnhandledException` to `LogCrash` exists. Hand-test note: "Dev copy: hover off a pad bar button and a Settings row; the wash fades out smoothly, side by side with lab out101." This check must fail on the current code; say in the report that you saw it fail before step 1 (run the selftest once before the fix).
+   - `hover-exit-fade`: with `Anim.FrameDriverForTesting` (see how existing selftests drive it), build a plain `UiButton`, put it in hover, then trigger the exit path and step the frame driver at 0.5 and 0.9 of `MotionTokens.HoverWash` and at 1.0. Assert the face fill alpha is strictly between hover and rest at 0.5 and 0.9 and equals rest at 1.0. Also assert the list and menu row washes use a `BrushTransition` of `MotionTokens.HoverWash` (structural, like existing list checks). Restore every static you set. Hand-test note: "Dev copy: list, menu and Settings rows fade out over 83 ms, no snap."
+3. Do not change any control, token, curve (`MotionTokens.Win11Exit` stays), `UI/Motion`, paint helper or Settings sidebar layout file.
+
+## Done means (offline only)
+Build 0 warnings; `--selftest` passes including both new rows; `dispatcher-after-setup` was seen failing before step 1; `pwsh tools/check-design-tokens.ps1` and `pwsh tools/check-design-contract.ps1` pass (run `-Write` only if the contract needs it, and say so).
+
+## Report
+`.coord/reports/A40j-hover-exit-fade.md` with sections: 1 Summary, 2 Change list (every file changed, exact paths), 3 Checks run (command and result, including the failing-then-passing `dispatcher-after-setup` output lines), 4 Deviations. Keep it short.
