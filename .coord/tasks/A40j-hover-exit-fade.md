@@ -129,3 +129,10 @@ Approved by the user, 2026-12-02 ("Approve"). Curves stay as the lab's; curve so
 - Design tokens and contract checks: PASS (Codex run).
 - Gate (`-LooseScope -Umbrella -Offline`, at cd06056f): build 0 warnings, selftest (100 rows, 98 pass, 1 manual, 1 deferred), layers, seam, tokens, contract, format, scope, size PASS. Survival FAIL, expected: 75 lines (A40c 44, A40d 15, A40f 10, A40e 5, A40g 1) already missing at the branch base because earlier children replaced them (A40k recorded the same, 67 then plus its own `settings-corner-gap` row edit). None are this child's: the only removed lines in `git diff refactor/A40-ui-library` are the moved crash hook, which is not in the survival list.
 - This child's survival reasons: the `Dispatcher.UIThread.UnhandledException` block moves from `RunApplication` into `AfterSetup` (same handler); no DesignHash change.
+
+## Hand test
+Passed (user, 2026-12-03, blue dev copy side by side with lab out101): "congrats you fixed it".
+- Speed baseline not run: no pad-chrome file changed (brief's condition), and `-Run` needs hands off for a minute. The dispatcher fix affects every animation, so A39b-speed-baseline's show/hide numbers (taken on the stalled dispatcher) should be retaken after the umbrella lands.
+
+## Outcome
+Accepted. Root cause: a crash hook touched the UI dispatcher before Avalonia's platform setup (since at least 2026-10-23), so every animation in the app, including the installed copy, stepped at about 5-9 fps. Fixed by wiring the hook in `AfterSetup`; curves unchanged.
