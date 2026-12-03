@@ -1,7 +1,7 @@
 # A40-ui-library: configurable UI and motion library (umbrella)
 
 Tier: Medium (umbrella; each code child sets its own) · editor-feature
-State: approved (structure plan; children plan separately)
+State: accepted
 Branch: `refactor/A40-ui-library` in `.claude/worktrees/refactor/A40-ui-library` (cut 2026-11-28 from the A39 umbrella tip c9d3f4c; children merge back `--no-ff`, never to dev before the user says so)
 Overrides: umbrella merges children before dev, as A39 (user, 2026-11-24)
 Director: Master 8 · LPv6.0.0 · app+design local_fdc34f74-a5e0-4f81-8dcc-558ec877a463
@@ -35,6 +35,17 @@ Umbrella has none of its own; children added 104 rows in total (102 pass, 1 manu
 Approved by the user, 2026-11-28: the A40a structure plan (tree, palette-only themes, `Motion/` + `UI/Motion`, `TimingTokens`, children A40b to A40h in order). Structure and order only; each child runs its own Findings, Plan and Approve. Master 8 (2026-11-28): children branch from the A39 umbrella tip after A39b is in (done); A39c paused until A40f lands.
 
 ## Check
+- Gate: PASS at 9160bd47 (build, selftest, seam, tokens, contract, format); Scope WARN only (card was not on the branch then; now committed). 104 contract rows: 102 pass, 1 manual (window-style-bits), 1 deferred (icon-font-glyph-names, passes after assets load).
+- Per-commit: every product commit builds and passes selftest alone (23 on 2026-12-03; A40l's 3 at its preflight).
+- Codex test sweep (Sol): 4 P2 + 3 P3 found; fixed in A40l-motion-teardown and verified by the review below.
+- Codex review: accept (`.coord/reports/A40-ui-library.review.md`). Structure, layers (all zero cross-refs), palette-only themes, show/hide untouched, A40l fixes in effect.
+- Bounds check (codex-use-check): `WARN: no successful Codex build run found.` Expected: the umbrella's code was built by its children's Codex runs, each in its own task name.
+- Difference: A40i-A40l added after the structure plan: **justified** (each approved by the user in its own chat).
+- Difference: A39a and A39b in the diff: **justified** (cut point approved by Master 8, 2026-11-28).
+- Difference: A40l stale-focus guard is closed-window only: **justified** (swatch morph needs the newest page; on the A40l card).
+- Difference: number-field repeat delays (400/70 ms) live in `Theme/FieldTokens.cs`, not `Motion/TimingTokens.cs` (review minor): **justified** as a follow-up; values unchanged, one-line move.
+- Noticed: move FieldTokens.RepeatDelay/RepeatInterval to TimingTokens; add explicit UI.Motion layer rules to Layers.cs; menu polish, shortcut-take dialog onto Dialog, DEV/slot chips onto Badge (board notes); retake A39b speed baseline after dev merge.
+- Verdict: accepted.
 
 ## Hand test
 
