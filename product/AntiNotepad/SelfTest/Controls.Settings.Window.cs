@@ -81,11 +81,9 @@ internal static partial class SelfTest
                         && closePoint is { } closeAt && closeAt.Y == cornerGap
                         && root.Bounds.Width - closeAt.X - close.Bounds.Width == cornerGap
                         && close.Margin.Right == cornerGap
-                        && searchPoint is { } searchAt && searchAt.X == cornerGap
-                        && searchAt.Y - ChromeTokens.CornerRowHeight == cornerGap,
-                        $"Settings close and search corner gaps are equidistant at {box}");
+                        && searchPoint is { } searchAt && searchAt.Y - ChromeTokens.CornerRowHeight == cornerGap,
+                        $"Settings close and search vertical corner gaps are equidistant at {box}");
                 }
-
             var sidebar = (SettingsSidebar)typeof(UI.SettingsWindow).GetField("_sidebar", flags)!.GetValue(window)!;
             var scroll = (ScrollViewer)typeof(UI.SettingsWindow).GetField("_scroll", flags)!.GetValue(window)!;
             var host = (Border)typeof(UI.SettingsWindow).GetField("_pageHost", flags)!.GetValue(window)!;

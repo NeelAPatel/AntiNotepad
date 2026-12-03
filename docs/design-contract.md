@@ -46,7 +46,7 @@ The shared selection and field controls follow these lab decisions: selection ti
 | `product/AntiNotepad/SelfTest/UI.cs` | 1471 | Groups UI behavior checks and their shared test helpers. |
 | `product/AntiNotepad/UI/PadWindow.Layout.cs` | 820 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 687 | Owns pad window behavior and coordinates its partial implementations. |
-| `product/AntiNotepad/UI/SettingsWindow.cs` | 1237 | Owns settings navigation, page construction, and row/look morph wiring; A39c will split it. |
+| `product/AntiNotepad/UI/SettingsWindow.cs` | 1243 | Owns settings navigation, page construction, and row/look morph wiring; A39c will split it. |
 <!-- design-size-exceptions:end -->
 
 ## Custom controls
@@ -452,6 +452,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `SettingsTokens.PaletteChipRadius` | `18` | `SettingsTokens.cs` |
 | `SettingsTokens.RowIconSlot` | `20` | `SettingsTokens.cs` |
 | `SettingsTokens.SidebarGap` | `2` | `SettingsTokens.cs` |
+| `SettingsTokens.SidebarInset` | `Space.S + Space.Nudge` | `SettingsTokens.cs` |
 | `SettingsTokens.SidebarRow` | `36` | `SettingsTokens.cs` |
 | `SettingsTokens.SubIndent` | `52` | `SettingsTokens.cs` |
 | `SettingsTokens.SubRowLight` | `.02` | `SettingsTokens.cs` |
