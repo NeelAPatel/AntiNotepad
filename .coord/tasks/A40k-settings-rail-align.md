@@ -1,7 +1,7 @@
 # A40k-settings-rail-align: Settings rail search box and Control preview button share the sidebar item edges
 
 Tier: Low (proposed) · Settings rail layout only, no pad chrome, no show/hide change
-State: approved
+State: hand test
 Branch: `refactor/A40k-settings-rail-align` in `.claude/worktrees/refactor/A40k-settings-rail-align` (off `refactor/A40-ui-library` at 12938139; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
@@ -43,13 +43,21 @@ Approved by the user, 2026-12-02, as written (button stretches to the item edges
 - `.coord/reports/A40k-settings-rail-align-b1.md`
 - `.coord/tasks/A40k-settings-rail-align-b1.md`
 - `.coord/tasks/A40k-settings-rail-align.md`
+- `docs/design-contract.md`
 - `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/Controls.Settings.Rail.cs`
 - `product/AntiNotepad/SelfTest/Controls.Settings.Window.cs`
+- `product/AntiNotepad/SelfTest/Design.cs`
 - `product/AntiNotepad/Theme/SettingsTokens.cs`
 - `product/AntiNotepad/UI/Controls/ControlsPreview.cs`
 - `product/AntiNotepad/UI/Controls/Settings/SettingsSidebar.cs`
 - `product/AntiNotepad/UI/SettingsWindow.cs`
+- `tools/size-exceptions.tsv`
 
 ## Check
+- Gate `-LooseScope -Umbrella -Offline`: build 0 warnings, selftest (98 rows, 96 pass, 1 manual, 1 deferred), seam, tokens, contract, format, scope, size PASS. Survival FAIL, expected: the same 67 lines already missing at the branch base (earlier children replaced them); none are this child's.
+- This child's survival reasons: none new. `DesignHash` changes with the rail margins; the `settings-corner-gap` row now checks only the vertical gap, since the search box's horizontal inset is now the item edge.
+- Measured (selftest `settings-rail-edges`, real SettingsWindow, window coordinates): 32 px chrome: search 22-192, item 22-192, button 22-192; 40 px chrome: search 22-192, item 22-192, button 22-192.
+- Claude review of Codex b1: dropped unrelated blank-line deletions and a worktree STATUS edit; raised the `SettingsWindow.cs` size cap 1237 -> 1243 (as A40f and A40g did; A39c splits it); moved the new check to `SelfTest/Controls.Settings.Rail.cs` so `Controls.Settings.Window.cs` stays under 600.
 
 ## Hand test

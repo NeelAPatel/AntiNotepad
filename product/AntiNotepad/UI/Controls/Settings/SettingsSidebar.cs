@@ -35,7 +35,7 @@ internal sealed class SettingsSidebar : Grid
     {
         if (titles.Length != icons.Length) throw new ArgumentException("Titles and icons must match.");
         _palette = p; _names = titles; _selected = Math.Clamp(selected, -1, titles.Length - 1);
-        var list = new StackPanel { Spacing = SettingsTokens.SidebarGap, Margin = new Thickness(Space.S + Space.Nudge, 0) };
+        var list = new StackPanel { Spacing = SettingsTokens.SidebarGap, Margin = new Thickness(SettingsTokens.SidebarInset, 0) };
         for (var i = 0; i < titles.Length; i++)
         {
             var index = i;

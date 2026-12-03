@@ -352,7 +352,8 @@ internal sealed partial class SettingsWindow : Window
             Search = true,
             ClearButton = true,
             Name = "Find a setting"
-        });
+        })
+        { Margin = new Thickness(Space.M - ButtonTokens.CornerGap + SettingsTokens.SidebarInset, 0) };
         _find = find.Box;
         // Results build matching rows, so they wait for a pause in typing; clearing the box is instant.
         var findPause = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -390,7 +391,12 @@ internal sealed partial class SettingsWindow : Window
         };
         railItems.Children.Add(_sidebar);
         if (_devControls && Controls.ControlsPreview.IsAvailable)
-            railItems.Children.Add(TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p)));
+        {
+            var preview = TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p));
+            preview.HorizontalAlignment = HorizontalAlignment.Stretch;
+            preview.Margin = new Thickness(SettingsTokens.SidebarInset, 0);
+            railItems.Children.Add(preview);
+        }
         railHost.Children.Add(railItems);
         body.Children.Add(railHost);
         Grid.SetColumn(_scroll, 1);

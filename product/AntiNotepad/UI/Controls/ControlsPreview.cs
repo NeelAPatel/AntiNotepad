@@ -24,8 +24,10 @@ internal static class ControlsPreview
 {
     private static bool IsDevSlot => AppInfo.IsDevBuild && AppInfo.ActiveSlotName is not null;
 
+    internal static bool AvailableForTesting { get; set; }
+
     /// <summary>Whether Settings may show the gallery in this isolated dev-slot process.</summary>
-    public static bool IsAvailable => IsDevSlot;
+    public static bool IsAvailable => IsDevSlot || AvailableForTesting;
 
     /// <summary>Shows a scrollable control-state gallery owned by the current Settings window.</summary>
     public static void Show(Window owner, Palette p)
