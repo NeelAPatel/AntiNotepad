@@ -11,9 +11,9 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 5 | A40f-settings-kit | Medium | landed 470a9fc0 | A39c |
 | 6 | A40g-status-feedback | Medium | landed d5a50b97 | |
 | 7 | A40h-retire-kit | Low | landed 1d0d0465 | |
-| 9 | A40j-hover-exit-fade | Medium | starting (parallel with A40k) | |
+| 9 | A40j-hover-exit-fade | Medium | landed 6c00ca63 | |
 | 10 | A40k-settings-rail-align | Low | landed 36c90c7f | |
-| 8 | A40i-final-lab-check | Low | fixes found: A40j-hover-exit-fade, A40k-settings-rail-align (user wants both before A40 concludes) | |
+| 8 | A40i-final-lab-check | Low | done; both fixes (A40j, A40k) landed | |
 
 Plan: `.coord/tasks/A40-ui-library.md` (main checkout).
 
@@ -30,3 +30,5 @@ From A40f (for the umbrella-to-dev merge, lessons.md Misses): register Avalonia 
 From A40g: follow-ups outside A40g: move the shortcut-take dialog onto Dialog; move the DEV/slot/mode chips onto Badge (fold into A40h or its own small item, decide at A40h Plan).
 
 From A40i (2026-12-02): A40j-hover-exit-fade (Medium): on pointer leave the hover lingers then snaps off instead of fading like the lab (buttons, dropdown/list/menu rows, Settings); exit handlers exist, so the cause is in the fade itself. A40k-settings-rail-align (Low): Settings sidebar search box (24-229 px) and Control preview button (32-155 px) do not share the sidebar items' edges (41-211 px at 32 px chrome). 40 px chrome misaligns the pad bars: user says leave it in Experimental, low priority, no child.
+
+From A40j (2026-12-03): root cause was a crash hook touching Dispatcher.UIThread before Avalonia setup, so all animations ran at about 5-9 fps (installed copy too, since at least 2026-10-23). After A40 lands on dev: retake the A39b speed baseline (old show/hide numbers were taken with the slow animations).
