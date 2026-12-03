@@ -27,12 +27,16 @@ States for every family where they apply: rest, hover, press, Tab focus ring (Ta
 ## Results
 | # | Family | Result | User's words | Fix |
 |---|---|---|---|---|
-| 1 | Buttons and tooltips | pending | | |
-| 2 | Toggles, segments, chips, fields, slider | pending | | |
-| 3 | Dropdown, list rows, menus | pending | | |
-| 4 | Settings kit | pending | | |
-| 5 | Status and feedback | pending | | |
-| 6 | A40h spot check | pending | | |
+| 1 | Buttons and tooltips | mismatch | "When i move my mouse away from most elements, the animation doesnt occur to fade out its hovered state back to normal. it kinda hangs in the air then snaps away. ... I think it doesnt happen in the lab." Otherwise: "rest matches". | A40j-hover-exit-fade (likely shared across families; every control has an exit handler, so the cause is in the fade, not a missing handler) |
+| 2 | Toggles, segments, chips, fields, slider | match | "Match" | none |
+| 3 | Dropdown, list rows, menus | mismatch | "Re: Drop down list menus > Still the same hover issue" Otherwise: "Rest matches". | A40j-hover-exit-fade (same cause as row 1) |
+| 4 | Settings kit | mismatch | "settings box not following proper spacing rules and/or not aligned with the elements around it. In this case, not aligned with the width of the selected tab item for consistency" / "Lone button at the bottom not aligned either." / "40 px makes it worse and a lot of items get misaligned especially in the notepad's top/bottom bars. Makes the 40px experiment kind of pointless and 32 px can stay the default." / "But overall everything pretty much matches. Some hover state issues here and there" | A40k-settings-rail-align (search box and Control preview button span the same left/right edges as the sidebar items; screenshots at 32 px: search 24-229, item 41-211, button 32-155); 40 px chrome: open question, drop the option or fix it (waits on the user); hover: A40j-hover-exit-fade |
+| 5 | Status and feedback | match | "Match" | none |
+| 6 | A40h spot check | match | "Looks complete" | none |
 
 ## Outcome
-pending
+Fixes found (user, 2026-12-02). Three families match (2, 5, 6); three share two fixes:
+- **A40j-hover-exit-fade** (Medium): hover state lingers then snaps off instead of fading out like the lab; buttons, dropdown/list/menu rows, Settings. User: higher priority, before A40 concludes.
+- **A40k-settings-rail-align** (Low): Settings sidebar search box and Control preview button align to the sidebar item edges. User: higher priority, before A40 concludes.
+- **40 px chrome:** user: "leave 40px for now in experimental. its a low priority." No fix child; after A40.
+- Known items not raised.
