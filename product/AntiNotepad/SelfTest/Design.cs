@@ -18,7 +18,7 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
-    private const string DesignHash = "ac08aea9779b8398a054f60b94cc833a9d28df467850dd5e9d662d7b3f012c22";
+    private const string DesignHash = "614587bf6eb127fd6464b47611e559d9ac00b5cd92fd447d516c1dfb0272bfaf";
     private static readonly string[] DesignProperties = ["FontSize", "FontWeight", "FontFamily", "FontStyle", "CornerRadius", "Opacity", "Background", "Foreground", "BorderBrush", "BorderThickness", "BoxShadow", "Margin", "Padding"];
     private static readonly DesignTokenAllowance[] DesignTokenAllowList = [];
 
@@ -95,7 +95,7 @@ internal static partial class SelfTest
         }
     }
 
-    /// <summary>Builds the numeric token set, including reflected composite constants and common half-size geometry.</summary>
+    /// <summary>Builds the numeric token set from constants, derived properties, and common half-size geometry.</summary>
     private static HashSet<long> DesignTokenValueSet()
     {
         var direct = new HashSet<double> { 0 };
@@ -108,6 +108,9 @@ internal static partial class SelfTest
                 if (!field.IsLiteral || !IsNumericType(field.FieldType)) continue;
                 if (field.GetRawConstantValue() is { } raw) direct.Add(Convert.ToDouble(raw, CultureInfo.InvariantCulture));
             }
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                if (property.PropertyType == typeof(double) && property.GetMethod?.IsStatic == true && property.GetIndexParameters().Length == 0)
+                    direct.Add((double)property.GetValue(null)!);
             foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)) AddType(nested);
         }
 
@@ -115,7 +118,11 @@ internal static partial class SelfTest
         AddType(typeof(Shape));
         AddType(typeof(Typography));
         AddType(typeof(ChromeTokens));
+        AddType(typeof(ButtonTokens));
         AddType(typeof(Paint));
+        AddType(typeof(ToggleTokens));
+        AddType(typeof(FieldTokens));
+        AddType(typeof(Marks));
 
         var tokens = direct.Select(TokenKey).ToHashSet();
         var numbers = direct.Where(double.IsFinite).ToArray();
@@ -236,7 +243,7 @@ internal static partial class SelfTest
                 var pad = new PadWindow(store, settings, log, false, true, notes);
                 var window = new SettingsWindow(settings, pad, true, notes);
                 Capture(pad, palette.Id + "/pad", lines, tokenValues);
-                foreach (var section in new[] { "theme", "ui", "editor", "feel", "system", "storage", "about" })
+                foreach (var section in new[] { "theme", "ui", "editor", "feel", "system", "storage", "about", "experimental" })
                 {
                     window.ShowSection(section);
                     Capture(window, palette.Id + "/settings/" + section, lines, tokenValues);
@@ -245,7 +252,7 @@ internal static partial class SelfTest
                 Capture(new SearchOverlay(pad, palette, store, "", false), palette.Id + "/search", lines, tokenValues);
                 IReadOnlyList<MenuEntry> entries = [new("New note", "Ctrl+N", Icons.NewNote), new("Search notes", "Ctrl+F", Icons.Search), new("Split view", "Ctrl+OemBackslash", Icons.Split), new("Keep on top", "Ctrl+T", Icons.KeepOnTop), MenuEntry.Separator, new("Settings", "Ctrl+OemComma", Icons.Settings), new($"Hide {AppInfo.Name}", "Escape")];
                 var builder = typeof(PadMenu).GetMethod("BuildMenu", BindingFlags.NonPublic | BindingFlags.Static)!;
-                var menu = (Border)builder.Invoke(null, [entries, palette, settings.Current, (Action)(() => { })])!;
+                var menu = (Control)builder.Invoke(null, [entries, palette, settings.Current, (Action)(() => { })])!;
                 Capture(menu, palette.Id + "/menu", lines);
             }
             lines.Sort(StringComparer.Ordinal);

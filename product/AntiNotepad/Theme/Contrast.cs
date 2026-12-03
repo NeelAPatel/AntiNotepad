@@ -37,6 +37,13 @@ internal static class Contrast
     /// <summary>Chooses the stronger of white and near-black text on a fill.</summary>
     public static Color BestText(Color fill) => Ratio(Colors.White, fill) >= Ratio(DarkText, fill) ? Colors.White : DarkText;
 
+    /// <summary>Chooses the preferred mode-specific text color when it remains readable on the accent.</summary>
+    public static Color OnAccent(Palette palette)
+    {
+        var preferred = palette.Dark ? Color.FromRgb(0x1A, 0x1A, 0x1A) : Colors.White;
+        return Ratio(preferred, palette.Accent) >= Text ? preferred : BestText(palette.Accent);
+    }
+
     /// <summary>Moves a foreground toward the opposing ink extreme until it meets the requested ratio.</summary>
     public static Color EnsureOn(Color fg, Color bg, double min)
     {

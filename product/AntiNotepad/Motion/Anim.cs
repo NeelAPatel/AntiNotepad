@@ -7,23 +7,72 @@ namespace AntiNotepad.Motion;
 internal static class Anim
 {
     public static bool Reduced { get; set; }
+    /// <summary>Lets capability checks advance frame-driven tweens without opening a window.</summary>
+    internal static Action<Action<double>>? FrameDriverForTesting { get; set; }
 
-    public sealed class Handle { public bool Cancelled; public void Cancel() => Cancelled = true; }
+    public sealed class Handle
+    {
+        public bool Cancelled;
+        internal bool Completed { get; private set; }
+        public void Cancel() => Cancelled = true;
+        internal bool TryComplete()
+        {
+            if (Completed) return false;
+            Completed = true;
+            return true;
+        }
+    }
 
     public static Handle Run(Control owner, double ms, Action<double> step, Action? done = null, bool decorative = true, Func<double, double>? easing = null)
     {
         var handle = new Handle();
-        if ((Reduced && decorative) || ms <= 0 || TopLevel.GetTopLevel(owner) is not { } top)
+        void Complete() { if (handle.TryComplete()) done?.Invoke(); }
+        void FinishAtEnd()
         {
-            step(1); done?.Invoke(); return handle;
+            if (!handle.TryComplete()) return;
+            try { step(1); }
+            finally { done?.Invoke(); }
+        }
+
+        var top = TopLevel.GetTopLevel(owner);
+        if ((Reduced && decorative) || ms <= 0)
+        {
+            FinishAtEnd(); return handle;
+        }
+        if (FrameDriverForTesting is { } frameDriver)
+        {
+            var curve = easing ?? EaseOut;
+            step(0);
+            frameDriver(progress =>
+            {
+                if (handle.Cancelled || handle.Completed) return;
+                if (top is not null && TopLevel.GetTopLevel(owner) != top)
+                {
+                    FinishAtEnd();
+                    return;
+                }
+                var amount = Math.Clamp(progress, 0, 1);
+                step(curve(amount));
+                if (amount >= 1) Complete();
+            });
+            return handle;
+        }
+        if (top is null)
+        {
+            FinishAtEnd(); return handle;
         }
         var start = DateTime.UtcNow;
         void Frame(TimeSpan _)
         {
-            if (handle.Cancelled) return;
+            if (handle.Cancelled || handle.Completed) return;
+            if (TopLevel.GetTopLevel(owner) != top)
+            {
+                FinishAtEnd();
+                return;
+            }
             var t = Math.Clamp((DateTime.UtcNow - start).TotalMilliseconds / ms, 0, 1);
             step((easing ?? EaseOut)(t));
-            if (t < 1) top.RequestAnimationFrame(Frame); else done?.Invoke();
+            if (t < 1) top.RequestAnimationFrame(Frame); else Complete();
         }
         step(0);
         top.RequestAnimationFrame(Frame);

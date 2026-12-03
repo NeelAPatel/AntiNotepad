@@ -2,16 +2,37 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using AntiNotepad.Theme;
+using AntiNotepad.Editor;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.UI;
 
 internal sealed partial class PadWindow
 {
     private Button? _swapButton;
-    private int _swapIconSlot = -1;
+    private int _swapViewSlot = -1;
     private bool _swapSplit;
     private long _lastBarDelete = long.MinValue;
     private int _lastSlot;
+
+    /// <summary>Defines the shared commands for the top row and overflow menu.</summary>
+    private IEnumerable<(MenuEntry Menu, ButtonSpec? Button)> ChromeButtons()
+    {
+        var p = _palette;
+        yield return (new("New note", _shortcuts.GetLabel("new-note"), Icons.NewNote, NewNote), null);
+        yield return (new("Search notes", _shortcuts.GetLabel("search"), Icons.Search, () => OpenSearch()),
+            new ButtonSpec { Icon = Icons.Search, Name = ShortcutTooltip("Search notes", _shortcuts.GetLabel("search")), Click = ToggleSearch });
+        yield return (new(Settings.Split ? "Close split view" : "Split view", _shortcuts.GetLabel("split"), Icons.Split, ToggleSplit),
+            new ButtonSpec { Icon = Icons.Split, Name = ShortcutTooltip("Split view with a slot", _shortcuts.GetLabel("split")), Click = ToggleSplit });
+        yield return (new(Settings.Pinned ? "Unpin" : "Keep on top", _shortcuts.GetLabel("keep-on-top"), Icons.KeepOnTop, TogglePin),
+            new ButtonSpec { Icon = Icons.KeepOnTop, Name = ShortcutTooltip(Settings.Pinned ? "Unpin" : "Keep on top", _shortcuts.GetLabel("keep-on-top")), Click = TogglePin, Toggled = Settings.Pinned, ToggledIcon = Icons.KeepOnTopFilled, Color = Settings.Pinned ? p.Accent : null });
+        yield return (MenuEntry.Separator, null);
+        yield return (new("Settings", _shortcuts.GetLabel("settings"), Icons.Settings, OpenSettings),
+            new ButtonSpec { Icon = Icons.Settings, Name = ShortcutTooltip("Settings", _shortcuts.GetLabel("settings")), Click = OpenSettings });
+        yield return (new($"Hide {AppInfo.Name}", "Escape", null, HideResident),
+            new ButtonSpec { Icon = Icons.Hide, Name = "Hide (Esc)", Click = HideResident });
+    }
 
     /// <summary>Builds one immutable bar snapshot from the active pane and current settings.</summary>
     private BarContext BarContextFor(BarPane pane)
@@ -54,25 +75,30 @@ internal sealed partial class PadWindow
     /// <summary>Builds the persistent top-row button that switches the left pane's view.</summary>
     private void BuildSwapButton()
     {
-        _swapButton = Kit.IconButton(Icons.Grid, "Show slots", _palette, () => SwapView(BarPane.Left));
-        _swapIconSlot = -1;
+        var slotted = Data.ViewSlot != 0;
+        var destination = (slotted ? "Back to stack" : "Show slotted notes") + (Settings.Split ? " in the left pane" : "");
+        _swapButton = UiButton.Create(new ButtonSpec
+        {
+            Icon = Icons.Slots,
+            Name = destination,
+            Click = () => SwapView(BarPane.Left),
+            Width = ButtonTokens.Box,
+            Height = ButtonTokens.Box,
+            Toggled = slotted,
+            Color = slotted ? _palette.Accent : null,
+        }, _palette);
+        Tip.Set(_swapButton, ShortcutTooltip(destination, _shortcuts.GetLabel("swap-view")), palette: _palette);
+        _swapViewSlot = Data.ViewSlot;
+        _swapSplit = Settings.Split;
     }
 
     /// <summary>Refreshes the swap button's glyph and destination label for the left pane.</summary>
     private void UpdateSwapButton()
     {
-        if (_swapButton?.Content is not Border face || _swapIconSlot == Data.ViewSlot && _swapSplit == Settings.Split) return;
-        _swapIconSlot = Data.ViewSlot;
-        _swapSplit = Settings.Split;
-        var glyph = Data.ViewSlot == 0 ? Icons.Grid : Icons.Stack;
-        face.Child = new GlyphIcon(glyph, _palette.Ink, ChromeTokens.IconGlyphSize)
-        {
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-        };
-        var destination = (Data.ViewSlot == 0 ? "Show slots" : "Show stack") + (Settings.Split ? " in the left pane" : "");
-        ToolTip.SetTip(_swapButton, ShortcutTooltip(destination, _shortcuts.GetLabel("swap-view")));
-        Avalonia.Automation.AutomationProperties.SetName(_swapButton, destination);
+        if (_swapButton is null || _swapViewSlot == Data.ViewSlot && _swapSplit == Settings.Split) return;
+        var index = _icons.Children.IndexOf(_swapButton);
+        BuildSwapButton();
+        if (index >= 0) _icons.Children[index] = _swapButton!;
     }
 
     /// <summary>Selects a slot while preserving the other split pane.</summary>

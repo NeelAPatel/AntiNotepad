@@ -1,4 +1,5 @@
 // In-memory sample editors and motion traces used by Settings.
+using AntiNotepad.UI.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -211,8 +212,8 @@ internal sealed class MotionPreview : StackPanel
         _legend.Children.Clear();
         _legend.Children.Add(Key(palette.Accent, "scroll"));
         _legend.Children.Add(Key(palette.Number, "note"));
-        _legend.Children.Add(Kit.Text("last 2 seconds", palette.Muted, Typography.Caption));
-        var hint = Kit.Text(_feel ? "Scroll or pull past either edge; swipe sideways between notes" : "Type, scroll or switch notes here", palette.Muted, Typography.Caption);
+        _legend.Children.Add(UiText.Create("last 2 seconds", palette.Muted, Typography.Caption));
+        var hint = UiText.Create(_feel ? "Scroll or pull past either edge; swipe sideways between notes" : "Type, scroll or switch notes here", palette.Muted, Typography.Caption);
         hint.Margin = new Thickness(Space.M, 0, 0, 0);
         _legend.Children.Add(hint);
         _trace.InvalidateVisual();
@@ -225,7 +226,7 @@ internal sealed class MotionPreview : StackPanel
         Children =
         {
             new Border { Width = Space.MotionSampleBarWidth, Height = Space.MotionSampleBarHeight, CornerRadius = new CornerRadius(Shape.Round(Space.MotionSampleBarHeight)), Background = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center },
-            Kit.Text(label, color, Typography.Caption),
+            UiText.Create(label, color, Typography.Caption),
         }
     };
 

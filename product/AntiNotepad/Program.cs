@@ -35,11 +35,6 @@ internal static class Program
         {
             log.LogCrash(e.ExceptionObject);
         };
-        // UI-thread exceptions end the process before the handler above runs; log them on the way out too.
-        Dispatcher.UIThread.UnhandledException += (_, e) =>
-        {
-            log.LogCrash(e.Exception);
-        };
 
         // A custom data folder (dev/test runs) gets its own instance. Slots are ignored without one.
         // Decided before --quit, so quitting a dev run never quits the real copy.
@@ -108,6 +103,11 @@ internal static class Program
         var launch = new AppLaunch(log, isDev, startHidden, startupNotice, softwareRendering, Attach);
         var notesSession = new NotesSession(store, appHome, dataFolder, notesLocationError, log.Write);
         var builder = AppBuilder.Configure<App>(() => new App(launch, store, settingsService, notesSession)).UsePlatformDetect().LogToTrace()
+            // UI-thread exceptions end the process before the handler above runs; log them on the way out too.
+            .AfterSetup(_ => Dispatcher.UIThread.UnhandledException += (_, e) =>
+            {
+                log.LogCrash(e.Exception);
+            })
             // A scratchpad redraws little: a small GPU resource cache instead of Skia's default.
             .With(new Avalonia.SkiaOptions { MaxGpuResourceSizeBytes = GpuCacheBytes });
         if (softwareRendering) builder = builder.With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] });

@@ -47,6 +47,18 @@ public sealed class Settings
     public string SplitPalette { get; set; } = "same";     // the split pane's own palette id, or same
     public string OpenAt { get; set; } = "remember";      // remember | center | mouse | tray | dropdown
     public bool ReduceMotion { get; set; }
+    private string _controlColors = "lab";
+    public string ControlColors                            // lab | strict (stricter contrast on library controls)
+    {
+        get => _controlColors;
+        set => _controlColors = value == "strict" ? value : "lab";
+    }
+    private string _chromeButtonSize = "32";
+    public string ChromeButtonSize                         // 32 | 40 (px box around pad chrome icon buttons)
+    {
+        get => _chromeButtonSize;
+        set => _chromeButtonSize = value == "40" ? value : "32";
+    }
     public string Scrolling { get; set; } = "rate";       // lines | free | rate (rate-matched glide) | wheel (wheel-driven sheet)
     // Tuning for the chosen feel (the Scroll Lab sliders, as presets).
     public int LinesPerNotch { get; set; } = 3;           // lines

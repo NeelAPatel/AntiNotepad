@@ -22,7 +22,7 @@ using AntiNotepad.Calc;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
-using AntiNotepad.UI;
+using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.Editor;
 
@@ -759,7 +759,7 @@ internal sealed class PadView : Grid
         view.Cursor = over || GlyphAt(view, point) is { Hand: true }
             || (e.KeyModifiers.HasFlag(KeyModifiers.Control) && PlainUrlAt(view, point) is not null)
             ? new Cursor(StandardCursorType.Hand) : new Cursor(StandardCursorType.Ibeam);
-        ToolTip.SetTip(view, over ? (Mode == NoteMode.Timer ? "Start / pause" : "Click to copy") : null);
+        Tip.Set(view, over ? (Mode == NoteMode.Timer ? "Start / pause" : "Click to copy") : null, palette: Palette);
     }
 
     internal static GlyphElement? GlyphAt(TextView view, Point point)

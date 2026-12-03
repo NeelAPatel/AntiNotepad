@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Avalonia.Automation;
@@ -18,6 +17,11 @@ using AntiNotepad.Editor;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Motion;
 
 namespace AntiNotepad.UI;
 
@@ -29,11 +33,14 @@ namespace AntiNotepad.UI;
 /// </summary>
 internal sealed partial class SettingsWindow : Window
 {
+    private readonly record struct LookState(Palette Palette, string Material, double Tint, double ChromeBox);
+
     private static readonly (string Id, string Name, Icon Icon)[] Sections =
     [
         ("theme", "Theme", Icons.ThemeTab), ("ui", "UI", Icons.UiTab), ("editor", "Editor", Icons.EditorTab),
         ("feel", "Feel", Icons.FeelTab), ("system", "System", Icons.System), ("shortcuts", "Shortcuts", Icons.Keyboard),
         ("storage", "Storage", Icons.StorageTab), ("about", "About", Icons.About),
+        ("experimental", "Experimental", Icons.AppData),
     ];
     // Remembered while AntiNotepad runs: the last section, and which expanders are open (these start open).
     private static string _section = "theme";
@@ -43,36 +50,40 @@ internal sealed partial class SettingsWindow : Window
     private readonly ShortcutMap _shortcuts;
     private readonly ISettingsHost _host;
     private readonly bool _softwareRendering;
+    private readonly bool _devControls;
     private readonly NotesSession _notes;
     private Palette _p;
     private readonly MotionPreview _preview;
     private readonly SmoothScroll _smoothScroll;
     private readonly ScrollViewer _scroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-    private readonly StackPanel _rail = new() { Spacing = Space.Nudge };
+    private SettingsSidebar _sidebar = null!;
+    private readonly Border _pageHost = new();
     private TextBox _find = null!;
     private Border _tint = null!;
     private string? _appliedMaterial;
-    private string? _pendingNotesFolder;
-    private string? _notesError;
-    private string? _notesSuccess;
-    private string? _notesNotice;
+    private string? _pendingNotesFolder, _notesError, _notesSuccess, _notesNotice;
     private bool _notesFolderRestartPending;
     private Palette? _stylesPalette;
     private string? _searchQuery;
+    private bool _recordSettingsCards, _closed;
     private FocusIdentity? _focusBeforeSet;
+    private LayoutMorph? _layoutMorph;
+    private LookState? _renderedLook;
+    private LookFade? _lookFade;
     private string? _shortcutUndoTarget;
     private Dictionary<string, string>? _shortcutUndoOverrides;
     private Dictionary<string, string>? _shortcutResetOverrides;
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
     private Settings S => _settings.Current;
 
-    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes)
+    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false)
     {
         _settings = settings;
         _shortcuts = new ShortcutMap(settings.Current);
         _smoothScroll = new SmoothScroll(_scroll, Typography.PanelTitle, () => S);
         _host = host;
         _softwareRendering = softwareRendering;
+        _devControls = devControls;
         _notes = notes;
         _p = host.CurrentPalette;
         Title = $"{AppInfo.DisplayName} Settings";
@@ -82,11 +93,12 @@ internal sealed partial class SettingsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowDecorations = WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true;
-        ExtendClientAreaTitleBarHeightHint = 42;
+        ExtendClientAreaTitleBarHeightHint = ChromeTokens.CornerRowHeight;
         Background = Brushes.Transparent;
         FontFamily = new FontFamily(Typography.UiFamily);
         TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
         _preview = new MotionPreview(_p, S, _notes);
+        _scroll.Content = _pageHost;
         ApplyLook();
         Build();
         Show(_section, animate: false);
@@ -100,7 +112,7 @@ internal sealed partial class SettingsWindow : Window
             else Close();
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Deactivated += (_, _) => _host.SettingsLostFocus();
-        Closed += (_, _) => { _preview.Release(); _host.SettingsLostFocus(); };
+        Closed += (_, _) => { _closed = true; Content = null; _lookFade?.Dispose(); _lookFade = null; _preview.Release(); _host.SettingsLostFocus(); };
     }
 
     // ---------- look ----------
@@ -108,9 +120,9 @@ internal sealed partial class SettingsWindow : Window
     private void ApplyLook()
     {
         RequestedThemeVariant = _p.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
-        if (_appliedMaterial != S.Material) { TransparencyLevelHint = Kit.Material(S.Material); _appliedMaterial = S.Material; }
+        if (_appliedMaterial != S.Material) { TransparencyLevelHint = WindowMaterial.Levels(S.Material); _appliedMaterial = S.Material; }
         TransparencyBackgroundFallback = new SolidColorBrush(_p.Canvas);
-        if (!Equals(_stylesPalette, _p)) { Kit.InputStyles(Styles, _p); _stylesPalette = _p; }
+        if (!Equals(_stylesPalette, _p)) { Controls.LibraryStyles.Apply(Styles, _p, padFields: false); _stylesPalette = _p; }
         // A little denser than the pad: settings are read, not written over the desktop.
         if (_tint is not null) _tint.Background = new SolidColorBrush(_p.Canvas, S.Material == "solid" ? 1 : Math.Max(0.86, S.Tint));
     }
@@ -120,7 +132,8 @@ internal sealed partial class SettingsWindow : Window
     {
         if (Equals(_p, _host.CurrentPalette)) return;
         _p = _host.CurrentPalette;
-        RebuildWithFocus(Restyle);
+        var morph = _layoutMorph;
+        RebuildWithFocus(() => Restyle(), afterLayout: () => morph?.Start(_pageHost.Child));
     }
 
     /// <summary>Dev tooling: open a given section without a click.</summary>
@@ -140,15 +153,11 @@ internal sealed partial class SettingsWindow : Window
         Restyle();
     }
 
-    private void Restyle()
+    private void Restyle(LookFade? capturedFade = null, bool captureIfChanged = true)
     {
-        RenderTargetBitmap? snapshot = null;
-        if (!Anim.Reduced && Content is Control oldRoot && oldRoot.Bounds.Width > 0 && oldRoot.Bounds.Height > 0 && VisualRoot is not null)
-        {
-            var scale = RenderScaling;
-            snapshot = new RenderTargetBitmap(PixelSize.FromSize(oldRoot.Bounds.Size, scale), new Vector(96 * scale, 96 * scale));
-            snapshot.Render(oldRoot);
-        }
+        _lookFade?.Dispose();
+        _lookFade = null;
+        var lookFade = capturedFade ?? (captureIfChanged ? CaptureLookFadeIfChanged() : null);
         _shortcuts.Refresh(S);
         ApplyLook();
         _preview.ApplyLook(_p, S);
@@ -156,26 +165,19 @@ internal sealed partial class SettingsWindow : Window
         Build();
         if (string.IsNullOrWhiteSpace(query)) Show(_section, animate: false, keepScroll: true);
         else { _find.Text = query; ShowResults(query); }
-        if (snapshot is not null && Content is Grid root)
-        {
-            var image = new Image { Source = snapshot, IsHitTestVisible = false, Stretch = Stretch.Fill };
-            Grid.SetRowSpan(image, 2);
-            root.Children.Add(image);
-            Anim.Run(image, MotionTokens.Win11Fast, t => image.Opacity = 1 - t, () =>
-            {
-                root.Children.Remove(image);
-                image.Source = null;
-                snapshot.Dispose();
-            });
-        }
+        StartLookFade(lookFade, Content as Panel);
     }
 
     /// <summary>Applies a change to the pad. Only <paramref name="rows"/> changes (an option that shows or hides rows) rebuild the page.</summary>
     private void Set(System.Action change, bool rows = false)
     {
         _focusBeforeSet = CaptureFocus(PageControls());
-        try { _settings.Update(_ => change()); AfterSet(rows); }
-        finally { _focusBeforeSet = null; }
+        var priorMorph = _layoutMorph;
+        var pageBeforeSet = _pageHost.Child;
+        var morph = string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(pageBeforeSet, rows) : null;
+        _layoutMorph = morph;
+        try { _settings.Update(_ => change()); AfterSetCaptured(rows, morph, pageBeforeSet); }
+        finally { _layoutMorph = priorMorph; _focusBeforeSet = null; }
     }
 
     private void SetLanguageEnabled(string id)
@@ -184,23 +186,82 @@ internal sealed partial class SettingsWindow : Window
         AfterSet(rows: true);
     }
 
-    private void AfterSet(bool rows)
+    /// <summary>Applies a setting change, rebuilding and morphing only for a same-page row change.</summary>
+    private void AfterSet(bool rows) => AfterSetCaptured(rows, null, null);
+
+    private void AfterSetCaptured(bool rows, LayoutMorph? capturedMorph, Control? pageBeforeSet)
     {
-        if (!Equals(_p, _host.CurrentPalette)) { _p = _host.CurrentPalette; RebuildWithFocus(Restyle); return; }
+        // Rebuilt controls read these switches when built, so they must be current before any rebuild below.
+        ApplyExperimental(S);
+        var lookFade = CaptureLookFadeIfChanged();
+        if (pageBeforeSet is not null && !ReferenceEquals(_pageHost.Child, pageBeforeSet)) { lookFade?.Dispose(); return; }
+        // A new chrome button box needs the header's close button rebuilt, so the whole window restyles.
+        if (!Equals(_p, _host.CurrentPalette) || _builtBox != ButtonTokens.Box)
+        {
+            _p = _host.CurrentPalette;
+            RebuildWithMorph(() => Restyle(lookFade, captureIfChanged: false), capturedMorph ?? (string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(_pageHost.Child, rows) : null));
+            return;
+        }
         ApplyLook();
         _preview.ApplyLook(_p, S);
-        if (!rows) return;
-        RebuildWithFocus(() =>
+        if (!rows)
+        {
+            _renderedLook = CurrentLook;
+            StartLookFade(lookFade, Content as Panel);
+            return;
+        }
+        var morph = capturedMorph ?? (string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(_pageHost.Child) : null);
+        RebuildWithMorph(() =>
         {
             if (_find.Text is { Length: > 0 } query) ShowResults(query);
             else Show(_section, animate: false, keepScroll: true);
-        });
+        }, morph, lookFade);
+        _renderedLook = CurrentLook;
+    }
+
+    private LookState CurrentLook => new(_host.CurrentPalette, S.Material, S.Tint, ButtonTokens.Box);
+
+    /// <summary>Captures old Settings content only when a visible look input changed.</summary>
+    private LookFade? CaptureLookFadeIfChanged()
+    {
+        if (Anim.Reduced)
+        {
+            _lookFade?.Dispose();
+            _lookFade = null;
+            return null;
+        }
+        if (_renderedLook is not { } rendered || rendered == CurrentLook) return null;
+        _lookFade?.Dispose();
+        _lookFade = null;
+        return LookFade.Capture(Content as Control, RenderScaling);
+    }
+
+    /// <summary>Shows the prior Settings frame above its replacement until the fade completes.</summary>
+    private void StartLookFade(LookFade? fade, Panel? root)
+    {
+        if (fade is null) return;
+        if (Anim.Reduced) { fade.Dispose(); return; }
+        if (root is null) { fade.Dispose(); return; }
+        _lookFade?.Dispose();
+        _lookFade = fade;
+        fade.Start(root, () => { if (ReferenceEquals(_lookFade, fade)) _lookFade = null; });
+    }
+
+    /// <summary>Builds a replacement page with captured state and starts its motion after layout.</summary>
+    private void RebuildWithMorph(Action rebuild, LayoutMorph? morph, LookFade? lookFade = null)
+    {
+        var priorMorph = _layoutMorph;
+        _layoutMorph = morph;
+        try { RebuildWithFocus(() => { rebuild(); StartLookFade(lookFade, Content as Panel); }, afterLayout: () => morph?.Start(_pageHost.Child)); }
+        finally { _layoutMorph = priorMorph; }
     }
 
     internal readonly record struct FocusIdentity(bool HadFocus, string? Name, int Index, bool KeyboardVisible = false);
 
     private Control[] PageControls() => _scroll.Content is Control page
         ? page.GetVisualDescendants().OfType<Control>()
+            .Concat(page.GetLogicalDescendants().OfType<Control>())
+            .Distinct()
             .Where(control => control.Focusable && control.IsVisible && control.IsEffectivelyEnabled).ToArray()
         : [];
 
@@ -217,13 +278,16 @@ internal sealed partial class SettingsWindow : Window
         IdentifyFocus(controls, FocusManager?.GetFocusedElement() as Control);
 
     /// <summary>Rebuilds controls and restores their previous focus after attachment.</summary>
-    private void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null)
+    private void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null, Action? afterLayout = null)
     {
+        if (_closed) return;
         controls ??= PageControls;
         var focus = identity ?? _focusBeforeSet ?? CaptureFocus(controls());
         rebuild();
         Dispatcher.UIThread.Post(() =>
         {
+            if (_closed) return;
+            afterLayout?.Invoke();
             var target = FocusTarget(controls(), focus);
             if (focus.KeyboardVisible) target?.Focus(NavigationMethod.Tab);
             else target?.Focus();
@@ -235,15 +299,25 @@ internal sealed partial class SettingsWindow : Window
     {
         if (!focus.HadFocus) return controls.FirstOrDefault();
         if (!string.IsNullOrEmpty(focus.Name))
-            return controls.FirstOrDefault(control => AutomationProperties.GetName(control) == focus.Name);
+        {
+            var name = StableFocusName(focus.Name);
+            return controls.FirstOrDefault(control => StableFocusName(AutomationProperties.GetName(control)) == name);
+        }
         return focus.Index >= 0 && focus.Index < controls.Count ? controls[focus.Index] : null;
     }
 
+    /// <summary>Ignores the selected suffix when restoring focus after a picture choice changes.</summary>
+    private static string? StableFocusName(string? name) => name?.EndsWith(", selected", StringComparison.Ordinal) == true ? name[..^10] : name;
+
     // ---------- frame ----------
+
+    private double _builtBox;
 
     private void Build()
     {
-        var root = new Grid { RowDefinitions = new RowDefinitions("42,*") };
+        _builtBox = ButtonTokens.Box;
+        ExtendClientAreaTitleBarHeightHint = ChromeTokens.CornerRowHeight;
+        var root = new Grid { RowDefinitions = new RowDefinitions($"{ChromeTokens.CornerRowHeight},*") };
         _tint = new Border();
         Grid.SetRowSpan(_tint, 2);
         root.Children.Add(_tint);
@@ -254,32 +328,32 @@ internal sealed partial class SettingsWindow : Window
         WindowDecorationProperties.SetElementRole(drag, WindowDecorationsElementRole.TitleBar);
         Grid.SetColumnSpan(drag, 2);
         top.Children.Add(drag);
-        var title = Kit.Text($"{AppInfo.Name} Settings", _p.Muted, Typography.Small);
+        var title = Controls.UiText.Create($"{AppInfo.Name} Settings", _p.Muted, Typography.Small);
         title.Margin = new Thickness(Space.L, 0, 0, 0);
         title.IsHitTestVisible = false;
         top.Children.Add(title);
-        var close = Kit.IconButton(Icons.Close, "Close (Esc)", _p, Close, 32);
-        close.Margin = new Thickness(0, 0, Space.S, 0);
+        var close = UiButton.Icon(Icons.Close, "Close (Esc)", _p, Close);
+        close.Margin = new Thickness(0, 0, ButtonTokens.CornerGap, 0);
         Grid.SetColumn(close, 1);
         top.Children.Add(close);
         root.Children.Add(top);
 
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("214,*") };
         Grid.SetRow(body, 1);
-        var railHost = new StackPanel { Margin = new Thickness(Space.M, Space.Xs, Space.M, Space.M), Spacing = Space.M };
-        _find = new TextBox
+        var railHost = new Grid
         {
-            PlaceholderText = "Find a setting",
-            FontSize = Typography.Body,
-            Height = ChromeTokens.Size.SettingsSearchFieldHeight,
-            CornerRadius = new CornerRadius(Shape.Control),
-            Padding = new Thickness(Space.S, 0),
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(_p.Ink),
-            CaretBrush = new SolidColorBrush(_p.Caret),
-            InnerLeftContent = new GlyphIcon(Icons.SettingsSearch, _p.Muted, Typography.IconInput) { Margin = new Thickness(Space.M, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
+            Margin = new Thickness(ButtonTokens.CornerGap, ButtonTokens.CornerGap, ButtonTokens.CornerGap, Space.M),
+            RowDefinitions = new RowDefinitions("Auto,*"),
         };
-        Avalonia.Automation.AutomationProperties.SetName(_find, "Find a setting");
+        var find = new TextField(_p, new TextFieldSpec
+        {
+            Placeholder = "Find a setting",
+            Search = true,
+            ClearButton = true,
+            Name = "Find a setting"
+        })
+        { Margin = new Thickness(Space.M - ButtonTokens.CornerGap + SettingsTokens.SidebarInset, 0) };
+        _find = find.Box;
         // Results build matching rows, so they wait for a pause in typing; clearing the box is instant.
         var findPause = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         findPause.Tick += (_, _) => { findPause.Stop(); if (!string.IsNullOrWhiteSpace(_find.Text)) ShowResults(_find.Text); };
@@ -290,51 +364,46 @@ internal sealed partial class SettingsWindow : Window
             else findPause.Start();
         };
         Closed += (_, _) => findPause.Stop();
-        railHost.Children.Add(_find);
-        // The rail and the scroller outlive a rebuild (theme change): take them off the old frame first.
-        if (_rail.Parent is Panel oldRail) oldRail.Children.Remove(_rail);
-        railHost.Children.Add(_rail);
+        railHost.Children.Add(find);
+        var railItems = new StackPanel
+        {
+            Margin = new Thickness(Space.M - ButtonTokens.CornerGap, Space.M, Space.M - ButtonTokens.CornerGap, 0),
+            Spacing = Space.M,
+        };
+        Grid.SetRow(railItems, 1);
+        _sidebar = new SettingsSidebar(_p, Sections.Select(s => s.Name).ToArray(), Sections.Select(s => s.Icon).ToArray());
+        for (var i = 0; i < Sections.Length; i++)
+            AutomationProperties.SetName(_sidebar.Buttons[i], Sections[i].Name + " settings");
+        _sidebar.Compact = Width < SettingsTokens.CompactBelow;
+        _sidebar.Changed += index =>
+        {
+            var target = Sections[index].Id;
+            var hadSearch = _find.Text is { Length: > 0 };
+            if (!hadSearch && _section == target && _pageHost.Child is not null) return;
+            Control[] RailControls() => _sidebar.Buttons.Cast<Control>().ToArray();
+            var focus = IdentifyFocus(RailControls(), _sidebar.Buttons[index]);
+            RebuildWithFocus(() =>
+            {
+                if (hadSearch) _find.Text = "";
+                if (_section != target || _pageHost.Child is null) Show(target);
+            }, RailControls, focus);
+        };
+        railItems.Children.Add(_sidebar);
+        if (_devControls && Controls.ControlsPreview.IsAvailable)
+        {
+            var preview = TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p));
+            preview.HorizontalAlignment = HorizontalAlignment.Stretch;
+            preview.Margin = new Thickness(SettingsTokens.SidebarInset, 0);
+            railItems.Children.Add(preview);
+        }
+        railHost.Children.Add(railItems);
         body.Children.Add(railHost);
         Grid.SetColumn(_scroll, 1);
         if (_scroll.Parent is Panel old) old.Children.Remove(_scroll);
         body.Children.Add(_scroll);
         root.Children.Add(body);
         Content = root;
-    }
-
-    private void BuildRail(string? selected)
-    {
-        _rail.Children.Clear();
-        foreach (var (id, name, glyph) in Sections)
-        {
-            var on = id == selected;
-            var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, Margin = new Thickness(Space.M, 0), VerticalAlignment = VerticalAlignment.Center };
-            face.Children.Add(new GlyphIcon(glyph, on ? IconInk : _p.Muted, Typography.IconLarge) { VerticalAlignment = VerticalAlignment.Center });
-            face.Children.Add(Kit.Text(name, on ? _p.Ink : _p.Muted, Typography.Large, on ? Typography.Strong : Typography.Regular));
-            var item = Kit.Plain(face, _p, height: 36, radius: Shape.Popup);
-            item.HorizontalAlignment = HorizontalAlignment.Stretch;
-            if (on && item.Content is Border b)
-            {
-                var fill = new SolidColorBrush(_p.Accent, Paint.Selected(_p.Dark));
-                b.Background = fill;
-                item.PointerExited += (_, _) => b.Background = fill;
-            }
-            var target = id;
-            item.Click += (_, _) =>
-            {
-                var hadSearch = _find.Text is { Length: > 0 };
-                if (!hadSearch && _section == target && _scroll.Content is not null) return;
-                Control[] RailControls() => _rail.Children.OfType<Control>().ToArray();
-                var focus = IdentifyFocus(RailControls(), item);
-                RebuildWithFocus(() =>
-                {
-                    if (hadSearch) _find.Text = "";
-                    if (_section != target || _scroll.Content is null) Show(target);
-                }, RailControls, focus);
-            };
-            Avalonia.Automation.AutomationProperties.SetName(item, name + " settings");
-            _rail.Children.Add(item);
-        }
+        _renderedLook = CurrentLook;
     }
 
     // ---------- pages ----------
@@ -344,19 +413,15 @@ internal sealed partial class SettingsWindow : Window
     private void Show(string section, bool animate = true, bool keepScroll = false)
     {
         _section = section;
-        BuildRail(section);
+        _sidebar.Selected = Array.FindIndex(Sections, s => s.Id == section);
         var offset = _scroll.Offset;
         var page = BuildSection(section, withPreview: true);
         _smoothScroll.Stop();
-        _scroll.Content = page;
+        if (animate) PageTransition.Show(_pageHost, page);
+        else _pageHost.Child = page;
         if (keepScroll) { _scroll.Offset = offset; Dispatcher.UIThread.Post(() => _scroll.Offset = offset, DispatcherPriority.Loaded); }
         else _scroll.Offset = default;
-        if (!animate || Anim.Reduced) return;
-        // Tab change: the page rises a few pixels as it fades in.
-        var shift = new TranslateTransform(0, 10);
-        page.RenderTransform = shift;
-        page.Opacity = 0;
-        Anim.Run(page, MotionTokens.SettingsPage, t => { var e = Anim.EaseOut(t); page.Opacity = e; shift.Y = 10 * (1 - e); }, () => { page.Opacity = 1; page.RenderTransform = null; });
+
     }
 
     private StackPanel BuildSection(string section, bool withPreview, string? query = null)
@@ -373,41 +438,192 @@ internal sealed partial class SettingsWindow : Window
             case "system": SystemPage(page); break;
             case "shortcuts": ShortcutsPage(page); break;
             case "storage": StoragePage(page); break;
+            case "experimental": ExperimentalPage(page); break;
             default: AboutPage(page); break;
         }
         return page;
     }
 
+    /// <summary>Collects a row's search data and control content before building its shared library item.</summary>
+    private SettingsEntry? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
+        Func<string?>? describe = null, Func<string, bool>? descriptionMatches = null)
+    {
+        // resolve -> filter -> capture
+
+        // resolve
+        var shownDescription = description;
+        var descriptionResolved = describe is null;
+        string? ResolveDescription()
+        {
+            if (!descriptionResolved) { shownDescription = describe!() ?? shownDescription; descriptionResolved = true; }
+            return shownDescription;
+        }
+        // filter
+        if (_searchQuery is { } query && !SearchMatches(title + " " + description, query))
+        {
+            if (descriptionMatches is not null)
+            {
+                if (!descriptionMatches(query)) return null;
+            }
+            else
+            {
+                shownDescription = ResolveDescription();
+                if (!SearchMatches(title + " " + shownDescription, query)) return null;
+            }
+        }
+        if (describe is not null) shownDescription = ResolveDescription();
+
+        // capture
+        var iconControl = icon?.Invoke();
+        _controlTitle = title;
+        var trailing = control?.Invoke();
+        var tag = title + " " + shownDescription;
+        return new SettingsEntry(tag, SettingsEntryKind.Row,
+            new SettingsItemSpec { IconControl = iconControl, Title = title, Description = shownDescription, Trailing = trailing }, Key: title);
+    }
+
+    /// <summary>Collects a nested row, preserving its search tag and wide-control layout.</summary>
+    private SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null, string? stableKey = null)
+    {
+        var tag = searchTag ?? "sub " + title;
+        if (!SearchMatches(tag, _searchQuery)) return null;
+        _controlTitle = title ?? "";
+        return new SettingsEntry(tag, SettingsEntryKind.Sub, SubTitle: title, SubControl: control(), Wide: wide, Key: stableKey ?? title ?? searchTag ?? tag);
+    }
+
+    /// <summary>Collects an expander header and its nested rows for one library expander.</summary>
+    private SettingsEntry?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<SettingsEntry?>?[] subs)
+    {
+        var query = _searchQuery;
+        var titleMatches = query is not null && SearchMatches(title, query);
+        if (titleMatches) _searchQuery = null;
+        var children = subs.Where(sub => sub is not null).Select(sub => sub!()).Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
+        _searchQuery = query;
+        if (titleMatches) children = children.Select(child => child with { Tag = child.Tag + " " + title }).ToArray();
+
+        var row = Row(icon, title, description, null);
+        var tag = row?.Tag ?? title + " " + description;
+        var spec = row?.Item is { } item ? item with { Kind = SettingsItemKind.Expand, Value = value } : null;
+        return [new SettingsEntry(tag, SettingsEntryKind.Row, spec, ExpanderKey: key, Children: children, Key: key)];
+    }
+
+    /// <summary>Builds a library card or records its entries while search scans a section.</summary>
+    private Border Card(params SettingsEntry?[] entries)
+    {
+        var recorded = entries.Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
+        var tag = new SettingsEntry.CardTag(recorded);
+        if (_recordSettingsCards) return new Border { Tag = tag };
+
+        var controls = recorded.SelectMany(BuildSettingsEntry).ToArray();
+        var card = SettingsGroup.Make(_p, controls);
+        card.Tag = tag;
+        _layoutMorph?.Prepare(card);
+        return card;
+    }
+
+    /// <summary>Builds the library control represented by one entry.</summary>
+    private IEnumerable<Control> BuildSettingsEntry(SettingsEntry entry)
+    {
+        if (entry.Kind == SettingsEntryKind.Sub)
+        {
+            var sub = new SettingsSubItem(_p, entry.SubTitle ?? "", entry.SubControl!, wide: entry.Wide) { Tag = entry.Tag, Key = entry.Key };
+            yield return sub;
+            yield break;
+        }
+        if (entry.Item is not { } spec) yield break;
+        if (entry.ExpanderKey is { } key)
+        {
+            var children = (entry.Children ?? []).Select(child => new SettingsSubItem(_p, child.SubTitle ?? "", child.SubControl!, wide: child.Wide) { Tag = child.Tag, Key = child.Key }).Cast<Control>().ToArray();
+            var expander = new SettingsExpander(_p, spec, open: _searchQuery is not null || Expanded.Contains(key), subs: children) { Tag = entry.Tag, Key = key };
+            expander.Toggled += open => { if (open) Expanded.Add(key); else Expanded.Remove(key); };
+            yield return expander;
+            yield break;
+        }
+        yield return new SettingsItem(_p, spec with { Key = entry.Key }) { Tag = entry.Tag };
+    }
+
+    /// <summary>Selects matching entries and lifts nested matches out of their expanders.</summary>
+    private static IEnumerable<SettingsEntry> SearchEntries(SettingsEntry entry, string query)
+    {
+        if (entry.Kind == SettingsEntryKind.Sub)
+        {
+            if (SearchMatches(entry.Tag, query)) yield return entry;
+            yield break;
+        }
+        if (entry.ExpanderKey is not null)
+        {
+            if (entry.Item is not null && SearchMatches(entry.Tag, query))
+            {
+                var children = (entry.Children ?? []).Where(child => SearchMatches(child.Tag, query)).ToArray();
+                yield return entry with { Children = children };
+                yield break;
+            }
+            foreach (var child in entry.Children ?? [])
+                foreach (var match in SearchEntries(child, query)) yield return match;
+            yield break;
+        }
+        if (entry.Item is not null && SearchMatches(entry.Tag, query)) yield return entry;
+    }
+
+    /// <summary>Builds an outlined or filled text button from the shared button library.</summary>
+    private Button TextButton(string text, Action click, bool primary = false) => UiButton.Create(new ButtonSpec
+    {
+        Kind = ButtonKind.Text,
+        Style = primary ? ButtonStyle.Filled : ButtonStyle.Outlined,
+        Label = text,
+        Weight = primary ? Typography.Strong : Typography.Regular,
+        LabelMargin = new Thickness(Space.M, Space.Xs),
+        Width = double.NaN,
+        Height = ButtonTokens.Box,
+        Radius = Shape.Control,
+        Click = click,
+    }, _p);
+
     /// <summary>Search: every row whose title or description matches, gathered under its section's name, still live.</summary>
     private void ShowResults(string query)
     {
-        BuildRail(null);
+        _sidebar.Selected = -1;
         _smoothScroll.Stop();
-        _scroll.Content = BuildSearchResults(query);
+        _pageHost.Child = BuildSearchResults(query);
         _scroll.Offset = default;
     }
 
+    /// <summary>Builds search result cards from matching entries in each Settings section.</summary>
     private StackPanel BuildSearchResults(string query)
     {
+        // normalize -> collect -> select -> build
+
+        // normalize
         query = query.Trim();
         var page = NewPage();
         page.Children.Add(Heading("Results"));
-        var any = false;
+        var scannedSections = new List<(string Name, SettingsEntry[] Entries)>();
+
+        // collect
         foreach (var (id, name, _) in Sections)
         {
-            var built = BuildSection(id, withPreview: false, query);
-            var matches = built.Children.OfType<Border>().Where(c => Equals(c.Tag, "card"))
-                .SelectMany(c => ((StackPanel)c.Child!).Children.OfType<Border>())
-                .Where(r => r.Tag is string tag && SearchMatches(tag, query))
-                .ToList();
-            if (matches.Count == 0) continue;
+            StackPanel built;
+            var wasRecording = _recordSettingsCards;
+            _recordSettingsCards = true;
+            try { built = BuildSection(id, withPreview: false, query); }
+            finally { _recordSettingsCards = wasRecording; }
+            var entries = built.Children.OfType<Border>().Select(card => card.Tag).OfType<SettingsEntry.CardTag>()
+                .SelectMany(card => card.Entries).ToArray();
+            scannedSections.Add((name, entries));
+        }
+
+        // select -> build
+        var any = false;
+        foreach (var (name, entries) in scannedSections)
+        {
+            var matches = entries.SelectMany(entry => SearchEntries(entry, query)).ToArray();
+            if (matches.Length == 0) continue;
             any = true;
-            // Nested rows come along even when their expander is closed; their indent lines them up with the titles.
-            foreach (var row in matches) { ((Panel)row.Parent!).Children.Remove(row); row.IsVisible = true; }
             page.Children.Add(Group(name));
             page.Children.Add(Card([.. matches]));
         }
-        if (!any) page.Children.Add(Kit.Text($"No setting matches “{query}”.", _p.Muted, Typography.Body));
+        // empty state
+        if (!any) page.Children.Add(Controls.UiText.Create($"No setting matches “{query}”.", _p.Muted, Typography.Body));
         return page;
     }
 
@@ -416,11 +632,11 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Group("Colors"));
         page.Children.Add(Card([
             Row(() => ModeIcon(), "Mode", "Follow Windows, or stay light or dark",
-                () => Seg([("system", "System"), ("light", "Light"), ("dark", "Dark")], S.Theme, v => Set(() => S.Theme = v))),
+                () => Choices([("system", "System"), ("light", "Light"), ("dark", "Dark")], S.Theme, v => Set(() => S.Theme = v))),
             .. Expander("light-palette", () => Fl(Icons.LightMode), "Light mode palette", null, Palette.Get(S.LightPalette, false).Name,
-                () => SubRow(null, () => PaletteChips(false, S.LightPalette, v => Set(() => { S.LightPalette = v; if (S.Theme == "dark") S.Theme = "light"; }, rows: true)), wide: true)),
+                () => SubRow(null, () => PaletteChips(false, S.LightPalette, v => Set(() => { S.LightPalette = v; if (S.Theme == "dark") S.Theme = "light"; }, rows: true)), wide: true, stableKey: "Light palette chips")),
             .. Expander("dark-palette", () => Fl(Icons.DarkMode), "Dark mode palette", null, Palette.Get(S.DarkPalette, true).Name,
-                () => SubRow(null, () => PaletteChips(true, S.DarkPalette, v => Set(() => { S.DarkPalette = v; if (S.Theme == "light") S.Theme = "dark"; }, rows: true)), wide: true)),
+                () => SubRow(null, () => PaletteChips(true, S.DarkPalette, v => Set(() => { S.DarkPalette = v; if (S.Theme == "light") S.Theme = "dark"; }, rows: true)), wide: true, stableKey: "Dark palette chips")),
             Row(() => Fl(Icons.Accent), "Accent", "Caret, selection, headings and switches", () => AccentDots()),
         ]));
 
@@ -434,8 +650,8 @@ internal sealed partial class SettingsWindow : Window
         }
         page.Children.Add(Card(
             Row(() => CursorIcon("Ab", clock: false), "Caret style", null, CaretStyles),
-            Row(() => CursorIcon("A", clock: true), "Blink", null, () => Toggle(S.CaretBlink, v => Set(() => S.CaretBlink = v), "Blink")),
-            Row(() => Fl(Icons.CaretGlide), "Glide between positions", null, () => Toggle(S.CaretGlide, v => Set(() => S.CaretGlide = v), "Glide between positions"))));
+            Row(() => CursorIcon("A", clock: true), "Blink", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.CaretBlink, Changed = v => Set(() => S.CaretBlink = v), Name = "Blink" })),
+            Row(() => Fl(Icons.CaretGlide), "Glide between positions", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.CaretGlide, Changed = v => Set(() => S.CaretGlide = v), Name = "Glide between positions" }))));
 
         page.Children.Add(Group("Split view"));
         page.Children.Add(Card(
@@ -463,7 +679,7 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Group("Controls"));
         page.Children.Add(Card([
             .. Expander("toolbar", () => ToolbarIcon(), "Toolbar and pager", null, S.Chrome == "fade" ? "Fade while typing" : "Always visible",
-                () => SubRow("Show", () => Seg([("fade", "Fade while typing"), ("always", "Always visible")], S.Chrome, v => Set(() => S.Chrome = v, rows: true))),
+                () => SubRow("Show", () => Choices([("fade", "Fade while typing"), ("always", "Always visible")], S.Chrome, v => Set(() => S.Chrome = v, rows: true))),
                 S.Chrome != "fade" ? null : () => SubRow("Fade after",
                     () => Dropdown([("800", "0.8 seconds"), ("1600", "1.6 seconds"), ("3000", "3 seconds"), ("6000", "6 seconds")], Closest(S.FadeAfterMs, 800, 1600, 3000, 6000), v => Set(() => S.FadeAfterMs = int.Parse(v))))),
             Row(null, "Bar style", S.Bars switch
@@ -472,14 +688,14 @@ internal sealed partial class SettingsWindow : Window
                     "float" => "The top bar slides in at the top; the pager floats just below the window from the bottom edge",
                     _ => "A top bar above the note and the pager below it",
                 },
-                () => Seg([("docked", "Docked"), ("overlay", "Overlay"), ("float", "Float below")], S.Bars, v => Set(() => S.Bars = v, rows: true))),
-            Row(null, "Show Delete button", "Show the Delete button on the bottom bar", () => Toggle(S.ShowDeleteButton, v => Set(() => S.ShowDeleteButton = v), "Show Delete button")),
-            Row(null, "Show New note button", "Show the New note button on the bottom bar", () => Toggle(S.ShowNewNoteButton, v => Set(() => S.ShowNewNoteButton = v), "Show New note button")),
-            Row(null, "Slot dots", "Choose the appearance of the slot pager", () => Seg([("pill", "Pill"), ("quiet", "Quiet")], S.SlotDots, v => Set(() => S.SlotDots = v))),
-            Row(null, "Edge fade", "Text fades into the top and bottom edges where there is more to scroll", () => Toggle(S.EdgeFade, v => Set(() => S.EdgeFade = v), "Edge fade")),
-            Row(null, "Menu action row", "Cut, copy, paste and delete as buttons across the top", () => Toggle(S.MenuActionRow, v => Set(() => S.MenuActionRow = v), "Menu action row")),
-            Row(null, "Colored menu icons", "Tint a few menu icons with your accent", () => Toggle(S.MenuColorIcons, v => Set(() => S.MenuColorIcons = v), "Colored menu icons")),
-            Row(null, "Dim when pinned", "A pinned pad fades back while you work elsewhere", () => Toggle(S.DimWhenPinned, v => Set(() => S.DimWhenPinned = v), "Dim when pinned")),
+                () => Choices([("docked", "Docked"), ("overlay", "Overlay"), ("float", "Float below")], S.Bars, v => Set(() => S.Bars = v, rows: true))),
+            Row(null, "Show Delete button", "Show the Delete button on the bottom bar", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShowDeleteButton, Changed = v => Set(() => S.ShowDeleteButton = v), Name = "Show Delete button" })),
+            Row(null, "Show New note button", "Show the New note button on the bottom bar", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShowNewNoteButton, Changed = v => Set(() => S.ShowNewNoteButton = v), Name = "Show New note button" })),
+            Row(null, "Slot dots", "Choose the appearance of the slot pager", () => Choices([("pill", "Pill"), ("quiet", "Quiet")], S.SlotDots, v => Set(() => S.SlotDots = v))),
+            Row(null, "Edge fade", "Text fades into the top and bottom edges where there is more to scroll", () => new UiToggle(_p, new UiToggleSpec { Value = S.EdgeFade, Changed = v => Set(() => S.EdgeFade = v), Name = "Edge fade" })),
+            Row(null, "Menu action row", "Cut, copy, paste and delete as buttons across the top", () => new UiToggle(_p, new UiToggleSpec { Value = S.MenuActionRow, Changed = v => Set(() => S.MenuActionRow = v), Name = "Menu action row" })),
+            Row(null, "Colored menu icons", "Tint a few menu icons with your accent", () => new UiToggle(_p, new UiToggleSpec { Value = S.MenuColorIcons, Changed = v => Set(() => S.MenuColorIcons = v), Name = "Colored menu icons" })),
+            Row(null, "Dim when pinned", "A pinned pad fades back while you work elsewhere", () => new UiToggle(_p, new UiToggleSpec { Value = S.DimWhenPinned, Changed = v => Set(() => S.DimWhenPinned = v), Name = "Dim when pinned" })),
         ]));
     }
 
@@ -503,7 +719,7 @@ internal sealed partial class SettingsWindow : Window
             Row(null, "Text width", "Wide windows center the column",
                 () => Dropdown([("0", "Full width"), ("60", "60 characters"), ("72", "72 characters"), ("88", "88 characters"), ("110", "110 characters")], Closest(S.TextWidth, 0, 60, 72, 88, 110), v => Set(() => S.TextWidth = int.Parse(v)))),
             Row(() => Fl(Icons.LineSpacing), "Line spacing", null,
-                () => Seg([("1.15", "Tight"), ("1.32", "Normal"), ("1.5", "Relaxed"), ("1.7", "Airy")], Closest(S.LineSpacing, 1.15, 1.32, 1.5, 1.7), v => Set(() => S.LineSpacing = Num(v))))));
+                () => Choices([("1.15", "Tight"), ("1.32", "Normal"), ("1.5", "Relaxed"), ("1.7", "Airy")], Closest(S.LineSpacing, 1.15, 1.32, 1.5, 1.7), v => Set(() => S.LineSpacing = Num(v))))));
 
         page.Children.Add(Group("Page"));
         Control Backings()
@@ -517,38 +733,44 @@ internal sealed partial class SettingsWindow : Window
             Row(() => Fl(Icons.PaperTone), "Paper tone", null,
                 () => Dropdown(Palette.Tones.Select(t => (t.Id, t.Id == "default" ? "From palette" : t.Name)).ToList(), S.Tone, v => Set(() => S.Tone = v))),
             .. Expander("backing", () => Fl(Icons.Backing), "Backing", null, Label(S.Paper),
-                () => SubRow(null, Backings, wide: true),
+                () => SubRow(null, Backings, wide: true, stableKey: "Backing tiles"),
                 S.Paper == "blank" ? null : () => SubRow("Pattern weight",
-                    () => Seg([("0", "Subtle"), ("1", "Clear"), ("2", "Bold")], S.PaperStrength.ToString(), v => Set(() => S.PaperStrength = int.Parse(v))))),
+                    () => Choices([("0", "Subtle"), ("1", "Clear"), ("2", "Bold")], S.PaperStrength.ToString(), v => Set(() => S.PaperStrength = int.Parse(v))))),
         ]));
 
         page.Children.Add(Group("Writing aids"));
         var enabled = Editor.CodeColors.Languages.Count(l => !S.DisabledLanguages.Contains(l.Id));
         page.Children.Add(Card([
             Row(null, "New list lines", "What the list keyword makes",
-                () => Seg([("bullet", "Bullets"), ("check", "Checkboxes"), ("number", "Numbers")], S.ListDefault, v => Set(() => S.ListDefault = v))),
-            Row(() => Fl(Icons.Answers), "Answers", "Lines ending in = show their result", () => Toggle(S.InlineMath, v => Set(() => S.InlineMath = v), "Answers")),
+                () => Choices([("bullet", "Bullets"), ("check", "Checkboxes"), ("number", "Numbers")], S.ListDefault, v => Set(() => S.ListDefault = v))),
+            Row(() => Fl(Icons.Answers), "Answers", "Lines ending in = show their result", () => new UiToggle(_p, new UiToggleSpec { Value = S.InlineMath, Changed = v => Set(() => S.InlineMath = v), Name = "Answers" })),
             Row(null, "Answer position", null,
                 () => Dropdown([("column", "One column"), ("edge", "Right edge")], S.Bubbles, v => Set(() => S.Bubbles = v))),
-            Row(() => Fl(Icons.CleanMarkdown), "Clean markdown", "Hide ** and # except on the line you're editing", () => Toggle(S.CleanMarkdown, v => Set(() => S.CleanMarkdown = v), "Clean markdown")),
-            Row(() => IndentIcon(), "Indent guides", null, () => Toggle(S.IndentGuides, v => Set(() => S.IndentGuides = v), "Indent guides")),
-            Row(() => Fl(Icons.Folding), "Folding", null, () => Toggle(S.Folding, v => Set(() => S.Folding = v), "Folding")),
-            Row(() => Fl(Icons.ShortLinks), "Short links", "The full address stays in the text", () => Toggle(S.ShortenLinks, v => Set(() => S.ShortenLinks = v), "Short links")),
+            Row(() => Fl(Icons.CleanMarkdown), "Clean markdown", "Hide ** and # except on the line you're editing", () => new UiToggle(_p, new UiToggleSpec { Value = S.CleanMarkdown, Changed = v => Set(() => S.CleanMarkdown = v), Name = "Clean markdown" })),
+            Row(() => IndentIcon(), "Indent guides", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.IndentGuides, Changed = v => Set(() => S.IndentGuides = v), Name = "Indent guides" })),
+            Row(() => Fl(Icons.Folding), "Folding", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Folding, Changed = v => Set(() => S.Folding = v), Name = "Folding" })),
+            Row(() => Fl(Icons.ShortLinks), "Short links", "The full address stays in the text", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShortenLinks, Changed = v => Set(() => S.ShortenLinks = v), Name = "Short links" })),
             .. Expander("code", () => Fl(Icons.CodeLanguages), "Code languages", "Off: plain text, not offered after ```",
                 enabled == Editor.CodeColors.Languages.Length ? $"All {enabled} on" : $"{enabled} of {Editor.CodeColors.Languages.Length} on",
-                () => SubRow(null, () => Kit.Toggles(_p, Editor.CodeColors.Languages.Select(l => (l.Id, l.Name)).ToList(),
-                    id => !S.DisabledLanguages.Contains(id), SetLanguageEnabled), wide: true)),
+                () => SubRow(null, () => new ChipGroup(_p, new ChipSpec
+                {
+                    Options = Editor.CodeColors.Languages.Select(l => l.Name).ToArray(),
+                    Selected = Editor.CodeColors.Languages.Select(l => !S.DisabledLanguages.Contains(l.Id)).ToArray(),
+                    Changed = (index, _) => SetLanguageEnabled(Editor.CodeColors.Languages[index].Id)
+                }), wide: true, stableKey: "Code language choices")),
         ]));
     }
 
     private void FeelPage(StackPanel page, bool withPreview)
     {
+        Func<SettingsEntry?>[] scrollRows = [
+            () => SubRow("Style", () => Choices([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
+            .. TuningRows()];
         if (withPreview) page.Children.Add(Preview(feel: true));
         page.Children.Add(Group("Scrolling"));
         page.Children.Add(Card([
             .. Expander("scrolling", () => Fl(Icons.VerticalScroll), "Vertical scroll style", ScrollHint(S.Scrolling), ScrollName(S.Scrolling),
-                [() => SubRow("Style", () => Seg([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
-                 .. TuningRows()]),
+                scrollRows),
         ]));
 
         page.Children.Add(Group("Switching between notes"));
@@ -556,28 +778,28 @@ internal sealed partial class SettingsWindow : Window
             .. Expander("switching", () => Fl(Icons.HorizontalScroll), "Horizontal scroll style",
                 "Swipe sideways to change notes. The page follows your swipe and springs back at the first and last note.",
                 "Follow-through",
-                () => SubRow("Style", () => Seg([("follow", "Follow-through")], S.HorizontalScrollStyle,
+                () => SubRow("Style", () => Choices([("follow", "Follow-through")], S.HorizontalScrollStyle,
                     v => Set(() => S.Swipe = v, rows: true)))),
         ]));
 
         page.Children.Add(Group("Motion"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.ReduceMotion), "Reduce motion", "No glides, coasts, slides or horizontal overscroll", () => Toggle(S.ReduceMotion, v => Set(() => S.ReduceMotion = v), "Reduce motion"))));
+            Row(() => Fl(Icons.ReduceMotion), "Reduce motion", "No glides, coasts, slides or horizontal overscroll", () => new UiToggle(_p, new UiToggleSpec { Value = S.ReduceMotion, Changed = v => Set(() => S.ReduceMotion = v), Name = "Reduce motion" }))));
     }
 
     /// <summary>Presets for the chosen scroll style, shown under it.</summary>
-    private Func<Border?>[] TuningRows() => S.Scrolling switch
+    private Func<SettingsEntry?>[] TuningRows() => S.Scrolling switch
     {
-        "lines" => [() => SubRow("Lines per notch", () => Seg([("2", "2"), ("3", "3"), ("4", "4"), ("6", "6")], Closest(S.LinesPerNotch, 2, 3, 4, 6), v => Set(() => S.LinesPerNotch = int.Parse(v))))],
+        "lines" => [() => SubRow("Lines per notch", () => Choices([("2", "2"), ("3", "3"), ("4", "4"), ("6", "6")], Closest(S.LinesPerNotch, 2, 3, 4, 6), v => Set(() => S.LinesPerNotch = int.Parse(v))))],
         "free" =>
         [
-            () => SubRow("Push per notch", () => Seg([("0.65", "Gentle"), ("1", "Normal"), ("1.5", "Strong")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
-            () => SubRow("Coast", () => Seg([("10", "Short"), ("6", "Normal"), ("3.5", "Long")], Closest(S.FreeFriction, 10, 6, 3.5), v => Set(() => S.FreeFriction = Num(v)))),
+            () => SubRow("Push per notch", () => Choices([("0.65", "Gentle"), ("1", "Normal"), ("1.5", "Strong")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
+            () => SubRow("Coast", () => Choices([("10", "Short"), ("6", "Normal"), ("3.5", "Long")], Closest(S.FreeFriction, 10, 6, 3.5), v => Set(() => S.FreeFriction = Num(v)))),
         ],
         _ =>
         [
-            () => SubRow("Distance per click", () => Seg([("0.65", "Short"), ("1", "Normal"), ("1.5", "Long")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
-            () => SubRow("Speed boost", () => Seg([("0", "None"), ("0.5", "A little"), ("1", "Normal"), ("1.6", "A lot")], Closest(S.ScrollBoost, 0, 0.5, 1, 1.6), v => Set(() => S.ScrollBoost = Num(v)))),
+            () => SubRow("Distance per click", () => Choices([("0.65", "Short"), ("1", "Normal"), ("1.5", "Long")], Closest(S.ScrollDistance, 0.65, 1, 1.5), v => Set(() => S.ScrollDistance = Num(v)))),
+            () => SubRow("Speed boost", () => Choices([("0", "None"), ("0.5", "A little"), ("1", "Normal"), ("1.6", "A lot")], Closest(S.ScrollBoost, 0, 0.5, 1, 1.6), v => Set(() => S.ScrollBoost = Num(v)))),
         ],
     };
 
@@ -672,7 +894,8 @@ internal sealed partial class SettingsWindow : Window
         AfterSet(rows: true);
         Dispatcher.UIThread.Post(() =>
         {
-            if (_scroll.Content is not Control page) return;
+            if (_closed) return;
+            if (_pageHost.Child is not Control page) return;
             var host = page.GetLogicalDescendants().OfType<ContentControl>()
                 .FirstOrDefault(control => AutomationProperties.GetName(control) == id && control.Tag is HotkeyRecorder);
             (host?.Tag as HotkeyRecorder)?.FocusChange();
@@ -777,21 +1000,21 @@ internal sealed partial class SettingsWindow : Window
             return tiles;
         }
         page.Children.Add(Card([
-            .. Expander("open-at", () => Fl(Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true)),
+            .. Expander("open-at", () => Fl(Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true, stableKey: "Open at choices")),
             Row(() => Fl(Icons.TaskbarIcon), "Taskbar icon", "The tray icon stays available while the pad is hidden",
-                () => Seg([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
+                () => Choices([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
             Row(() => Fl(Icons.FreshNote), "Fresh note after", "Away this long, the hotkey opens a new page",
                 () => Dropdown([("0", "Never"), ("5", "5 minutes"), ("15", "15 minutes"), ("30", "30 minutes"), ("120", "2 hours")], S.FreshNoteAfterMinutes.ToString(), v => Set(() => S.FreshNoteAfterMinutes = int.Parse(v)))),
         ]));
 
         page.Children.Add(Group("Window"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.KeepOnTopSetting), "Keep on top", null, () => Toggle(S.Pinned, v => Set(() => S.Pinned = v), "Keep on top")),
-            Row(() => Fl(Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => Toggle(S.HideOnBlur, v => Set(() => S.HideOnBlur = v), "Hide when I click away")),
+            Row(() => Fl(Icons.KeepOnTopSetting), "Keep on top", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Pinned, Changed = v => Set(() => S.Pinned = v), Name = "Keep on top" })),
+            Row(() => Fl(Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => new UiToggle(_p, new UiToggleSpec { Value = S.HideOnBlur, Changed = v => Set(() => S.HideOnBlur = v), Name = "Hide when I click away" })),
             Row(() => Fl(Icons.StartWithWindows), "Start with Windows", null, () =>
             {
                 bool startup = false; try { startup = Startup.IsEnabled; } catch { }
-                return Toggle(startup, v => { try { Startup.SetEnabled(v); } catch (Exception ex) { _host.Toast(ex.Message); } }, "Start with Windows");
+                return new UiToggle(_p, new UiToggleSpec { Value = startup, Changed = v => { try { Startup.SetEnabled(v); } catch (Exception ex) { _host.Toast(ex.Message); } }, Name = "Start with Windows" });
             })));
 
         page.Children.Add(Group("Saving"));
@@ -804,7 +1027,11 @@ internal sealed partial class SettingsWindow : Window
 
     private static string OpenAtName(string id) => id switch
     {
-        "center" => "Center", "mouse" => "Mouse", "tray" => "Above the tray", "dropdown" => "Drop down from the top", _ => "Where I left it",
+        "center" => "Center",
+        "mouse" => "Mouse",
+        "tray" => "Above the tray",
+        "dropdown" => "Drop down from the top",
+        _ => "Where I left it",
     };
 
     private bool Store(System.Action change) { _settings.Update(_ => change()); return true; }
@@ -832,7 +1059,7 @@ internal sealed partial class SettingsWindow : Window
 
             if (_pendingNotesFolder is { } target)
             {
-                var pending = Kit.Text($"New location: {target}", _p.Muted, Typography.Small);
+                var pending = Controls.UiText.Create($"New location: {target}", _p.Muted, Typography.Small);
                 pending.TextWrapping = TextWrapping.Wrap;
                 details.Children.Add(pending);
             }

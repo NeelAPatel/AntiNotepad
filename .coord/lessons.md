@@ -7,6 +7,7 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-02 | A40-ui-library | Hand test (A40i) | code | user side-by-side vs lab | lab match table | hover lingered then snapped on leave; Settings rail edges off; both passed per-child checks and only showed side by side with the lab | - |
 | 2026-11-28 | Loop27-one-ready-check | Build | plan | codex (stopped) | plan | Plan assumed Loop15 unmerged, STATUS on the branch, a design review file; read base archive and STATUS rules before planning | - |
 | 2026-11-28 | Loop24-loop-check-fixes | Merge | plan | merge review (director) | codex-review | item said READY with the Medium Codex review skipped; preflight does not test tier gates | Loop27-one-ready-check (planned) |
 | 2026-11-28 | Loop24-loop-check-fixes | Check | code | codex-review | codex-review | Stop-hook pre-scan trusted raw text (escaped isMeta/tool_result); stale-version flagged history lines; fixed r2 | - |
@@ -17,6 +18,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-03 | A40-ui-library | Medium | 0 at umbrella (fix children A40j, A40k, A40l) | 0 | accepted | - | 0 (final pass) | - |
 | 2026-11-28 | Loop27-one-ready-check | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
 | 2026-11-28 | Loop25-doc-budgets | Low | 0 | 0 | - | - | 0 (not visible) | - |
 | 2026-11-28 | Loop24-loop-check-fixes | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
@@ -24,3 +26,6 @@ One row per merged item: what each check found. Empty rows on items that later h
 | 2026-11-28 | Loop23-dev-loop-neostack | Medium | 0 (umbrella; children below) | 0 | - | - | 0 (live check after dev) | - |
 | 2026-11-28 | Loop23h-approve-cap-by-activity | Low | 0 | 1 (selftest tmp-file lock, env, rerun pass) | - | - | 0 (not visible) | - |
 Older rows: `.coord/lessons-archive.md`.
+
+## 2026-11-24 A39-modularity-audit rule override
+Umbrella item whose children merge into the umbrella branch before the director merges it to dev, ahead of Loop21 landing. User approved in chat 2026-11-24.

@@ -3,7 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.UI;
 
@@ -84,6 +87,10 @@ internal sealed class PadBar
     private Button _deleteButton = null!;
     private Button _newButton = null!;
     private BarContext? _context;
+    private Control? _pagerContent;
+    private Control? _pagerTransitionTarget;
+    private Anim.Handle? _pagerMorph;
+    private bool? _pagerSlots;
 
     /// <summary>Creates the bottom-bar containers and registers its built-in controls.</summary>
     internal PadBar(BarPane pane, BarContext context, BarActions actions)
@@ -112,6 +119,9 @@ internal sealed class PadBar
     /// <summary>Returns the center container's pager bar.</summary>
     internal Border Pager => _pager;
 
+    /// <summary>Reports the settled width for an active pager morph to offline capability checks.</summary>
+    internal double? PagerMorphTargetWidth { get; private set; }
+
     /// <summary>Returns the controls in registration order for selftests and layout checks.</summary>
     internal IReadOnlyList<BarItem> Items => _items.OrderBy(item => item.Container).ThenBy(item => item.Order).ToArray();
 
@@ -127,9 +137,9 @@ internal sealed class PadBar
     /// <summary>Recreates palette-bound controls while preserving any additional registered items.</summary>
     internal void Rebuild(BarContext context, BarActions actions)
     {
-        var size = context.Style == BarStyle.Float ? ChromeTokens.ButtonSize : ChromeTokens.BarCornerSize;
-        _deleteButton = Kit.IconButton(Icons.Delete, "Delete note", context.Palette, actions.Delete, size: size, hoverColor: context.Palette.Error);
-        _newButton = Kit.IconButton(Icons.NewNote, context.TooltipFor("New note", "new-note"), context.Palette, actions.NewNote, size: size, hoverColor: context.Palette.Accent);
+        var size = context.Style == BarStyle.Float ? ButtonTokens.Box : ChromeTokens.BarCornerSize;
+        _deleteButton = UiButton.Create(new ButtonSpec { Icon = Icons.Delete, Name = "Delete note", Click = actions.Delete, Width = size, Height = size, Highlight = context.Palette.Error }, context.Palette);
+        _newButton = UiButton.Create(new ButtonSpec { Icon = Icons.NewNote, Name = context.TooltipFor("New note", "new-note"), Click = actions.NewNote, Width = size, Height = size, Highlight = context.Palette.Accent }, context.Palette);
         ReplaceItem(new("delete", BarItemContainer.Left, 0, _deleteButton,
             static state => state.ShowDeleteButton,
             static state => !state.IsBlank || state.ViewKind == BarViewKind.Stack && state.StackCount > 1));
@@ -154,7 +164,7 @@ internal sealed class PadBar
         _deleteButton.IsVisible = state.ShowDelete;
         _deleteButton.IsEnabled = state.DeleteEnabled;
         var deleteName = context.TooltipFor(state.DeleteName, "delete-note");
-        ToolTip.SetTip(_deleteButton, deleteName);
+        Tip.Set(_deleteButton, deleteName, palette: context.Palette);
         Avalonia.Automation.AutomationProperties.SetName(_deleteButton, state.DeleteName);
         _newButton.IsVisible = state.ShowNew;
         _newButton.IsEnabled = state.NewEnabled;
@@ -167,6 +177,8 @@ internal sealed class PadBar
         _pager.BorderThickness = new Thickness(floating || state.Slots && context.SlotDots == "quiet" ? default : ChromeTokens.PillBorderThickness);
         _pager.BoxShadow = floating || state.Slots && context.SlotDots == "quiet" ? default : PillShadow(p);
         _pager.Padding = new Thickness(floating ? default : ChromeTokens.PillInset);
+        if (_barLeft.Child is StackPanel leftRow) leftRow.Spacing = floating ? ChromeTokens.FloatBarGap : 0;
+        if (_barRight.Child is StackPanel rightRow) rightRow.Spacing = floating ? ChromeTokens.FloatBarGap : 0;
         BuildPager(context, actions, state);
     }
 
@@ -190,6 +202,7 @@ internal sealed class PadBar
     /// <summary>Applies placement and geometry from the supplied style snapshot.</summary>
     internal void ConfigureBarStyle(BarContext context)
     {
+        FinishPagerMorph();
         var floating = context.Style == BarStyle.Float;
         _root.HorizontalAlignment = floating ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         _root.Margin = new Thickness(floating ? default : ChromeTokens.BarEdgeInset, default, floating ? default : ChromeTokens.BarEdgeInset, floating ? default : ChromeTokens.PillBottomInset);
@@ -197,32 +210,35 @@ internal sealed class PadBar
         ConfigureSeparator(_leftSeparator, context.Palette);
         ConfigureSeparator(_rightSeparator, context.Palette);
         _root.CornerRadius = new CornerRadius(ChromeTokens.PillCornerRadius);
-        _root.Padding = floating ? new Thickness(ChromeTokens.PillInset) : default;
+        _root.Padding = floating ? new Thickness(ChromeTokens.FloatBarGap) : default;
         _root.Background = floating ? new SolidColorBrush(context.Palette.Surface) : null;
         _root.BorderBrush = floating ? new SolidColorBrush(context.Palette.Faint, ChromeTokens.PillBorderAlpha) : null;
         _root.BorderThickness = new Thickness(floating ? ChromeTokens.PillBorderThickness : default);
         _root.BoxShadow = floating ? PillShadow(context.Palette) : default;
-        if (_deleteButton is not null) _deleteButton.Width = _deleteButton.Height = floating ? ChromeTokens.ButtonSize : ChromeTokens.BarCornerSize;
-        if (_newButton is not null) _newButton.Width = _newButton.Height = floating ? ChromeTokens.ButtonSize : ChromeTokens.BarCornerSize;
+        if (_barLeft.Child is StackPanel leftRow) leftRow.Spacing = floating ? ChromeTokens.FloatBarGap : 0;
+        if (_barRight.Child is StackPanel rightRow) rightRow.Spacing = floating ? ChromeTokens.FloatBarGap : 0;
+        if (_deleteButton is not null) _deleteButton.Width = _deleteButton.Height = floating ? ButtonTokens.Box : ChromeTokens.BarCornerSize;
+        if (_newButton is not null) _newButton.Width = _newButton.Height = floating ? ButtonTokens.Box : ChromeTokens.BarCornerSize;
     }
 
     /// <summary>Rebuilds the center pager while keeping corner controls registered.</summary>
     private void BuildPager(BarContext context, BarActions actions, BarContent state)
     {
+        FinishPagerMorph();
         var p = context.Palette;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = ChromeTokens.PagerRowSpacing, VerticalAlignment = VerticalAlignment.Center };
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = context.Style == BarStyle.Float ? ChromeTokens.FloatBarGap : ChromeTokens.PagerRowSpacing,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var hitBoxSize = context.Style == BarStyle.Float ? ButtonTokens.Box : ButtonTokens.Target;
         if (!state.Slots)
         {
-            row.Children.Add(Kit.IconButton(Icons.Back, context.TooltipFor("Previous note", "previous-note"), p, actions.Previous, radius: ChromeTokens.PagerArrowHoverRadius));
-            var count = Kit.Text($"{context.CurrentIndex + 1} / {context.StackCount}", p.Muted, ChromeTokens.PagerCountFontSize, Typography.Strong);
-            count.TextAlignment = TextAlignment.Center; count.HorizontalAlignment = HorizontalAlignment.Center; count.VerticalAlignment = VerticalAlignment.Center;
-            count.FontFeatures = new FontFeatureCollection { new FontFeature { Tag = "tnum", Value = 1 } };
-            var digits = Math.Max(context.StackCount.ToString().Length, 1);
-            var countButton = Kit.Plain(count, p, ChromeTokens.PagerCountBaseWidth + digits * ChromeTokens.PagerCountDigitWidth, height: ChromeTokens.PagerCountButtonHeight, radius: ChromeTokens.PagerCountHoverRadius);
-            countButton.Click += (_, _) => actions.OpenSearch();
-            Avalonia.Automation.AutomationProperties.SetName(countButton, $"Note {context.CurrentIndex + 1} of {context.StackCount}");
+            row.Children.Add(UiButton.Create(new ButtonSpec { Icon = Icons.Back, Name = context.TooltipFor("Previous note", "previous-note"), Click = actions.Previous, Width = hitBoxSize, Height = hitBoxSize, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
+            var countButton = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Count, Label = $"{context.CurrentIndex + 1} / {context.StackCount}", Count = context.StackCount, Name = $"Note {context.CurrentIndex + 1} of {context.StackCount}", Click = actions.OpenSearch, Height = hitBoxSize }, p);
             row.Children.Add(countButton);
-            row.Children.Add(Kit.IconButton(Icons.Forward, context.TooltipFor("Next note · past the last one starts a new note", "next-note"), p, actions.Next, radius: ChromeTokens.PagerArrowHoverRadius));
+            row.Children.Add(UiButton.Create(new ButtonSpec { Icon = Icons.Forward, Name = context.TooltipFor("Next note · past the last one starts a new note", "next-note"), Click = actions.Next, Width = hitBoxSize, Height = hitBoxSize, Radius = ChromeTokens.PagerArrowHoverRadius }, p));
         }
         else
         {
@@ -237,16 +253,118 @@ internal sealed class PadBar
                 var slot = context.Slots[i - 1];
                 var filled = !slot.IsEmpty;
                 var current = context.ViewSlot == i || context.OtherPaneSlot == i;
-                var dot = new Border { Width = current ? ChromeTokens.PagerDotSelectedWidth : ChromeTokens.PagerDotWidth, Height = ChromeTokens.PagerDotHeight, CornerRadius = new CornerRadius(ChromeTokens.PagerDotRadius), Background = current ? new SolidColorBrush(selectedColor) : filled ? new SolidColorBrush(filledColor) : Brushes.Transparent, BorderBrush = new SolidColorBrush(current ? selectedColor : emptyColor), BorderThickness = new Thickness(filled || current ? default : ChromeTokens.PagerDotBorderThickness), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                var button = Kit.Plain(dot, p, ChromeTokens.PagerDotTargetWidth, ChromeTokens.PagerDotButtonHeight, ChromeTokens.PagerDotHoverRadius);
-                button.Click += (_, _) => actions.SelectSlot(target);
-                ToolTip.SetTip(button, context.TooltipFor($"Slot {i} · {(filled ? slot.Title() : "empty")}", "open-slot"));
-                Avalonia.Automation.AutomationProperties.SetName(button, $"Slot {i}");
+                var button = UiButton.Create(new ButtonSpec { Kind = ButtonKind.Dot, Selected = current, Filled = filled, Color = selectedColor, FilledColor = filledColor, EmptyColor = emptyColor, Name = $"Slot {i}", Click = () => actions.SelectSlot(target), Height = hitBoxSize }, p);
+                Tip.Set(button, context.TooltipFor($"Slot {i} · {(filled ? slot.Title() : "empty")}", "open-slot"), palette: p);
                 dots.Children.Add(button);
             }
             row.Children.Add(dots);
         }
-        _pager.Child = row;
+        SetPagerContent(row, state.Slots, context.Style == BarStyle.Float);
+    }
+
+    /// <summary>Replaces the pager content and morphs its centered pill when the view form changes.</summary>
+    private void SetPagerContent(Control next, bool slots, bool floating)
+    {
+        var owner = floating ? (Control)_root : _pager;
+        if (_pagerContent is null || _pagerSlots == slots || Anim.Reduced
+            || Anim.FrameDriverForTesting is null && TopLevel.GetTopLevel(owner) is null)
+        {
+            _pager.Child = next;
+            _pagerContent = next;
+            _pagerSlots = slots;
+            PagerMorphTargetWidth = null;
+            _pager.Width = double.NaN;
+            _root.Width = double.NaN;
+            return;
+        }
+
+        var old = _pagerContent;
+        var from = floating && _root.Bounds.Width > 0 ? _root.Bounds.Width : MeasurePillWidth(old, floating);
+        var to = MeasurePillWidth(next, floating);
+        if (Math.Abs(from - to) < double.Epsilon)
+        {
+            _pager.Child = next;
+            _pagerContent = next;
+            _pagerSlots = slots;
+            PagerMorphTargetWidth = null;
+            _pager.Width = double.NaN;
+            _root.Width = double.NaN;
+            return;
+        }
+
+        _pager.Child = null;
+        var outgoing = new Border { Child = old, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        var incoming = new Border { Child = next, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0, IsHitTestVisible = false };
+        var transition = new Grid { ClipToBounds = true };
+        transition.Children.Add(outgoing);
+        transition.Children.Add(incoming);
+        _pager.Child = transition;
+        _pagerContent = next;
+        _pagerSlots = slots;
+        _pagerTransitionTarget = next;
+        PagerMorphTargetWidth = to;
+        if (floating) _root.Width = from;
+        else _pager.Width = from;
+        _pagerMorph = Anim.Run(owner, MotionTokens.PillMorphWidth, amount =>
+        {
+            if (floating) _root.Width = from + (to - from) * amount;
+            else _pager.Width = from + (to - from) * amount;
+            outgoing.Opacity = 1 - amount;
+            incoming.Opacity = amount;
+        }, () => FinishPagerMorph(keepTargetWidth: true), easing: MotionTokens.Win11Enter);
+    }
+
+    /// <summary>Measures the complete centered pill around a prospective pager form.</summary>
+    private double MeasurePillWidth(Control content, bool floating)
+    {
+        var current = _pager.Child;
+        var pagerWidth = _pager.Width;
+        var rootWidth = _root.Width;
+        _pager.Child = content;
+        _pager.Width = double.NaN;
+        _root.Width = double.NaN;
+        _pager.InvalidateMeasure();
+        _groups.InvalidateMeasure();
+        _root.InvalidateMeasure();
+        var infinite = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        if (floating)
+        {
+            _groups.Measure(infinite);
+            _root.Measure(infinite);
+        }
+        else _pager.Measure(infinite);
+        var width = floating ? _root.DesiredSize.Width : _pager.DesiredSize.Width;
+        _pager.Child = current;
+        _pager.Width = pagerWidth;
+        _root.Width = rootWidth;
+        _pager.InvalidateMeasure();
+        _groups.InvalidateMeasure();
+        _root.InvalidateMeasure();
+        return width;
+    }
+
+    /// <summary>Settles an interrupted or completed pager morph and clears explicit widths.</summary>
+    private void FinishPagerMorph(bool keepTargetWidth = false)
+    {
+        _pagerMorph?.Cancel();
+        _pagerMorph = null;
+        var targetWidth = keepTargetWidth ? PagerMorphTargetWidth : null;
+        if (_pagerTransitionTarget is { } target)
+        {
+            if (_pager.Child is Grid transition)
+                foreach (var layer in transition.Children.OfType<Border>())
+                    if (ReferenceEquals(layer.Child, target)) layer.Child = null;
+            _pager.Child = target;
+            _pagerContent = target;
+            _pagerTransitionTarget = null;
+        }
+        PagerMorphTargetWidth = null;
+        var floating = _context?.Style == BarStyle.Float;
+        _pager.Width = targetWidth is { } width && !floating ? width : double.NaN;
+        _root.Width = targetWidth is { } rootWidth && floating ? rootWidth : double.NaN;
+        _barCenter.InvalidateMeasure();
+        _groups.InvalidateMeasure();
+        _root.InvalidateMeasure();
     }
 
     /// <summary>Applies optional visibility and enabled predicates to registered controls.</summary>
@@ -314,7 +432,7 @@ internal sealed class PadBar
         separator.Width = ChromeTokens.PagerSeparatorWidth;
         separator.Height = ChromeTokens.PagerSeparatorHeight;
         separator.Background = new SolidColorBrush(p.Faint, ChromeTokens.PagerSeparatorAlpha);
-        separator.Margin = new Thickness(ChromeTokens.PagerSeparatorMargin, 0);
+        separator.Margin = new Thickness(ChromeTokens.FloatBarGap, 0);
         separator.VerticalAlignment = VerticalAlignment.Center;
         separator.IsHitTestVisible = false;
     }

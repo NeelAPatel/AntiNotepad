@@ -74,7 +74,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             text => Toast(text));
         Title = AppInfo.DisplayName;
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri(AppInfo.IconUri)));
-        Anim.Reduced = Settings.ReduceMotion;
+        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
         _saveTimer.Interval = SaveDelayInterval(Settings);
         _palette = ResolvePalette();
         Width = Math.Max(ChromeTokens.Size.PadWindowMinWidth, Settings.Width) * (Settings.Split ? 2 : 1); Height = Math.Max(ChromeTokens.Size.PadWindowMinHeight, Settings.Height);
@@ -114,7 +114,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             if (SessionEnd.IsEnding) return;
             if (_isDev) _trace.Write($"pad Avalonia.Deactivated visible={IsVisible} active={IsActive} {_trace.PadActionContext()}");
             SaveImmediately();
-            if (_saveFailureOverlay is { } prompt && IsOverlay(prompt)) CloseOverlay();
+            CloseSaveFailureDialog();
             var taskbarTransfer = _taskbarProxy?.ConsumePadDeactivationToProxy() ?? false;
             // Moving into the Settings window is not "clicking away": the pad stays up, undimmed, to show each change.
             if (_settingsWindow is not null) return;
@@ -152,7 +152,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     {
         if (Settings.Taskbar != "never") EnsureTaskbarProxy();
         RegisterHotkey(Settings.Hotkey);
-        RegisterNewNoteHotkey(Settings.NewNoteHotkey);        _clipboardHook = DesktopPlatform.ListenClipboard(this, () => Dispatcher.UIThread.Post(() => _ = OnClipboardChanged()));
+        RegisterNewNoteHotkey(Settings.NewNoteHotkey); _clipboardHook = DesktopPlatform.ListenClipboard(this, () => Dispatcher.UIThread.Post(() => _ = OnClipboardChanged()));
         ApplyTaskbarSetting();
     }
 
@@ -356,7 +356,11 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         _fade = Anim.Run(this, MotionTokens.WindowFade, t => Opacity = from + (to - from) * t, decorative: false);
     }
 
-    private void FocusActive() { if (IsVisible && !_overlayOpen) _active.FocusText(); }
+    /// <summary>Restores editor focus when the visible pad has no overlay or save prompt.</summary>
+    private void FocusActive()
+    {
+        if (IsVisible && !_overlayOpen && _saveFailureDialog is not { IsOpen: true }) _active.FocusText();
+    }
 
     /// <summary>Applies the user's taskbar choice after a settings change or a pad show/hide.</summary>
     internal void ApplyTaskbarSetting()
@@ -641,11 +645,11 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     internal void ApplyAppearance()
     {
         _palette = ResolvePalette();
-        Anim.Reduced = Settings.ReduceMotion;
+        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
         RequestedThemeVariant = _palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ApplyPinRing(animate: _pinRingInitialized);
         // Re-applying the material or the styles makes the window flash, so each happens only when its input changed.
-        if (_appliedMaterial != Settings.Material) { TransparencyLevelHint = Kit.Material(Settings.Material); _appliedMaterial = Settings.Material; }
+        if (_appliedMaterial != Settings.Material) { TransparencyLevelHint = WindowMaterial.Levels(Settings.Material); _appliedMaterial = Settings.Material; }
         TransparencyBackgroundFallback = new SolidColorBrush(_palette.Canvas);
         var tint = Settings.Material == "solid" ? 1 : Math.Clamp(Settings.Tint, 0.3, 1);
         _tint.Background = new SolidColorBrush(_palette.Canvas, tint);
@@ -655,7 +659,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         _left?.ApplyLook(_palette, Settings);
         _right?.ApplyLook(SplitPalette(), Settings);
         if (_right is not null) _right.Background = Settings.SplitPalette == "same" ? null : new SolidColorBrush(SplitPalette().Canvas, Settings.Material == "solid" ? 1 : Math.Clamp(Settings.Tint + .08, 0, 1));
-        if (!Equals(_stylesPalette, _palette)) { Kit.InputStyles(Styles, _palette); _stylesPalette = _palette; }
+        if (!Equals(_stylesPalette, _palette)) { Controls.LibraryStyles.Apply(Styles, _palette, padFields: true); _stylesPalette = _palette; }
         RebuildChrome();
         ApplyBars();
         ApplyTopBlur();

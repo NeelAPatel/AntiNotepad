@@ -14,6 +14,10 @@ using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Dialogs;
+using AntiNotepad.UI.Controls.Tooltips;
+using ToastControl = AntiNotepad.UI.Controls.Dialogs.Toast;
 
 namespace AntiNotepad.UI;
 
@@ -24,8 +28,9 @@ internal sealed partial class PadWindow
     {
         IsHitTestVisible = false,
         Opacity = 0,
-        BorderThickness = new Thickness(ChromeTokens.PinRingThickness),
-        CornerRadius = new CornerRadius(Shape.Card),
+        BorderThickness = new Thickness(ChromeTokens.WindowBorderThickness),
+        CornerRadius = new CornerRadius(ChromeTokens.WindowCornerRadius),
+        ClipToBounds = true,
     };
     private Anim.Handle? _pinRingFade;
     private readonly List<Anim.Handle> _topRevealMotion = [];
@@ -48,7 +53,7 @@ internal sealed partial class PadWindow
     private Border _leftHost = null!, _rightHost = null!;
     private readonly List<PadBar> _bars = [];
     private Control _barsHost = null!;
-    private readonly Border _toast = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Space.L, 0, Space.L, ChromeTokens.ToastBottomMargin), CornerRadius = new CornerRadius(Shape.Card), Padding = new Thickness(Space.M, Space.S), IsVisible = false, MaxWidth = ChromeTokens.Size.ToastMaxWidth };
+    private readonly Panel _toastHost = new() { IsHitTestVisible = false };
     private readonly Panel _overlayHost = new() { IsVisible = false };
     private Border _overlayDragBand = null!;
     // The top bar sits on the sampled Canvas blur when the pointer reaches the edge.
@@ -71,21 +76,16 @@ internal sealed partial class PadWindow
     };
     private readonly DispatcherTimer _barsSleep = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private readonly DispatcherTimer _chromeSleep = new() { Interval = TimeSpan.FromMilliseconds(1600) };
-    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromMilliseconds(2600) };
     private bool _chromeAwake = true;
     private Anim.Handle? _chromeAnim;
-    private Anim.Handle? _toastAnim;
+    private ToastHandle? _toastHandle;
     private Action? _toastAction;
-    private long _toastGeneration;
     private Note? _withdrawToastUndoOnEdit;
     /// <summary>Ctrl+Z undoes the toast's action (a delete) until the user types something.</summary>
     private bool _undoArmed;
-    private Control? _saveFailureOverlay;
-    private Border? _saveFailureCard;
-    private TextBlock? _saveFailureReason;
-    private Button? _saveFailureRetryButton, _saveFailureQuitButton;
-    private Action? _saveFailureRetryAction;
-    private Action? _saveFailureQuitAction;
+    private Panel? _saveFailureDialogHost;
+    private DialogHandle? _saveFailureDialog;
+    private Grid _root = null!;
 
     /// <summary>Marks the edge where hidden chrome can be revealed.</summary>
     private static Border RevealHandle(VerticalAlignment edge) => new()
@@ -163,8 +163,10 @@ internal sealed partial class PadWindow
     /// <summary>Builds the pad, attaches its chrome layers, and connects pointer behavior.</summary>
     private void BuildLayout()
     {
-        AddHandler(KeyDownEvent, OnSaveFailureKeyDown, RoutingStrategies.Tunnel);
-        AddHandler(PointerPressedEvent, OnSaveFailurePointerPressed, RoutingStrategies.Tunnel);
+        _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.CornerRowHeight);
+        _bottomLayer.Height = ChromeTokens.PagerStripHeight;
+        _icons.Spacing = ChromeTokens.IconSpacing;
+        _icons.Margin = new Thickness(0, 0, ChromeTokens.BarEdgeInset, 0);
         var drag = new Border { Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(drag, WindowDecorationsElementRole.TitleBar);
         Grid.SetColumnSpan(drag, 3);
@@ -187,14 +189,15 @@ internal sealed partial class PadWindow
         Grid.SetRow(_overlayHost, 1);
         _content.Children.Add(_overlayHost);
 
-        var root = new Grid();
+        _root = new Grid();
+        var root = _root;
         root.Children.Add(_tint);
         root.Children.Add(_content);
         _overlayDragBand = AddOverlayDragBand(root);
         InitializeTopBlurVisuals();
         _bars.Add(new PadBar(BarPane.Left, BarContextFor(BarPane.Left), BarActionsFor(BarPane.Left)));
         _barsHost = CreateBarsHost();
-        AddChromeLayers(root, _topLayer, _bottomLayer, _toast, _barsHost, _floatPager);
+        AddChromeLayers(root, _topLayer, _bottomLayer, _toastHost, _barsHost, _floatPager);
         root.Children.Add(_topHandle);
         root.Children.Add(_bottomHandle);
         root.Children.Add(_pinRing);
@@ -214,7 +217,6 @@ internal sealed partial class PadWindow
         foreach (var bar in _bars) bar.Root.PointerEntered += (_, _) => WakeChrome(hold: true);
         _top.PointerEntered += (_, _) => WakeChrome(hold: true);
         _chromeSleep.Tick += (_, _) => { _chromeSleep.Stop(); SleepChrome(soon: false); };
-        _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); HideToast(); };
         InitializeTopBlur();
     }
 
@@ -258,16 +260,7 @@ internal sealed partial class PadWindow
         pane.Toast += t => Toast(t);
         pane.Copy += text => _ = CopyText(text);
         pane.ShowMenu = (anchor, entries) => PadMenu.Show(anchor, entries, _palette, Settings);
-        pane.AppMenu = () =>
-        [
-            new("New note", _shortcuts.GetLabel("new-note"), Icons.NewNote, NewNote),
-            new("Search notes", _shortcuts.GetLabel("search"), Icons.Search, () => OpenSearch()),
-            new(Settings.Split ? "Close split view" : "Split view", _shortcuts.GetLabel("split"), Icons.Split, ToggleSplit),
-            new(Settings.Pinned ? "Unpin" : "Keep on top", _shortcuts.GetLabel("keep-on-top"), Icons.KeepOnTop, TogglePin),
-            MenuEntry.Separator,
-            new("Settings", _shortcuts.GetLabel("settings"), Icons.Settings, OpenSettings),
-            new($"Hide {AppInfo.Name}", "Escape", null, HideResident),
-        ];
+        pane.AppMenu = () => ChromeButtons().Select(item => item.Menu).ToArray();
         pane.FocusedPane += () => HandlePaneFocused(pane);
         return pane;
     }
@@ -307,7 +300,12 @@ internal sealed partial class PadWindow
     /// <summary>Recreates chrome controls (palette changes), then refreshes their content.</summary>
     private void RebuildChrome()
     {
+        HideToastImmediately();
         var p = _palette;
+        _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.CornerRowHeight);
+        _bottomLayer.Height = ChromeTokens.PagerStripHeight;
+        _icons.Spacing = ChromeTokens.IconSpacing;
+        _icons.Margin = new Thickness(0, 0, ChromeTokens.BarEdgeInset, 0);
         _icons.Children.Clear();
         // The repo launch route is the only copy with a badge.
         _badges.Children.Clear();
@@ -316,16 +314,9 @@ internal sealed partial class PadWindow
         foreach (var bar in _bars) bar.Rebuild(BarContextFor(bar.Pane), BarActionsFor(bar.Pane));
         BuildSwapButton();
         _icons.Children.Add(_swapButton!);
-        _icons.Children.Add(Kit.IconButton(Icons.Search, ShortcutTooltip("Search notes", _shortcuts.GetLabel("search")), p, ToggleSearch));
-        _icons.Children.Add(Kit.IconButton(Icons.Split, ShortcutTooltip("Split view with a slot", _shortcuts.GetLabel("split")), p, ToggleSplit));
-        // Pinned: the pin is filled with the accent, so the state reads at a glance.
-        _icons.Children.Add(Kit.IconButton(Icons.KeepOnTop, ShortcutTooltip(Settings.Pinned ? "Unpin" : "Keep on top", _shortcuts.GetLabel("keep-on-top")), p, TogglePin,
-            filled: Settings.Pinned, color: Settings.Pinned ? p.Accent : null));
-        _icons.Children.Add(Kit.IconButton(Icons.Settings, ShortcutTooltip("Settings", _shortcuts.GetLabel("settings")), p, OpenSettings));
-        _icons.Children.Add(Kit.IconButton(Icons.Hide, "Hide (Esc)", p, HideResident));
+        foreach (var item in ChromeButtons().Where(item => item.Button is not null))
+            _icons.Children.Add(UiButton.Create(item.Button! with { Width = ButtonTokens.Box, Height = ButtonTokens.Box }, p));
         _divider.Background = new SolidColorBrush(p.Faint, ChromeTokens.DividerAlpha);
-        _toast.Background = new SolidColorBrush(p.Ink, Paint.Toast);
-        _toast.BoxShadow = PadBar.PillShadow(p);
         _overlayHost.Background = new SolidColorBrush(p.Canvas, Settings.Material == "solid" ? 1 : Paint.GlassScrim);
         UpdateChrome();
     }
@@ -344,12 +335,12 @@ internal sealed partial class PadWindow
         if (note.Slot > 0) _meta.Children.Add(Chip($"slot {note.Slot}", p.Accent));
         var label = Modes.Label(_active.Mode, _active.CodeLanguage);
         if (label.Length > 0) _meta.Children.Add(Chip(label, p.Keyword));
-        _saved ??= Kit.Text("", p.Muted, ChromeTokens.SavedLabelFontSize);
+        _saved ??= Controls.UiText.Create("", p.Muted, ChromeTokens.SavedLabelFontSize);
         _saved.Foreground = new SolidColorBrush(p.Muted);
         _meta.Children.Add(_saved);
         SetSavedText(SavedText(note, DateTime.Now), ReferenceEquals(_savedNote, note) ? 0 : direction);
         _savedNote = note;
-        if (_timers.AnyRunning && _active.Mode != NoteMode.Timer) _meta.Children.Add(Kit.Text("● timer running", p.Number, ChromeTokens.RunningTimerFontSize));
+        if (_timers.AnyRunning && _active.Mode != NoteMode.Timer) _meta.Children.Add(Controls.UiText.Create("● timer running", p.Number, ChromeTokens.RunningTimerFontSize));
         foreach (var bar in _bars) bar.Update(BarContextFor(bar.Pane), BarActionsFor(bar.Pane));
         UpdateSwapButton();
         UpdateSavedLabelTimer();
@@ -444,7 +435,7 @@ internal sealed partial class PadWindow
         CornerRadius = new CornerRadius(ChromeTokens.BadgeCornerRadius),
         Padding = new Thickness(ChromeTokens.BadgeHorizontalPadding, ChromeTokens.BadgeTopPadding, ChromeTokens.BadgeHorizontalPadding, ChromeTokens.BadgeBottomPadding),
         Height = ChromeTokens.BadgeHeight,
-        Child = Kit.Text(text, textColor ?? color, ChromeTokens.BadgeFontSize, Typography.Strong),
+        Child = Controls.UiText.Create(text, textColor ?? color, ChromeTokens.BadgeFontSize, Typography.Strong),
         VerticalAlignment = VerticalAlignment.Center
     };
 
@@ -458,7 +449,7 @@ internal sealed partial class PadWindow
             ? MixColor(selected, _palette.Ink, ChromeTokens.DevBadgeLightTextInkMix)
             : badgeColor;
         var chip = Chip(shortText, badgeColor, textColor);
-        ToolTip.SetTip(chip, fullText);
+        Tip.Set(chip, fullText, palette: _palette);
         Avalonia.Automation.AutomationProperties.SetName(chip, fullText);
         if (shortText == "dev") return chip;
 
@@ -506,7 +497,7 @@ internal sealed partial class PadWindow
     /// <summary>Builds one badge label while keeping the branch glyph in its icon font.</summary>
     private static TextBlock DevBadgeText(string value, Color color, FontFamily? glyphFont)
     {
-        var text = Kit.Text("", color, ChromeTokens.BadgeFontSize, Typography.Strong);
+        var text = Controls.UiText.Create("", color, ChromeTokens.BadgeFontSize, Typography.Strong);
         text.Text = null;
         text.TextWrapping = TextWrapping.NoWrap;
         text.HorizontalAlignment = HorizontalAlignment.Left;
@@ -594,7 +585,7 @@ internal sealed partial class PadWindow
         if (Sliding)
         {
             _content.RowDefinitions[0].Height = new GridLength(0);
-            _top.Height = ChromeTokens.DockedRowHeight; _top.VerticalAlignment = VerticalAlignment.Top;
+            _top.Height = ChromeTokens.CornerRowHeight; _top.VerticalAlignment = VerticalAlignment.Top;
             _topLayer.Children.Add(_top);
             _topLayer.IsVisible = true;
             if (Settings.Bars == "overlay") _bottomLayer.IsVisible = true;
@@ -604,7 +595,7 @@ internal sealed partial class PadWindow
         }
         else
         {
-            _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.DockedRowHeight);
+            _content.RowDefinitions[0].Height = new GridLength(ChromeTokens.CornerRowHeight);
             _top.Height = double.NaN;
             Grid.SetRow(_top, 0);
             _content.Children.Insert(0, _top);
@@ -740,157 +731,83 @@ internal sealed partial class PadWindow
 
     internal void Toast(string text, string? action = null, Action? onAction = null, bool brief = false, Note? withdrawUndoOnEdit = null)
     {
-        var p = _palette;
-        var generation = ++_toastGeneration;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M };
-        row.Children.Add(new TextBlock { Text = text, Foreground = new SolidColorBrush(p.Canvas), FontSize = Typography.Caption, TextWrapping = TextWrapping.Wrap, MaxWidth = ChromeTokens.Size.ToastTextMaxWidth, VerticalAlignment = VerticalAlignment.Center });
+        ToastHandle? handle = null;
+        handle = ToastControl.Show(_toastHost, _palette,
+            new ToastSpec(text, Kind: ToastKind.Neutral, Action: action, OnAction: onAction,
+                DurationMs: action is not null ? TimingTokens.ToastActionMs : brief ? TimingTokens.ToastBriefMs : TimingTokens.ToastDefaultMs,
+                Brief: brief, Closable: false, EscDismisses: false),
+            () =>
+            {
+                if (!ReferenceEquals(_toastHandle, handle)) return;
+                _toastHandle = null;
+                _toastAction = null;
+                _undoArmed = false;
+                _withdrawToastUndoOnEdit = null;
+            });
+        _toastHandle = handle;
         _toastAction = onAction;
         _undoArmed = onAction is not null;
         _withdrawToastUndoOnEdit = onAction is null ? null : withdrawUndoOnEdit;
-        if (action is not null && onAction is not null)
-        {
-            var label = Kit.Text(action, p.Canvas, Typography.Body, Typography.Strong);
-            label.TextDecorations = TextDecorations.Underline;
-            label.Margin = new Thickness(Space.S, Space.Nudge);
-            var button = Kit.Plain(label, p with { Ink = p.Canvas }, height: ChromeTokens.ButtonSize);
-            button.Click += (_, _) =>
-            {
-                if (_toastGeneration != generation || !ReferenceEquals(_toastAction, onAction)) return;
-                onAction();
-                if (_toastGeneration == generation) HideToast();
-            };
-            row.Children.Add(button);
-        }
-        _toast.Child = row;
-        _toast.IsVisible = true;
-        _toastAnim?.Cancel();
-        var shift = new TranslateTransform();
-        _toast.RenderTransform = shift;
-        _toastAnim = Anim.Run(_toast, MotionTokens.OverlayIn, t =>
-        {
-            _toast.Opacity = t;
-            shift.Y = MotionTokens.OverlayRise * (1 - t);
-        }, easing: MotionTokens.Win11Enter);
-        _toastTimer.Stop();
-        _toastTimer.Interval = TimeSpan.FromMilliseconds(action is not null ? 7000 : brief ? 1300 : 2400);
-        _toastTimer.Start();
     }
 
     private void HideToast()
     {
-        _toastGeneration++;
-        _toastAction = null; _undoArmed = false; _withdrawToastUndoOnEdit = null;
-        _toastAnim?.Cancel();
-        var startOpacity = _toast.Opacity;
-        _toastAnim = Anim.Run(_toast, MotionTokens.OverlayOut, t => _toast.Opacity = startOpacity * (1 - t),
-            () => _toast.IsVisible = false, easing: MotionTokens.Win11Exit);
+        var handle = _toastHandle;
+        _toastHandle = null;
+        handle?.Dismiss();
+        _toastAction = null;
+        _undoArmed = false;
+        _withdrawToastUndoOnEdit = null;
     }
 
+    private void HideToastImmediately()
+    {
+        var handle = _toastHandle;
+        _toastHandle = null;
+        handle?.DismissImmediately();
+        _toastAction = null;
+        _undoArmed = false;
+        _withdrawToastUndoOnEdit = null;
+    }
+
+    /// <summary>Shows the latest failed save and routes the dialog's explicit choices.</summary>
     private void ShowSaveFailurePrompt(string? reason, Action retry, Action quitAnyway)
     {
-        var message = string.IsNullOrWhiteSpace(reason) ? "" : "Details: " + reason;
-        if (_saveFailureOverlay is { } current && IsOverlay(current))
-        {
-            _saveFailureReason!.Text = message;
-            _saveFailureReason.IsVisible = message.Length > 0;
-            _saveFailureRetryAction = retry;
-            _saveFailureQuitAction = quitAnyway;
-            return;
-        }
-
-        var p = _palette;
-        var title = Kit.Text("Couldn't save your notes", p.Ink, Typography.DialogTitle, Typography.Strong);
-        Avalonia.Automation.AutomationProperties.SetName(title, "Couldn't save your notes");
-        var detail = new TextBlock
-        {
-            Text = message,
-            IsVisible = message.Length > 0,
-            Foreground = new SolidColorBrush(Contrast.EnsureOn(p.Muted, p.Surface, Contrast.Text)),
-            FontSize = Typography.Body,
-            TextWrapping = TextWrapping.Wrap,
-            MaxWidth = ChromeTokens.Size.SaveFailureReasonMaxWidth,
-        };
-        Avalonia.Automation.AutomationProperties.SetName(detail, "Save error reason");
-
-        var retryButton = Kit.Plain(Kit.Text("Retry", p.Accent, Typography.Body, Typography.Strong), p, 88, ChromeTokens.ButtonSize);
-        if (retryButton.Content is Border retryFace) retryFace.Padding = new Thickness(Space.S, Space.Nudge);
-        Avalonia.Automation.AutomationProperties.SetName(retryButton, "Retry");
-        retryButton.Click += (_, _) => retry();
-        var quitButton = Kit.Plain(Kit.Text("Quit anyway", p.Muted, Typography.Body), p, 104, ChromeTokens.ButtonSize);
-        if (quitButton.Content is Border quitFace) quitFace.Padding = new Thickness(Space.S, Space.Nudge);
-        Avalonia.Automation.AutomationProperties.SetName(quitButton, "Quit anyway");
-        quitButton.Click += (_, _) => quitAnyway();
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = Space.S,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, Space.S, 0, 0),
-            Children = { retryButton, quitButton },
-        };
-        var body = new TextBlock { Text = "Your latest edits aren't on disk yet. Retry tries again. Quit anyway closes AntiNotepad, and those edits may be lost.", Foreground = new SolidColorBrush(p.Ink), FontSize = Typography.Body, TextWrapping = TextWrapping.Wrap, MaxWidth = ChromeTokens.Size.SaveFailureReasonMaxWidth };
-        var content = new StackPanel { Spacing = Space.S, Children = { title, body, detail, buttons } };
-        var card = new Border
-        {
-            Child = content,
-            MaxWidth = ChromeTokens.Size.SaveFailureCardMaxWidth,
-            MinWidth = ChromeTokens.Size.SaveFailureCardMinWidth,
-            Margin = new Thickness(Space.M),
-            Padding = new Thickness(Space.L),
-            CornerRadius = new CornerRadius(Shape.Dialog),
-            Background = new SolidColorBrush(p.Surface),
-            BorderBrush = new SolidColorBrush(p.Faint, Paint.PopupBorder),
-            BorderThickness = new Thickness(Shape.Thin),
-            BoxShadow = PadBar.PillShadow(p),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Avalonia.Automation.AutomationProperties.SetName(card, "Save failure prompt");
-        var overlay = new Grid { Background = Brushes.Transparent, Children = { card } };
-        Avalonia.Automation.AutomationProperties.SetName(overlay, "Save failure prompt");
-        _saveFailureOverlay = overlay;
-        _saveFailureCard = card;
-        _saveFailureReason = detail;
-        _saveFailureRetryButton = retryButton;
-        _saveFailureQuitButton = quitButton;
-        _saveFailureRetryAction = retry;
-        _saveFailureQuitAction = quitAnyway;
-        ShowOverlay(overlay);
-        Dispatcher.UIThread.Post(() => { if (IsOverlay(overlay)) retryButton.Focus(); });
+        _saveFailureDialog?.Close(instant: true);
+        _saveFailureDialog = null;
+        var returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control ?? _active.Editor;
+        var detail = string.IsNullOrWhiteSpace(reason) ? null : "Details: " + reason;
+        DialogHandle? prompt = null;
+        prompt = Dialog.Show(SaveFailureDialogHost(), _palette,
+            new DialogSpec("Couldn't save your notes",
+                "Your latest edits aren't on disk yet. Retry tries again. Quit anyway closes AntiNotepad, and those edits may be lost.",
+                "Retry", "Quit anyway", detail, Danger: false, ScrimDismiss: false),
+            result =>
+            {
+                if (!ReferenceEquals(_saveFailureDialog, prompt)) return;
+                _saveFailureDialog = null;
+                if (result == DialogResult.Primary) retry();
+                else if (result == DialogResult.Secondary) quitAnyway();
+            }, returnFocus);
+        _saveFailureDialog = prompt;
     }
 
-    private void OnSaveFailureKeyDown(object? sender, KeyEventArgs e)
+    /// <summary>Creates the pad's topmost modal layer when a save failure first needs it.</summary>
+    private Panel SaveFailureDialogHost()
     {
-        if (_saveFailureOverlay is not { } overlay || !IsOverlay(overlay)) return;
-        if (e.Key == Key.Escape) return;
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            InvokeSaveFailureEnter(_saveFailureQuitButton?.IsFocused == true || ReferenceEquals(e.Source, _saveFailureQuitButton),
-                _saveFailureRetryAction, _saveFailureQuitAction);
-            return;
-        }
-        if (e.Key == Key.Tab)
-        {
-            e.Handled = true;
-            if (_saveFailureRetryButton?.IsFocused == true) _saveFailureQuitButton?.Focus();
-            else _saveFailureRetryButton?.Focus();
-            return;
-        }
-        if (e.Key is Key.Space or Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt) return;
-        e.Handled = true;
+        if (_saveFailureDialogHost is { } host) return host;
+        host = new Panel { IsHitTestVisible = false };
+        host.ZIndex = int.MaxValue;
+        _root.Children.Add(host);
+        _saveFailureDialogHost = host;
+        return host;
     }
 
-    private static void InvokeSaveFailureEnter(bool quitFocused, Action? retry, Action? quitAnyway) =>
-        (quitFocused ? quitAnyway : retry)?.Invoke();
-
-    private void OnSaveFailurePointerPressed(object? sender, PointerPressedEventArgs e)
+    /// <summary>Closes the save prompt when the pad loses activation.</summary>
+    private void CloseSaveFailureDialog()
     {
-        if (_saveFailureOverlay is not { } overlay || !IsOverlay(overlay) || _saveFailureCard is not { } card) return;
-        var at = e.GetPosition(card);
-        if (at.X >= 0 && at.Y >= 0 && at.X < card.Bounds.Width && at.Y < card.Bounds.Height) return;
-        CloseOverlay();
-        e.Handled = true;
+        _saveFailureDialog?.Close(instant: true);
+        _saveFailureDialog = null;
     }
 
     /// <summary>A tiny shake: there is nothing further in that direction.</summary>

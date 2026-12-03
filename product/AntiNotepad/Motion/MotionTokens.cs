@@ -12,6 +12,7 @@ internal static class MotionTokens
 
     // Microsoft Learn: Timing and easing, Windows 11 control durations and curves.
     public const double Win11Faster = 83, Win11Fast = 167, Win11Normal = 250;
+    public const double HoverWash = Win11Faster;
     public const double OverlayIn = Win11Fast, OverlayOut = Win11Faster, OverlayRise = 16;
     public static readonly Func<double, double> Win11Enter = Anim.CubicBezier(0, 0, 0, 1);
     public static readonly Func<double, double> Win11Exit = Anim.CubicBezier(1, 0, 1, 1);
@@ -20,6 +21,7 @@ internal static class MotionTokens
 
     /// <summary>Chrome and feedback transitions.</summary>
     public const double BarsReveal = 160, PillFade = 160, ChromeShift = 200, Nudge = 200;
+    public const double PillMorphWidth = Win11Fast;
     public const double DevBadgeWidth = 240, DevBadgeFade = 160;
     public static readonly Func<double, double> DevBadgeWidthEasing = Anim.CubicBezier(.2, .8, .2, 1);
     public static readonly Func<double, double> DevBadgeFadeEasing = Anim.CubicBezier(.25, .1, .25, 1);
@@ -43,6 +45,5 @@ internal static class MotionTokens
     public const double NoteArrivalShift = 34, NoteArrivalOpacity = 0.25;
 
     /// <summary>Settings page transitions.</summary>
-    public const double SettingsPage = 160;
     public const double ToggleRest = 12, ToggleHover = 14, TogglePressedWidth = 17;
 }

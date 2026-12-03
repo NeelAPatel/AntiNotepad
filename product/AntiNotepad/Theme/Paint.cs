@@ -8,6 +8,8 @@ internal static class Paint
     public static double Hover(bool dark) => dark ? .09 : .06;
     public static double Press(bool dark) => dark ? .15 : .11;
     public static double Selected(bool dark) => dark ? .22 : .18;
+    public const double SelectedTintDark = .30, SelectedTintLight = .24;
+    public static double SelectedTint(bool dark) => dark ? SelectedTintDark : SelectedTintLight;
     public static double CardSurface(bool dark) => dark ? .9 : .9;
     public static double HelpWash(bool dark) => dark ? .09 : .06;
     public static double PreviewFrame(bool dark) => dark ? .09 : .06;

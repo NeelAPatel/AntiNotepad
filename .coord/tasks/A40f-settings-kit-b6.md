@@ -1,0 +1,15 @@
+# A40f-settings-kit-b6: contract rows, final lab-match report, design hash
+
+Run 6 of 6 for card `.coord/tasks/A40f-settings-kit.md` (read it, the findings report with its 24-row Lab match table, reports `-b1` to `-b5`, `AGENTS.md`, `.claude/rules/coding.md`). All code is built; this run closes the evidence.
+
+Role: terra, because it is reading, small selftest additions and a report. Branch checked out: never switch, merge or commit; do not edit `.coord/STATUS.md` or the card. Never launch AntiNotepad; offline only; `AVALONIA_TELEMETRY_OPTOUT=1`; build into `build/A40f-settings-kit-check`; `--selftest` with a 5 minute limit; delete the folder when done (say if the delete is refused).
+
+## Do
+1. **Lab match report** `.coord/reports/A40f-settings-kit.md`, section "10. Lab match": one row per row of the findings table (all 24), columns `constant | product (file:line) | lab (file:line in .coord/scratch/a40f-lab) | match`. Read both files for each row; write `match`, `differs on purpose (decision N)` or `MISMATCH: <what>`. Do not copy earlier reports' claims without opening the code. List every MISMATCH again under a "Mismatches" heading at the top (empty is fine). Other sections in template order: Goal, Done, Files changed, Tests added, Not verified.
+2. **Contract rows** in `SelfTest/Contracts.cs` (rows already registered: `settings-kit-structure`): make sure one row each exists for: expander body animates open and is instant under Reduce motion; sidebar bar follows the selected row and Up/Down move focus; page change rises 6 px in 167 ms (rise snaps under Reduce motion); every pad and Settings icon is Fluent (no Segoe) and the pin is filled from the Filled font; Settings pieces follow `ButtonTokens.Box` (close button, text buttons, rows at 32 and 40). Each row points at an existing check (add a small one only if none covers it). Run `pwsh -NoProfile -File tools/check-design-contract.ps1 -Write` if it works offline and keep `docs/design-contract.md` in sync.
+3. Add a check that no `Controls/` file other than `Buttons/UiButton.cs`, `Buttons/RowButton.cs`, `Menus/MenuStyle.cs` contains `new Button`, if not already covered; and that `UI/Controls/Settings` and `Navigation` contain no color literal (`Color.FromRgb|FromArgb|Colors\.`) except through `Palette`, `Paint`, `Contrast`, `SettingsPaint`.
+4. **Design hash last**: after everything else is final, run `--selftest`, read the new design-dump hash, put it in `SelfTest/Design.cs` `DesignHash`, run `--selftest` again and require `SELFTEST PASS`.
+5. Do not change product behavior. If a MISMATCH needs product code, list it; do not fix it in this run.
+
+## Done means
+Build 0 warnings; `--selftest` `SELFTEST PASS` (full pass, including the design hash); `pwsh -NoProfile -File tools/gate.ps1 -Task A40f-settings-kit -Base refactor/A40-ui-library -LooseScope -Umbrella refactor/A40-ui-library -Offline` output summarized in the report (Survival may fail on lines earlier A40 children changed: list each flagged line's reason; do not edit to silence it); report written as above.

@@ -13,18 +13,22 @@ internal static partial class SelfTest
     private static bool IconRegistrySelfTest(out string report)
     {
         var failures = new List<string>();
-        Dictionary<int, int> fluentMap;
-        Dictionary<int, string> fluentNames;
+        var fonts = new Dictionary<IconFont, FluentFont>();
         try
         {
             if (Application.Current is null)
                 AppBuilder.Configure<Application>().UsePlatformDetect().SetupWithoutStarting();
-            using var stream = AssetLoader.Open(new Uri(AppInfo.FontUri));
-            using var memory = new MemoryStream();
-            stream.CopyTo(memory);
-            var font = FluentFont.Read(memory.ToArray());
-            fluentMap = font.CharacterToGlyph;
-            fluentNames = font.GlyphNames;
+            foreach (var (kind, file) in new[]
+            {
+                (IconFont.Fluent, "FluentSystemIcons-Regular.ttf"),
+                (IconFont.FluentFilled, "FluentSystemIcons-Filled.ttf")
+            })
+            {
+                using var stream = AssetLoader.Open(new Uri($"{AppInfo.ResourceUri}Assets/Fonts/{file}"));
+                using var memory = new MemoryStream();
+                stream.CopyTo(memory);
+                fonts.Add(kind, FluentFont.Read(memory.ToArray()));
+            }
         }
         catch (Exception ex)
         {
@@ -32,8 +36,16 @@ internal static partial class SelfTest
             return false;
         }
 
+        if (Icons.KeepOnTopFilled.Font != IconFont.FluentFilled || !Icons.All.Contains(Icons.KeepOnTopFilled))
+            failures.Add("Keep on top fill must be registered in the bundled Filled font");
+
         foreach (var icon in Icons.All)
         {
+            if (!fonts.TryGetValue(icon.Font, out var font))
+            {
+                failures.Add($"{icon.Name}: {icon.Font} is not a bundled icon font");
+                continue;
+            }
             if (!FontManager.Current.TryGetGlyphTypeface(new Typeface(Icons.FontFamily(icon.Font)), out var typeface))
             {
                 failures.Add($"{icon.Name}: {icon.Font} font is unavailable");
@@ -45,9 +57,8 @@ internal static partial class SelfTest
                 continue;
             }
 
-            if (icon.Font != IconFont.Fluent) continue;
-            var glyphId = fluentMap.GetValueOrDefault(icon.Code);
-            if (glyphId == 0 || !fluentNames.TryGetValue(glyphId, out var name))
+            var glyphId = font.CharacterToGlyph.GetValueOrDefault(icon.Code);
+            if (glyphId == 0 || !font.GlyphNames.TryGetValue(glyphId, out var name))
                 failures.Add($"{icon.Name}: U+{icon.Code:X4} has no bundled post name");
             else if (!string.Equals(name, icon.FontGlyphName, StringComparison.Ordinal))
                 failures.Add($"{icon.Name}: U+{icon.Code:X4} is {name}, expected {icon.FontGlyphName}");

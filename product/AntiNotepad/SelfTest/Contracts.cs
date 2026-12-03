@@ -24,8 +24,49 @@ internal static partial class SelfTest
         var slotClearUndoSafety = Memoize(() => RunExistingCheck(SlotClearUndoSafetyChecks, "slot clear undo safety: "));
         var saveFailureEnter = Memoize(() => RunExistingCheck(SaveFailureEnterChecks, "save failure Enter: "));
         var searchDeleteToast = Memoize(() => RunExistingCheck(SearchDeleteToastChecks, "search delete toast: "));
+        var controlsButtons = Memoize(() => RunExistingCheck(ControlsButtonChecks, "button controls: "));
+        var controlsTooltips = Memoize(() => RunExistingCheck(ControlsTooltipChecks, "tooltip controls: "));
+        var controlsToggles = Memoize(() => RunExistingCheck(ControlsToggleChecks, "toggle controls: "));
+        var controlsInputs = Memoize(() => RunExistingCheck(ControlsInputChecks, "input controls: "));
+        var controlsDialogs = Memoize(() => RunExistingCheck(ControlsDialogsChecks, "dialog controls: "));
+        var controlsStatus = Memoize(() => RunExistingCheck(ControlsStatusChecks, "status controls: "));
+        var controlsLists = Memoize(() => RunExistingCheck(ControlsListsChecks, "list controls: "));
+        var controlsSettings = Memoize(() => RunExistingCheck(ControlsSettingsChecks, "settings controls: "));
+        var controlsSettingsWindow = Memoize(() => RunExistingCheck(ControlsSettingsWindowChecks, "settings window library: "));
+        var settingsPictureMorph = Memoize(() => RunExistingCheck(SettingsPictureMorphChecks, "settings picture choices: "));
+        var controlsMenus = Memoize(() => RunExistingCheck(ControlsMenusChecks, "menu controls: "));
+        var controlsListsAndMenus = Memoize(() =>
+        {
+            var lists = controlsLists();
+            var menus = controlsMenus();
+            return new ContractResult(lists.Passed && menus.Passed, lists.Detail + "; " + menus.Detail);
+        });
         ContractRow[] rows =
         [
+            new("dispatcher-after-setup", "The UI dispatcher is accessed after platform setup and UI exceptions are logged.",
+                "A40j-hover-exit-fade", () => RunExistingCheck(DispatcherAfterSetupChecks, "startup: "),
+                "Dev copy: hover off a pad bar button and a Settings row; the wash fades out smoothly, side by side with lab out101."),
+            new("hover-exit-fade", "Button, list and menu hover washes fade over the shared duration.",
+                "A40j-hover-exit-fade", () => RunExistingCheck(HoverExitFadeChecks, "hover exit: "),
+                "Dev copy: list, menu and Settings rows fade out over 83 ms, no snap."),
+            new(
+                "retired-ui-helper",
+                "The retired UI helper file and its type references stay absent from product source.",
+                "A40h-retire-kit",
+                () => RunExistingCheck(RetiredKitChecks, "retired UI helper: "),
+                null),
+            new(
+                "shared-button-recipe",
+                "Plain, Outlined, Filled and Tonal buttons share the locked state steps, 83 ms wash and checked text contrast.",
+                "A40c-button-tip",
+                controlsButtons,
+                "Dev copy: compare the button state grid in light and dark palettes; confirm pin-on uses a Tonal backwash."),
+            new(
+                "shared-tooltip-card",
+                "Every tooltip uses the shared stock-popup card, 450 ms delay, disabled-anchor support and keyboard focus behavior.",
+                "A40c-button-tip",
+                controlsTooltips,
+                "Dev copy: inspect all tooltip sites and confirm Tab opens a tip, blur and Esc close it."),
             new(
                 "contrast-approved-roles",
                 "Primary text, field borders, toast text, failure details and state marks meet their contrast minimums across palettes and accents.",
@@ -253,10 +294,12 @@ internal static partial class SelfTest
                 "A34-pill-bar-per-mode-r12", () => RunExistingCheck(BarChecks, "bar: "), null),
             new(
                 "pinned-accent-ring",
-                "Pinned window shows the accent ring; pin changes leave chrome visibility unchanged.",
+                "Pinned window shows the accent ring with the window border geometry; pin changes leave chrome visibility unchanged.",
                 "A9-pinned-accent-ring",
                 () => RunExistingCheck(PinRingChecks, "pinned accent ring: "),
                 "Dev copy: with Fade chrome on, pin button and Ctrl+T leave toolbar and pager visible while the ring fades; typing still fades the bars. Check both themes, custom accents, split view, rapid toggles, Reduce motion, dragging, resizing and top-bar clicks."),
+            new("pad-corner-gap", "Pad top and bottom corner controls keep equal window-edge gaps and neighbor spacing derived from ButtonTokens.Box.", "A40f-settings-kit-r5", () => RunExistingCheck(PinRingChecks, "pad corner gaps: "), "Dev copy: compare top and bottom corner gaps at both chrome sizes."),
+            new("pinned-border-geometry", "The pinned accent border shares the window border thickness, corner radius, inset and clipping.", "A40f-settings-kit-r5", () => RunExistingCheck(PinRingChecks, "pinned border geometry: "), "Dev copy: pin and unpin while resizing; the accent trace remains on the window border."),
             new(
                 "shortcut-map",
                 "One key resolves to one action per scope; defaults avoid text editing, Windows and development-slot keys, Help toggles through its active shortcut, and the checkbox/timer action stays bindable without a default.",
@@ -271,15 +314,19 @@ internal static partial class SelfTest
                 "Dev copy: Tab and pointer through controls, check focus rings and 320 px pager fit."),
             new("recorder-backspace", "Backspace clears optional shortcuts and preserves required ones.",
                 "A35e-targets-keyboard", () => RunExistingCheck(HotkeyRecorderEscapeChecks, "recorder commands: "), null),
-            new("menu-order", "Menu actions follow Delete, Cut, Copy, Paste.",
-                "A35e-targets-keyboard", () => RunExistingCheck(ShortcutMapChecks, "shortcuts and menu: "), "Dev copy: verify menu action order."),
+            new("menu-order", "Menu action specs keep Delete, Cut, Copy, Paste; the hero row puts Delete fourth after Cut, Copy, Paste.",
+                "A40e-lists-menus", () => RunExistingCheck(ShortcutMapChecks, "shortcuts and menu: "), "Dev copy: verify the Cut, Copy, Paste, Delete hero cells and the matching menu commands."),
             new("settings-focus-restore", "Settings rebuilds restore rail focus and page focus by name or position, using the first control only when nothing was focused.",
                 "A35e-targets-keyboard", () => RunExistingCheck(ShortcutMapChecks, "focus selection: "), "Dev copy: switch pages, clear search from the rail, change palette and reset shortcuts with the keyboard."),
             new("bar-reveal-cancel", "Bar mode changes cancel outstanding reveal and floating pager fades before resetting handles.",
                 "A35e-targets-keyboard", () => RunExistingCheck(LabelsAndSettingsChecks, "reveal cancellation: "), "Dev copy: change bar modes during reveal and check the edge handles."),
             new("float-bar-groups-shadow", "Floating bar separators follow visible groups and popup padding leaves room for the pill shadow.",
                 "A35e-targets-keyboard", () => RunExistingCheck(BarChecks, "bar: "), "Dev copy: check spacing, shadow and pointer pass-through in both views."),
+            new("float-bar-ui-spacing", "Float bar actions and pager use shared icon buttons, 20 px glyphs, token-sized hit boxes, equal item gaps and equal pill padding.", "A40f-settings-kit-r5", () => RunExistingCheck(BarChecks, "Float bar UI: "), "Dev copy: hover, press, disable, tab through and compare each gap in Float Below."),
+            new("pager-view-morph", "Switching stack and slots morphs the centered pill width with outgoing and incoming controls fading; Reduce motion settles instantly in Float and Docked.", "A40f-settings-kit-r5", () => RunExistingCheck(BarChecks, "pager morph: "), "Dev copy: switch both directions in Docked and Float, then repeat with Reduce motion."),
             IconRegistryContractRow(),
+            new("timing-tokens-single-source", "Tooltip and toast timing values live only in TimingTokens, and the hover wash stays 83 ms.",
+                "A40b-timing-tokens", () => RunExistingCheck(BarChecks, "bar: "), null),
             new(
                 "search-delete-undo",
                 "Delete edits the search query; Ctrl+Delete removes forever only at query end, Undo restores original trash positions, and saved text survives both saves and reload.",
@@ -303,7 +350,78 @@ internal static partial class SelfTest
                 "Search deletion counts only notes moved to trash and says when slot results were skipped.",
                 "A35a-data-safety",
                 searchDeleteToast,
-                "Dev copy: select only a slot and press Ctrl+Delete; confirm the editor hint. Select two notes and one slot; confirm the note count and skipped-slot count.")
+                "Dev copy: select only a slot and press Ctrl+Delete; confirm the editor hint. Select two notes and one slot; confirm the note count and skipped-slot count."),
+            new("switch-slide-interruption", "Hover feedback cannot cancel a switch value slide.", "A40d-toggles-inputs", controlsToggles, "Click a switch then move away immediately; the knob reaches its endpoint."),
+            new("segment-slide-destination", "Layout updates do not restart an unchanged segment slide destination.", "A40d-toggles-inputs", controlsToggles, "Change segments repeatedly and confirm the indicator settles."),
+            new("segment-rebuild-arrow-focus", "Arrow navigation focuses the new option before Settings rebuilds its rows.", "A40d-toggles-inputs", controlsToggles, "Use Right twice on a row whose options rebuild dependent rows; focus and selection advance twice."),
+            new("slider-tick-extent", "Sliders reserve layout space for their tick labels.", "A40d-toggles-inputs", controlsInputs, null),
+            new("numeric-format-round-trip", "Grouped and fractional numeric edits commit without corrupting the value; nonfinite edits revert.", "A40d-toggles-inputs", controlsInputs, null),
+            new("segment-stable-width", "Segments reserve semibold width so selection never shifts the group.", "A40d-toggles-inputs", controlsToggles, "Compare long and short labels beside the lab."),
+            new("shared-control-hover", "Selection and field hover washes use the single 83 ms duration.", "A40d-toggles-inputs", controlsInputs, null),
+            new("field-bottom-focus", "Text and number focus use a 2 px bottom accent line.", "A40d-toggles-inputs", controlsInputs, "Tab and click both fields in the dev preview."),
+            new("control-disabled-opacity", "Disabled controls fade as a whole to .5 over 160 ms.", "A40d-toggles-inputs", controlsToggles, "Disable parent groups and compare the lab."),
+            new("control-lab-colors", "Library controls use the lab's raw colors unless ControlContrast.Strict is on; the selected label never changes color when pressed.", "A40d-toggles-inputs", controlsToggles, "Compare a Paper and an Ink pad with the lab; press a selected segment."),
+            new("experimental-defaults", "Experimental settings (control colors, chrome button size) default to lab and 32 px when absent.", "A40d-toggles-inputs", controlsToggles, null),
+            new("experimental-persist", "Control colors and chrome button size save and load.", "A40d-toggles-inputs", controlsToggles, null),
+            new("experimental-live", "Changing an experimental setting sets ControlContrast.Strict and the chrome button box at once.", "A40d-toggles-inputs", controlsToggles, "Open Settings, Experimental; switch both rows and watch the pad's top buttons."),
+            new("settings-kit-structure", "Cards have hairlines, expanders animate open and are instant under Reduce motion, sidebar bar follows the selected row, page change rises 6 px in 167 ms, Settings pieces follow the chrome size.",
+                "A40f-settings-kit", controlsSettings, "Open Settings, open an expander, click sidebar rows."),
+            new("settings-row-morph-motion", "Stable rows keep their opacity and position; changed descriptions cross-fade, while added or removed rows and their card heights move smoothly. Tile selection colors fade without changing size; Reduce motion settles immediately.",
+                "A40f-settings-kit-r2", controlsSettings, "Dev copy: select Blank then Dotted; change Pattern weight and watch Writing aids move; shrink back and repeat with Reduce motion."),
+            new("settings-persistent-row-morph", "Across same-page rebuilds, stable rows keep their position and opacity, changed text cross-fades, and added or removed rows morph their height.",
+                "A40f-settings-kit-r4", settingsPictureMorph, "Dev copy: switch Background between Acrylic and Solid; check the row stays put while Tint and the card height morph."),
+            new("settings-picture-choice-morph", "Caret, background, Open at, palette-chip and accent-dot choices carry selection through SettingsWindow rebuilds and fade their rings and labels; the Background row persists as Tint appears and disappears.",
+                "A40f-settings-kit-r3", settingsPictureMorph, "Dev copy: change Caret, Background, Open at, both palette chips and Accent; watch selection fades and the Background card resize."),
+            new("settings-look-crossfade", "Palette, accent, material and chrome-size restyles fade the old Settings frame over the new look; Reduce motion and first show skip the overlay.",
+                "A40f-settings-kit-r4", settingsPictureMorph, "Dev copy: change accent, palette and material; repeat with Reduce motion enabled."),
+            new("swap-view-toggle", "The swap button is off for the note stack and toggles on for slotted notes, with one Slots glyph and matching destination names.",
+                "A40f-settings-kit-r4", barInteraction, "Dev copy: switch between the stack and a slotted note; check the accent state, tooltip and accessible name."),
+            new("settings-expander-motion", "The expander body animates open and is instant under Reduce motion.", "A40f-settings-kit", controlsSettings, "Check open and close animation in a dev copy."),
+            new("settings-sidebar-navigation", "The sidebar bar follows the selected row and Up/Down move focus.", "A40f-settings-kit", controlsSettings, "Use Up and Down and observe focus and the selection bar in a dev copy."),
+            new("settings-page-motion", "Page changes rise 6 px in 167 ms; Reduce motion snaps the rise.", "A40f-settings-kit", controlsSettings, "Observe the page transition in a dev copy."),
+            new("settings-fluent-icons", "Pad and Settings icons use Fluent; the filled pin uses the Filled font.", "A40f-settings-kit", () => RunExistingCheck(IconRegistrySelfTest, "icon registry: "), null),
+            new("settings-chrome-box", "Settings close and text buttons and rows follow ButtonTokens.Box at 32 and 40.", "A40f-settings-kit", controlsSettingsWindow, "Check both chrome sizes in a dev copy."),
+            new("settings-corner-gap", "Settings close and search retain the derived vertical corner gap at both chrome sizes.", "A40f-settings-kit-r5", controlsSettingsWindow, "Dev copy: compare the close and search vertical insets at both chrome sizes."),
+            new("settings-rail-edges", "The search face, sidebar item face and Control preview button share both rail edges at both chrome sizes.", "A40k-settings-rail-align", () => RunExistingCheck(SettingsRailEdgesChecks, "settings rail edges: "), "Dev copy: Settings at 32 px chrome; search box, sidebar items and Control preview button share both edges."),
+            new("settings-control-sources", "Controls use shared button constructors and Settings and Navigation use palette color helpers.", "A40f-settings-kit", () => RunExistingCheck(ControlsSourceChecks, "control sources: "), null),
+            new("settings-window-library", "Every Settings section builds library cards and expanders; search keeps nested rows and expander children; text buttons use UiButton.",
+                "A40f-settings-kit-b3", controlsSettingsWindow, null),
+            new(
+                "choice-selected-row-hover",
+                "A selected dropdown row keeps its accent tint under the pointer wash.",
+                "A40e-lists-menus",
+                controlsLists,
+                "Dev copy: open each Settings dropdown and hover the selected option; both tint and wash stay visible."),
+            new(
+                "list-menu-hover-timing",
+                "List and menu row washes share the 83 ms fade; the choice face keeps immediate press feedback.",
+                "A40e-lists-menus",
+                controlsListsAndMenus,
+                "Dev copy: compare the 83 ms dropdown and menu row fades; field-face press feedback is immediate."),
+            new(
+                "stock-menu-keyboard",
+                "The native flyout keeps Up, Down, Left, Right, and Escape menu navigation.",
+                "A40e-lists-menus",
+                controlsListsAndMenus,
+                "Dev copy: move through menu rows with Up/Down, open and close the submenu with Right/Left, then close with Esc."),
+            new(
+                "lists-disabled-opacity",
+                "Disabled choice fields and menu hero cells fade as a whole to .5 over 160 ms.",
+                "A40e-lists-menus",
+                controlsListsAndMenus,
+                "Dev copy: compare disabled controls in the preview and confirm every hero cell's full face fades together."),
+            new("progress-keeps-motion-reduced", "Progress motion continues when reduced motion is enabled.", "A40g-status-feedback", controlsStatus, null),
+            new("badge-count-caps-99", "A count badge hides at zero and caps its display at 99+.", "A40g-status-feedback", controlsStatus, null),
+            new("dialog-esc-dismisses-scrim-does-not", "Escape dismisses the dialog and the scrim does not dismiss by default.", "A40g-status-feedback", controlsDialogs, null),
+            new("toast-warning-alert-closable", "Warning uses Alert and persistent toasts keep a close button.", "A40g-status-feedback", controlsDialogs, null),
+            new("anim-ends-on-detach", "A real frame ends a detached control tween at its final state exactly once, while a window-owned tween continues.",
+                "A40l-motion-teardown", () => RunExistingCheck(AnimEndsOnDetachChecks, "animation teardown: "), null),
+            new("settings-close-tweens", "Closing Settings detaches its page so the next frame ends page-owned tweens exactly once.",
+                "A40l-motion-teardown", () => RunExistingCheck(SettingsCloseTweensChecks, "Settings close motion: "), null),
+            new("lookfade-render-throw", "Look snapshot bitmaps are disposed when rendering throws.",
+                "A40l-motion-teardown", () => RunExistingCheck(LookFadeRenderThrowChecks, "look fade failure: "), null),
+            new("settings-closed-callbacks", "After Settings closes, posted focus and morph callbacks do nothing.",
+                "A40l-motion-teardown", () => RunExistingCheck(SettingsClosedCallbacksChecks, "Settings callback teardown: "), null),
         ];
 
         var passed = 0;

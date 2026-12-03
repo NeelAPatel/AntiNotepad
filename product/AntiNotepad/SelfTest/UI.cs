@@ -11,6 +11,8 @@ using AntiNotepad.Editor;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Dialogs;
+using AntiNotepad.UI.Controls.Lists;
 
 namespace AntiNotepad;
 
@@ -27,6 +29,7 @@ internal static partial class SelfTest
         public Store Store { get; }
         public UI.PadWindow Pad { get; }
         public string Folder => _folder;
+        public bool ToastHostStartsEmpty { get; }
 
         public DataSafetyFixture(bool reducedMotion = true)
         {
@@ -44,6 +47,8 @@ internal static partial class SelfTest
             Welcome.SeedIfNew(Store.Data, settings);
             var notes = new NotesSession(Store, _folder, _folder, null, _log.Write);
             Pad = new UI.PadWindow(Store, settings, _log, false, true, notes);
+            var toastHost = (Panel)Get(Pad, "_toastHost")!;
+            ToastHostStartsEmpty = toastHost.Children.Count == 0 && !toastHost.IsHitTestVisible && Get(Pad, "_toastHandle") is null;
         }
 
         /// <summary>Attaches a search overlay seeded with synchronous result state.</summary>
@@ -86,15 +91,17 @@ internal static partial class SelfTest
         {
             get
             {
-                var toast = (Border)Get(Pad, "_toast")!;
-                return toast.Child is StackPanel row && row.Children.FirstOrDefault() is TextBlock text ? text.Text ?? "" : "";
+                var toastHost = (Panel)Get(Pad, "_toastHost")!;
+                return toastHost.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault()?.Text ?? "";
             }
         }
 
         public void ClickToastAction()
         {
-            var toast = (Border)Get(Pad, "_toast")!;
-            if (toast.Child is not StackPanel row || row.Children.OfType<Button>().LastOrDefault() is not { } button) return;
+            var toastHost = (Panel)Get(Pad, "_toastHost")!;
+            var button = toastHost.GetLogicalDescendants().OfType<Button>()
+                .FirstOrDefault(candidate => candidate.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Undo"));
+            if (button is null) return;
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
 
@@ -190,47 +197,25 @@ internal static partial class SelfTest
         var restored = Editor.PadView.DocumentFor(slot).Text == "old slot text";
 
         fixture.Pad.DeleteCurrent();
-        var toast = (Border)DataSafetyFixture.Get(fixture.Pad, "_toast")!;
-        var button = toast.Child is StackPanel row ? row.Children.OfType<Button>().LastOrDefault() : null;
+        var toastHost = (Panel)DataSafetyFixture.Get(fixture.Pad, "_toastHost")!;
+        var toastHandle = (ToastHandle)DataSafetyFixture.Get(fixture.Pad, "_toastHandle")!;
+        var button = toastHost.GetLogicalDescendants().OfType<Button>()
+            .FirstOrDefault(candidate => candidate.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Undo"));
         Editor.PadView.DocumentFor(slot).Text = "new slot text";
         var action = DataSafetyFixture.Get(fixture.Pad, "_toastAction");
         var undoArmed = (bool)DataSafetyFixture.Get(fixture.Pad, "_undoArmed")!;
         var normalMotion = !Anim.Reduced;
         button?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var safe = normalMotion && button is not null && action is null && !undoArmed && Editor.PadView.DocumentFor(slot).Text == "new slot text";
-        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={Editor.PadView.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast visible={toast.IsVisible}";
+        var safe = normalMotion && button is not null && action is null && !undoArmed && !toastHandle.IsOpen && Editor.PadView.DocumentFor(slot).Text == "new slot text";
+        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={Editor.PadView.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast open={toastHandle.IsOpen}";
         return restored && safe;
-    }
-
-    /// <summary>Checks that a repeated save prompt refreshes both actions and Enter dispatches to the focused button.</summary>
-    private static bool SaveFailureEnterChecks(out string report)
-    {
-        using var fixture = new DataSafetyFixture();
-        var show = typeof(UI.PadWindow).GetMethod("ShowSaveFailurePrompt", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var firstRetry = 0; var firstQuit = 0; var retry = 0; var quit = 0;
-        show.Invoke(fixture.Pad, ["first failure", (Action)(() => firstRetry++), (Action)(() => firstQuit++)]);
-        show.Invoke(fixture.Pad, ["repeat failure", (Action)(() => retry++), (Action)(() => quit++)]);
-        var retryAction = DataSafetyFixture.Get(fixture.Pad, "_saveFailureRetryAction") as Action;
-        var quitActionField = typeof(UI.PadWindow).GetField("_saveFailureQuitAction", BindingFlags.Instance | BindingFlags.NonPublic);
-        var quitAction = quitActionField?.GetValue(fixture.Pad) as Action;
-        if (retryAction is not null) retryAction();
-        if (quitAction is not null) quitAction();
-        var retryButton = (Button)DataSafetyFixture.Get(fixture.Pad, "_saveFailureRetryButton")!;
-        var quitButton = (Button)DataSafetyFixture.Get(fixture.Pad, "_saveFailureQuitButton")!;
-        var keyHandler = typeof(UI.PadWindow).GetMethod("OnSaveFailureKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var retryEnter = new KeyEventArgs { Key = Key.Enter, Source = retryButton };
-        keyHandler.Invoke(fixture.Pad, [fixture.Pad, retryEnter]);
-        var quitEnter = new KeyEventArgs { Key = Key.Enter, Source = quitButton };
-        keyHandler.Invoke(fixture.Pad, [fixture.Pad, quitEnter]);
-        var passed = firstRetry == 0 && firstQuit == 0 && retry == 2 && quit == 2 && retryAction is not null && quitAction is not null && retryEnter.Handled && quitEnter.Handled;
-        report = passed ? "refreshed prompt actions and focused Retry/Quit Enter routes" : $"latest retry={retryAction is not null}; latest quit={quitAction is not null}; Enter handled={retryEnter.Handled}/{quitEnter.Handled}; calls retry/quit={retry}/{quit}";
-        return passed;
     }
 
     /// <summary>Checks slot-only and mixed search-delete notices against the notes actually moved.</summary>
     private static bool SearchDeleteToastChecks(out string report)
     {
         using var fixture = new DataSafetyFixture();
+        var toastHostStartsEmpty = fixture.ToastHostStartsEmpty;
         var slot = fixture.Store.Data.Slots[0];
         slot.Text = "slot text";
         var overlay = fixture.Search("", false, slot);
@@ -247,8 +232,8 @@ internal static partial class SelfTest
         DataSafetyFixture.Key(overlay, Key.Delete, KeyModifiers.Control);
         var mixedText = fixture.ToastText;
         var mixed = mixedText == "2 notes moved to trash · 1 slot skipped";
-        report = slotsOnly && mixed ? "slot-only and mixed delete counts" : $"slots-only='{slotsOnlyText}' expected={slotsOnly}; mixed='{mixedText}' expected={mixed}";
-        return slotsOnly && mixed;
+        report = toastHostStartsEmpty && slotsOnly && mixed ? "empty lazy toast host, slot-only and mixed delete counts" : $"empty lazy toast host={toastHostStartsEmpty}; slots-only='{slotsOnlyText}' expected={slotsOnly}; mixed='{mixedText}' expected={mixed}";
+        return toastHostStartsEmpty && slotsOnly && mixed;
     }
 
     /// <summary>Checks the Windows motion curves at endpoints and throughout their range.</summary>
@@ -272,7 +257,8 @@ internal static partial class SelfTest
         var failures = new List<string>();
         void Expect(bool ok, string name) { if (!ok) failures.Add(name); }
         Expect(MotionCurveChecks(out _), "Windows motion curves");
-        Expect(BarChecks(out _), "bottom bar content and settings");
+        var barPassed = BarChecks(out var barReport);
+        Expect(barPassed, $"bottom bar content and settings: {barReport}");
         var folder = Path.Combine(Path.GetTempPath(), "AntiNotepad-ring-" + Guid.NewGuid().ToString("N"));
         using var log = new RuntimeLog();
         var reduced = Anim.Reduced;
@@ -292,8 +278,11 @@ internal static partial class SelfTest
             Expect(UI.PadWindow.PinRingOpacity(false) == 0
                 && UI.PadWindow.PinRingOpacity(true) == Paint.FocusBorder, "target opacity");
             Expect(!ring.IsHitTestVisible && ring.Opacity == 0, "initial state and input pass-through");
-            Expect(ring.BorderThickness == new Thickness(ChromeTokens.PinRingThickness)
-                && ring.CornerRadius == new CornerRadius(Shape.Card), "ring geometry");
+            Expect(pad.WindowDecorations == WindowDecorations.BorderOnly
+                && ring.BorderThickness == new Thickness(ChromeTokens.WindowBorderThickness)
+                && ring.CornerRadius == new CornerRadius(ChromeTokens.WindowCornerRadius)
+                && ring.Margin == default && ring.ClipToBounds,
+                "accent ring matches the window border shape, inset and clipping");
             foreach (var pinned in new[] { true, false, true, false })
             {
                 settings.Current.Pinned = pinned;
@@ -303,6 +292,7 @@ internal static partial class SelfTest
                 Expect(ring.BorderBrush is SolidColorBrush brush && brush.Color == pad.CurrentPalette.Accent,
                     "palette accent brush");
             }
+            ChromeBoxChecks(pad, failures);
             settings.Current.Chrome = "fade";
             settings.Changed += pad.HandleSettingsChanged;
             var icons = (Control)typeof(UI.PadWindow).GetField("_icons", fields)!.GetValue(pad)!;
@@ -346,7 +336,7 @@ internal static partial class SelfTest
             Expect(!bar.IsHitTestVisible, "faded bar does not receive input");
             fade.Invoke(pad, [1.0]);
             Expect(bar.IsHitTestVisible, "visible bar receives input");
-            Expect(BarInteractionChecks(pad, settings.Current, out var barReport), barReport);
+            Expect(BarInteractionChecks(pad, settings.Current, out var interactionReport), interactionReport);
             report = failures.Count == 0 ? "ring and pin chrome visibility" : string.Join("; ", failures);
             return failures.Count == 0;
         }
@@ -409,7 +399,7 @@ internal static partial class SelfTest
         return failures.Count == 0;
     }
 
-    /// <summary>Checks target geometry, selectable Settings controls and the shared focus adorner hook.</summary>
+    /// <summary>Checks target geometry, selectable Settings controls and the shared focus ring layer.</summary>
     private static bool TargetKeyboardChecks(out string report)
     {
         using var fixture = new DataSafetyFixture();
@@ -420,7 +410,7 @@ internal static partial class SelfTest
         object Invoke(string name, params object?[] args) => typeof(UI.SettingsWindow)
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args)!;
         var options = new List<(string Value, string Label)> { ("a", "A"), ("b", "B") };
-        var segment = (Control)Invoke("Seg", options, "a", (Action<string>)(_ => { }));
+        var segment = (Control)Invoke("Choices", options, "a", (Action<string>)(_ => { }));
         var segments = segment.GetLogicalDescendants().OfType<Button>().ToArray();
         var text = (Button)Invoke("TextButton", "Test", (Action)(() => { }), false);
         var chips = (Control)Invoke("PaletteChips", false, Palette.For(false).First().Id, (Action<string>)(_ => { }));
@@ -440,16 +430,14 @@ internal static partial class SelfTest
         var first = Positions();
         bar.Update(context with { ViewSlot = 2 }, actions);
         var second = Positions();
-        var plain = UI.Kit.Plain(new TextBlock(), Palette.All[0]);
-        var ring = plain.FocusAdorner?.Build() as Border;
-        var ok = segments.Length == 2 && segments.All(b => b.Height >= ChromeTokens.ButtonSize)
+        var plain = UI.Controls.Buttons.UiButton.Plain(new TextBlock(), Palette.All[0]);
+        var ok = segments.Length == 2 && segments.All(b => b.MinHeight >= ChromeTokens.ButtonSize)
             && text.Height >= ChromeTokens.ButtonSize
             && first.Length == 9 && first.SequenceEqual(second)
             && first.Zip(first.Skip(1), (a, b) => b - a).All(pitch => pitch == ChromeTokens.PagerDotTargetWidth)
             && chipButtons.Length > 0 && chipButtons.All(b => b.Focusable && b.Width == ChromeTokens.Size.PaletteChipWidth)
             && swatchButtons.Length > 0 && swatchButtons.All(b => b.Focusable && b.Width == ChromeTokens.ButtonSize && b.Height == ChromeTokens.ButtonSize)
-            && plain.Classes.Contains("plain") && ring is not null && ring.BorderThickness == new Thickness(Shape.Thick)
-            && ring.Margin == new Thickness(Shape.Thin)
+            && plain.Classes.Contains("ui-button") && plain.FocusAdorner is null && plain.Template is not null
             && ChromeTokens.RevealHandleInset == 3;
         report = ok ? "targets, stable dot pitch, focusable choices and focus adorner hook" : "target or keyboard control check failed";
         return ok;
@@ -477,29 +465,27 @@ internal static partial class SelfTest
         Invoke(fixture.Pad, "ApplyBars");
         Check(topReveal.Cancelled && floatFade.Cancelled && topMotion.Count == 0 && bottomMotion.Count == 0,
             "bar mode change cancels top reveal and floating fade");
-        var swap = (Button)DataSafetyFixture.Get(fixture.Pad, "_swapButton")!;
-        settings.Update(s => s.Split = false);
+        Button SwapButton() => (Button)DataSafetyFixture.Get(fixture.Pad, "_swapButton")!;
+        fixture.Pad.ShowStack(); settings.Update(s => s.Split = false);
         Invoke(fixture.Pad, "UpdateSwapButton");
-        var single = Avalonia.Automation.AutomationProperties.GetName(swap);
+        var single = Avalonia.Automation.AutomationProperties.GetName(SwapButton());
         settings.Update(s => s.Split = true);
         Invoke(fixture.Pad, "UpdateSwapButton");
-        Check(Avalonia.Automation.AutomationProperties.GetName(swap) == single + " in the left pane"
-            && (ToolTip.GetTip(swap)?.ToString() ?? "").Contains(" in the left pane", StringComparison.Ordinal), "split swap label refreshes");
+        var split = SwapButton();
+        Check(Avalonia.Automation.AutomationProperties.GetName(split) == "Show slotted notes in the left pane" && (TipMainText(split) ?? "").Contains(" in the left pane", StringComparison.Ordinal), "split swap label refreshes");
         settings.Update(s => s.Split = false);
         Invoke(fixture.Pad, "UpdateSwapButton");
-        Check(Avalonia.Automation.AutomationProperties.GetName(swap) == single, "single swap label refreshes");
+        Check(Avalonia.Automation.AutomationProperties.GetName(SwapButton()) == single, "single swap label refreshes");
 
         var results = (StackPanel)Invoke(window, "BuildSearchResults", "scroll style")!;
         var tags = results.GetLogicalDescendants().OfType<Border>().Select(b => b.Tag as string).Where(t => t is not null).ToArray();
         Check(tags.Any(t => t!.Contains("sub Style", StringComparison.Ordinal) && t.Contains("Vertical scroll style", StringComparison.Ordinal))
             && tags.Any(t => t!.Contains("sub Style", StringComparison.Ordinal) && t.Contains("Horizontal scroll style", StringComparison.Ordinal)), "matched expanders include rows");
         var editor = (StackPanel)Invoke(window, "BuildSection", "editor", false, null)!;
-        var dropdown = editor.GetLogicalDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Answer position, One column");
-        var panel = (Panel)dropdown.Parent!;
-        var popup = panel.Children.OfType<Avalonia.Controls.Primitives.Popup>().Single();
-        var option = popup.GetLogicalDescendants().OfType<Button>().First(b => b.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Right edge"));
-        option.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Check(Avalonia.Automation.AutomationProperties.GetName(dropdown) == "Answer position, Right edge", "dropdown name follows pick");
+        var dropdown = editor.GetLogicalDescendants().OfType<ChoiceField>()
+            .First(field => Avalonia.Automation.AutomationProperties.GetName(field.Combo) == "Answer position, One column");
+        dropdown.Combo.SelectedIndex = 1;
+        Check(Avalonia.Automation.AutomationProperties.GetName(dropdown.Combo) == "Answer position, Right edge", "dropdown name follows pick");
 
         window.ShowSection("theme");
         var scroll = (ScrollViewer)DataSafetyFixture.Get(window, "_scroll")!;
@@ -954,7 +940,7 @@ internal static partial class SelfTest
         service.Replace(replacement);
         Expect(ReferenceEquals(service.Current, replacement), "Replace changes Current identity");
         Expect(first.Count == countBeforeReplace + 1 && first[^1].Flags == SettingsChangeFlags.All
-            && first[^1].Properties.Count == 62, "Replace emits all flags once");
+            && first[^1].Properties.Count == 64, "Replace emits all flags once");
 
         var appearanceBeforeSplit = appearanceCalls;
         var countBeforeSplit = first.Count;

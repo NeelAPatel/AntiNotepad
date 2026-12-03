@@ -1,4 +1,5 @@
 // Records Settings shortcuts as key presses while leaving registration and persistence with the host.
+using AntiNotepad.UI.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
@@ -47,7 +48,7 @@ internal sealed class HotkeyRecorder
         _allowEmpty = allowEmpty;
         _button = button;
         _host.Tag = this;
-        _hint = Kit.Text("", palette.Muted, Typography.Caption);
+        _hint = UiText.Create("", palette.Muted, Typography.Caption);
         _host.AddHandler(InputElement.KeyDownEvent, RecordKey, RoutingStrategies.Tunnel);
         _host.AddHandler(InputElement.KeyUpEvent, (_, e) => { if (_recording) e.Handled = true; }, RoutingStrategies.Tunnel);
         _host.LostFocus += (_, _) =>
@@ -110,7 +111,7 @@ internal sealed class HotkeyRecorder
         _gesture = null;
         _caps.Children.Clear();
         var label = _current();
-        if (label is "off" or "") _caps.Children.Add(Kit.Text("None", _palette.Muted, Typography.Body));
+        if (label is "off" or "") _caps.Children.Add(UiText.Create("None", _palette.Muted, Typography.Body));
         else AddCaps(ShortcutMap.LabelParts(label), false);
         var row = NewRow();
         row.Children.Remove(_caps);
@@ -142,7 +143,7 @@ internal sealed class HotkeyRecorder
             Fill = new SolidColorBrush(_palette.Accent),
             VerticalAlignment = VerticalAlignment.Center,
         });
-        waiting.Children.Add(Kit.Text("Press the new shortcut", _palette.Ink, Typography.Small));
+        waiting.Children.Add(UiText.Create("Press the new shortcut", _palette.Ink, Typography.Small));
         _caps.Children.Add(new Border
         {
             BorderBrush = new SolidColorBrush(_palette.Accent),
@@ -157,7 +158,7 @@ internal sealed class HotkeyRecorder
         row.Children.Add(_save);
         if (_allowEmpty) row.Children.Add(MakeButton("Clear", () => Apply("")));
         row.Children.Add(MakeButton("Cancel", ShowCurrent));
-        _hint = Kit.Text("", _palette.Muted, Typography.Caption);
+        _hint = UiText.Create("", _palette.Muted, Typography.Caption);
         Hint();
         _host.Content = new StackPanel { Spacing = ChromeTokens.BadgeSpacing, Children = { row, _hint } };
         Dispatcher.UIThread.Post(() => { if (_recording) _host.Focus(); });
@@ -243,7 +244,7 @@ internal sealed class HotkeyRecorder
                 CornerRadius = new CornerRadius(Shape.Key),
                 Padding = new Thickness(ChromeTokens.MetaSpacing, ChromeTokens.BadgeBottomPadding),
                 Background = new SolidColorBrush(_palette.Surface),
-                Child = Kit.Text(key, _palette.Ink, Typography.Small),
+                Child = UiText.Create(key, _palette.Ink, Typography.Small),
             });
     }
 
@@ -261,7 +262,7 @@ internal sealed class HotkeyRecorder
             new Border
             {
                 Padding = new Thickness(ChromeTokens.MetaSpacing, ChromeTokens.BadgeBottomPadding),
-                Child = Kit.Text("key", _palette.Faint, Typography.Small),
+                Child = UiText.Create("key", _palette.Faint, Typography.Small),
             },
         },
     };
