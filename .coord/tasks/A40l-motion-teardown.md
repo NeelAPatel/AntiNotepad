@@ -1,7 +1,7 @@
 # A40l-motion-teardown: end tweens and stale Settings callbacks at teardown; drop Kit leftovers
 
 Tier: Medium · shared tween engine guard and Settings callbacks; no Platform, timers, save paths
-State: building
+State: hand test
 Branch: `refactor/A40l-motion-teardown` in `.claude/worktrees/refactor/A40l-motion-teardown` (off `refactor/A40-ui-library` at Approve; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
@@ -53,5 +53,10 @@ User, 2026-12-03: "Approve"
 Brief: `.coord/tasks/A40l-motion-teardown-brief.md` (role worker). Commits: P3 alone, then the P2 fixes with their rows (shared Contracts.cs makes a 4-way split impractical).
 
 ## Check
+- Gate (`-Base/-Umbrella refactor/A40-ui-library -Offline`, 869fb745): build, selftest 102/104 (1 manual, 1 deferred), seam, tokens, contract, format, scope, size PASS. Survival FAIL only on A40c-A40h lines (waived by the brief).
+- Codex lens review: accept, no proven findings. Rows: `anim-ends-on-detach`, `settings-close-tweens`, `lookfade-render-throw`, `settings-closed-callbacks`.
+- Bounds: within plan except one justified deviation. P2 #2 narrowed to closed-window only: one palette/accent click queues two rebuild callbacks and the older one must start its once-only morph on the current page (`settings-picture-choice-morph` and two others fail under a generation or page guard). Probe: closed Settings content stayed attached and frames fired, so `Closed` clears Content.
+- Commits: P3 alone; P2 fixes with rows; briefs/report; whitespace fix (gate format).
+- Misses: brief r1 timed out (shown-window dispatcher pump hung 13 min); r2/r3 guard designs regressed morph rows; caught by selftest. Lesson: probe callback ordering before choosing a stale guard. Codex edited STATUS once on the branch; reverted.
 
 ## Hand test
