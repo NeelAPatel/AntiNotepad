@@ -132,6 +132,8 @@ Approved by the user, 2026-12-02 ("Approve"). Curves stay as the lab's; curve so
   - after (b1): `worst=31 slow=0`, `worst=31 slow=0`, `worst=29 slow=0`; UI heartbeat gaps 2 (lab: worst 21-31, slow 0)
 - Design tokens and contract checks: PASS (Codex run).
 - Gate (`-LooseScope -Umbrella -Offline`, at cd06056f): build 0 warnings, selftest (100 rows, 98 pass, 1 manual, 1 deferred), layers, seam, tokens, contract, format, scope, size PASS. Survival FAIL, expected: 75 lines (A40c 44, A40d 15, A40f 10, A40e 5, A40g 1) already missing at the branch base because earlier children replaced them (A40k recorded the same, 67 then plus its own `settings-corner-gap` row edit). None are this child's: the only removed lines in `git diff refactor/A40-ui-library` are the moved crash hook, which is not in the survival list.
+- Ready gate without `-Umbrella` (Survival waived by the A40 manager as for A40d-A40k, T24-survival-exceptions): GATE PASS (build, selftest, seam, tokens, contract, format, scope, size).
+- Codex review (Sol, `.coord/reports/A40j-hover-exit-fade.review.md`): VERDICT accept, no proven findings; no early dispatcher access in startup dependencies; guard replayed fail-old/pass-new.
 - Verdict: accepted.
 - This child's survival reasons: the `Dispatcher.UIThread.UnhandledException` block moves from `RunApplication` into `AfterSetup` (same handler); no DesignHash change.
 
