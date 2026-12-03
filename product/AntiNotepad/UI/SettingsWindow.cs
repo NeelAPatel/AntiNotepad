@@ -61,14 +61,11 @@ internal sealed partial class SettingsWindow : Window
     private TextBox _find = null!;
     private Border _tint = null!;
     private string? _appliedMaterial;
-    private string? _pendingNotesFolder;
-    private string? _notesError;
-    private string? _notesSuccess;
-    private string? _notesNotice;
+    private string? _pendingNotesFolder, _notesError, _notesSuccess, _notesNotice;
     private bool _notesFolderRestartPending;
     private Palette? _stylesPalette;
     private string? _searchQuery;
-    private bool _recordSettingsCards;
+    private bool _recordSettingsCards, _closed;
     private FocusIdentity? _focusBeforeSet;
     private LayoutMorph? _layoutMorph;
     private LookState? _renderedLook;
@@ -115,7 +112,7 @@ internal sealed partial class SettingsWindow : Window
             else Close();
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Deactivated += (_, _) => _host.SettingsLostFocus();
-        Closed += (_, _) => { _lookFade?.Dispose(); _lookFade = null; _preview.Release(); _host.SettingsLostFocus(); };
+        Closed += (_, _) => { _closed = true; Content = null; _lookFade?.Dispose(); _lookFade = null; _preview.Release(); _host.SettingsLostFocus(); };
     }
 
     // ---------- look ----------
@@ -283,11 +280,13 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>Rebuilds controls and restores their previous focus after attachment.</summary>
     private void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null, Action? afterLayout = null)
     {
+        if (_closed) return;
         controls ??= PageControls;
         var focus = identity ?? _focusBeforeSet ?? CaptureFocus(controls());
         rebuild();
         Dispatcher.UIThread.Post(() =>
         {
+            if (_closed) return;
             afterLayout?.Invoke();
             var target = FocusTarget(controls(), focus);
             if (focus.KeyboardVisible) target?.Focus(NavigationMethod.Tab);
@@ -895,6 +894,7 @@ internal sealed partial class SettingsWindow : Window
         AfterSet(rows: true);
         Dispatcher.UIThread.Post(() =>
         {
+            if (_closed) return;
             if (_pageHost.Child is not Control page) return;
             var host = page.GetLogicalDescendants().OfType<ContentControl>()
                 .FirstOrDefault(control => AutomationProperties.GetName(control) == id && control.Tag is HotkeyRecorder);

@@ -414,6 +414,14 @@ internal static partial class SelfTest
             new("badge-count-caps-99", "A count badge hides at zero and caps its display at 99+.", "A40g-status-feedback", controlsStatus, null),
             new("dialog-esc-dismisses-scrim-does-not", "Escape dismisses the dialog and the scrim does not dismiss by default.", "A40g-status-feedback", controlsDialogs, null),
             new("toast-warning-alert-closable", "Warning uses Alert and persistent toasts keep a close button.", "A40g-status-feedback", controlsDialogs, null),
+            new("anim-ends-on-detach", "A real frame ends a detached control tween at its final state exactly once, while a window-owned tween continues.",
+                "A40l-motion-teardown", () => RunExistingCheck(AnimEndsOnDetachChecks, "animation teardown: "), null),
+            new("settings-close-tweens", "Closing Settings detaches its page so the next frame ends page-owned tweens exactly once.",
+                "A40l-motion-teardown", () => RunExistingCheck(SettingsCloseTweensChecks, "Settings close motion: "), null),
+            new("lookfade-render-throw", "Look snapshot bitmaps are disposed when rendering throws.",
+                "A40l-motion-teardown", () => RunExistingCheck(LookFadeRenderThrowChecks, "look fade failure: "), null),
+            new("settings-closed-callbacks", "After Settings closes, posted focus and morph callbacks do nothing.",
+                "A40l-motion-teardown", () => RunExistingCheck(SettingsClosedCallbacksChecks, "Settings callback teardown: "), null),
         ];
 
         var passed = 0;

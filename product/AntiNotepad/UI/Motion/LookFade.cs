@@ -10,6 +10,8 @@ namespace AntiNotepad.UI.Motion;
 /// <summary>Fades a snapshot of old Settings content over its recolored replacement.</summary>
 internal sealed class LookFade : IDisposable
 {
+    internal static Action<RenderTargetBitmap, Control>? RenderForTesting { get; set; }
+
     private readonly RenderTargetBitmap _snapshot;
     private Anim.Handle? _animation;
     private Panel? _host;
@@ -24,7 +26,12 @@ internal sealed class LookFade : IDisposable
     {
         if (Anim.Reduced || content is null || content.Bounds.Width <= 0 || content.Bounds.Height <= 0 || scaling <= 0) return null;
         var snapshot = new RenderTargetBitmap(PixelSize.FromSize(content.Bounds.Size, scaling), new Vector(96 * scaling, 96 * scaling));
-        snapshot.Render(content);
+        try
+        {
+            if (RenderForTesting is { } render) render(snapshot, content);
+            else snapshot.Render(content);
+        }
+        catch { snapshot.Dispose(); throw; }
         return new LookFade(snapshot);
     }
 
