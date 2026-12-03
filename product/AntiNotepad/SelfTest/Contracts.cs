@@ -43,6 +43,12 @@ internal static partial class SelfTest
         });
         ContractRow[] rows =
         [
+            new("dispatcher-after-setup", "The UI dispatcher is accessed after platform setup and UI exceptions are logged.",
+                "A40j-hover-exit-fade", () => RunExistingCheck(DispatcherAfterSetupChecks, "startup: "),
+                "Dev copy: hover off a pad bar button and a Settings row; the wash fades out smoothly, side by side with lab out101."),
+            new("hover-exit-fade", "Button, list and menu hover washes fade over the shared duration.",
+                "A40j-hover-exit-fade", () => RunExistingCheck(HoverExitFadeChecks, "hover exit: "),
+                "Dev copy: list, menu and Settings rows fade out over 83 ms, no snap."),
             new(
                 "retired-ui-helper",
                 "The retired UI helper file and its type references stay absent from product source.",
