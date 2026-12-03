@@ -193,9 +193,9 @@ internal static partial class SelfTest
         {
             var product = Path.Combine(sourceRoot, "product", "AntiNotepad");
             var styleSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Styles", "LibraryStyles.cs"));
-            Expect(Regex.IsMatch(styleSource, @"new\[\]\s*\{\s*""plain""\s*,\s*""ui-button""\s*\}")
-                && styleSource.Contains("Class(buttonClass)", StringComparison.Ordinal),
-                "stock presenter chrome stays suppressed for menu plain and shared ui-button classes");
+            Expect(styleSource.Contains("Class(\"ui-button\")", StringComparison.Ordinal)
+                && !styleSource.Contains("Class(\"plain\")", StringComparison.Ordinal),
+                "stock presenter chrome stays suppressed for shared ui-button class only");
             var uiButtonSource = File.ReadAllText(Path.Combine(product, "UI", "Controls", "Buttons", "UiButton.cs"));
             Expect(uiButtonSource.Contains("public static Button Icon(", StringComparison.Ordinal)
                 && uiButtonSource.Contains("public static Button Plain(", StringComparison.Ordinal),

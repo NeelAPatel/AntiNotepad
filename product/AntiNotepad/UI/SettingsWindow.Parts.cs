@@ -24,8 +24,6 @@ internal sealed partial class SettingsWindow
 {
     private string _controlTitle = "";
     private Color IconInk => Color.FromArgb(Paint.IconInkAlpha, _p.Ink.R, _p.Ink.G, _p.Ink.B);
-    private SolidColorBrush Line => new(_p.Ink, _p.Dark ? .09 : .06);
-
     // ---------- page structure ----------
 
     private Control Heading(string text) => new TextBlock
