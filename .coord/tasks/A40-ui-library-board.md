@@ -14,7 +14,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 9 | A40j-hover-exit-fade | Medium | landed 6c00ca63 | |
 | 10 | A40k-settings-rail-align | Low | landed 36c90c7f | |
 | 8 | A40i-final-lab-check | Low | done; both fixes (A40j, A40k) landed | |
-| 11 | A40l-motion-teardown | Medium | starting (Codex sweep 2026-12-03: 4 P2 teardown/guard findings + 3 P3 leftovers; report .coord/reports/A40-ui-library-testsweep.md) | umbrella check |
+| 11 | A40l-motion-teardown | Medium | landed 9160bd47 (stale-focus guard narrowed to closed-window; swatch morph needs newest page) | umbrella check |
 
 Plan: `.coord/tasks/A40-ui-library.md` (main checkout).
 
