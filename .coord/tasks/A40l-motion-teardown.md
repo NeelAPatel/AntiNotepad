@@ -1,7 +1,7 @@
 # A40l-motion-teardown: end tweens and stale Settings callbacks at teardown; drop Kit leftovers
 
 Tier: Medium · shared tween engine guard and Settings callbacks; no Platform, timers, save paths
-State: approved
+State: building
 Branch: `refactor/A40l-motion-teardown` in `.claude/worktrees/refactor/A40l-motion-teardown` (off `refactor/A40-ui-library` at Approve; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
@@ -50,7 +50,7 @@ Four new rows; see Test plan.
 User, 2026-12-03: "Approve"
 
 ## For Codex
-Brief written at Approve: `.coord/tasks/A40l-motion-teardown-brief.md`.
+Brief: `.coord/tasks/A40l-motion-teardown-brief.md` (role worker). Commits: P3 alone, then the P2 fixes with their rows (shared Contracts.cs makes a 4-way split impractical).
 
 ## Check
 
