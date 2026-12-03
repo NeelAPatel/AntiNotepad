@@ -1,6 +1,8 @@
 # A40j-hover-exit-fade
 
 Tier: Medium · shared hover easing across control families
+State: accepted
+Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
 Parent: A40-ui-library (umbrella `refactor/A40-ui-library`, cut at 12938139)
 Branch: `refactor/A40j-hover-exit-fade` · worktree `.claude/worktrees/refactor/A40j-hover-exit-fade`
 
@@ -106,6 +108,8 @@ Goal: hover fades out like lab out101 on every family. Smallest change: create t
 - `product/AntiNotepad/SelfTest/Startup.cs`
 - `.coord/tasks/A40j-hover-exit-fade.md`
 - `.coord/tasks/A40j-hover-exit-fade-b1.md`
+- `.coord/tasks/A40j-hover-exit-fade-review.md`
+- `.coord/reports/A40j-hover-exit-fade.review.md`
 - `.coord/reports/A40j-hover-exit-fade.md`
 - No design-contract or size-exception change expected.
 
@@ -128,6 +132,7 @@ Approved by the user, 2026-12-02 ("Approve"). Curves stay as the lab's; curve so
   - after (b1): `worst=31 slow=0`, `worst=31 slow=0`, `worst=29 slow=0`; UI heartbeat gaps 2 (lab: worst 21-31, slow 0)
 - Design tokens and contract checks: PASS (Codex run).
 - Gate (`-LooseScope -Umbrella -Offline`, at cd06056f): build 0 warnings, selftest (100 rows, 98 pass, 1 manual, 1 deferred), layers, seam, tokens, contract, format, scope, size PASS. Survival FAIL, expected: 75 lines (A40c 44, A40d 15, A40f 10, A40e 5, A40g 1) already missing at the branch base because earlier children replaced them (A40k recorded the same, 67 then plus its own `settings-corner-gap` row edit). None are this child's: the only removed lines in `git diff refactor/A40-ui-library` are the moved crash hook, which is not in the survival list.
+- Verdict: accepted.
 - This child's survival reasons: the `Dispatcher.UIThread.UnhandledException` block moves from `RunApplication` into `AfterSetup` (same handler); no DesignHash change.
 
 ## Hand test
