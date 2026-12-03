@@ -1,7 +1,7 @@
 # A40l-motion-teardown: end tweens and stale Settings callbacks at teardown; drop Kit leftovers
 
 Tier: Medium · shared tween engine guard and Settings callbacks; no Platform, timers, save paths
-State: hand test
+State: accepted
 Branch: `refactor/A40l-motion-teardown` in `.claude/worktrees/refactor/A40l-motion-teardown` (off `refactor/A40-ui-library` at Approve; merges back `--no-ff`)
 Overrides: none
 Director: A40-ui-library manager local_0e06edbe-a976-4d6f-bbef-dce84b52efb1
@@ -60,3 +60,4 @@ Brief: `.coord/tasks/A40l-motion-teardown-brief.md` (role worker). Commits: P3 a
 - Misses: brief r1 timed out (shown-window dispatcher pump hung 13 min); r2/r3 guard designs regressed morph rows; caught by selftest. Lesson: probe callback ordering before choosing a stale guard. Codex edited STATUS once on the branch; reverted.
 
 ## Hand test
+Red slot dev copy (branch at dfa8922d). User, 2026-12-03: "Hand test passed"
