@@ -11,7 +11,7 @@ Umbrella branch `refactor/A40-ui-library`, cut 2026-11-28 from the A39 umbrella 
 | 5 | A40f-settings-kit | Medium | landed 470a9fc0 | A39c |
 | 6 | A40g-status-feedback | Medium | landed d5a50b97 | |
 | 7 | A40h-retire-kit | Low | landed 1d0d0465 | |
-| 8 | A40i-final-lab-check | Low | running (own chat) | |
+| 8 | A40i-final-lab-check | Low | fixes found: A40j-hover-exit-fade, A40k-settings-rail-align (user wants both before A40 concludes) | |
 
 Plan: `.coord/tasks/A40-ui-library.md` (main checkout).
 
@@ -26,3 +26,5 @@ Lab check timing (user via A40d chat, 2026-11-30): per-child hand tests check th
 From A40f (for the umbrella-to-dev merge, lessons.md Misses): register Avalonia selftests via Contracts.cs, never Run.cs (it hangs); merge-preflight matches the card Files list by exact path, no globs; a failed preflight scratch cleanup can leave the worktree on a detached HEAD (git checkout the branch). Codex runs r3-r5 hit the 45 min limit; the user is trialing shorter runs with Claude running the gate and design hash (memory codex-split-runs-trial). SettingsWindow.cs grew 1033 to 1237 lines (A39c splits it). Unproven, not fixed: short tweens not cancelled when their window closes; focus callback without generation guard; LookFade bitmap not disposed if Render throws. Menu polish from A40e still open. A42-pin-inset starts after A40f (waiting row in STATUS).
 
 From A40g: follow-ups outside A40g: move the shortcut-take dialog onto Dialog; move the DEV/slot/mode chips onto Badge (fold into A40h or its own small item, decide at A40h Plan).
+
+From A40i (2026-12-02): A40j-hover-exit-fade (Medium): on pointer leave the hover lingers then snaps off instead of fading like the lab (buttons, dropdown/list/menu rows, Settings); exit handlers exist, so the cause is in the fade itself. A40k-settings-rail-align (Low): Settings sidebar search box (24-229 px) and Control preview button (32-155 px) do not share the sidebar items' edges (41-211 px at 32 px chrome). 40 px chrome misaligns the pad bars: user says leave it in Experimental, low priority, no child.
