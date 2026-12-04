@@ -1,18 +1,19 @@
 // Captures the design values applied to real controls for later token migrations.
-using System.Globalization;
-using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
 using AntiNotepad.Editor;
 using AntiNotepad.Model;
 using AntiNotepad.Theme;
 using AntiNotepad.UI;
+using AntiNotepad.UI.Settings;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using System.Globalization;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace AntiNotepad;
 

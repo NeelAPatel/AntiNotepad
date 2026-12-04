@@ -1,0 +1,598 @@
+// Builds the grouped Settings pages and their live controls.
+using AntiNotepad;
+using AntiNotepad.Editor;
+using AntiNotepad.Model;
+using AntiNotepad.Model.Notes;
+using AntiNotepad.Model.Shortcuts;
+using AntiNotepad.Motion;
+using AntiNotepad.Platform;
+using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Motion;
+using AntiNotepad.UI.Settings.Parts;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace AntiNotepad.UI.Settings;
+
+/// <summary>
+/// Settings in a window of their own (Ctrl+,), laid out like Windows Settings but in AntiNotepad's look: a rail of sections
+/// with a search box, then each section's rows grouped in cards. Created when opened, released when closed.
+/// A change applies to the pad at once. The open page is rebuilt only when a change adds or removes rows, and the
+/// window restyles only when the palette itself changes, so clicking an option never makes anything flash.
+/// </summary>
+internal sealed partial class SettingsWindow : Window
+{
+    private readonly record struct LookState(Palette Palette, string Material, double Tint, double ChromeBox);
+
+    // Remembered while AntiNotepad runs: the last section, and which expanders are open (these start open).
+    private static string _section = "theme";
+    private static readonly HashSet<string> Expanded = ["light-palette", "backing", "toolbar", "scrolling", "switching", "open-at"];
+
+    private readonly IReadOnlyList<ISettingsPage> _pages;
+    private readonly SettingsContext _context;
+    internal SettingsService Service => _settings;
+    internal ShortcutMap Shortcuts => _shortcuts;
+    internal ISettingsHost Host => _host;
+    internal NotesSession Notes => _notes;
+    internal Palette P => _p;
+    internal bool SoftwareRendering => _softwareRendering;
+    internal MotionPreview SharedPreview => _preview;
+    private readonly SettingsService _settings;
+    private readonly ShortcutMap _shortcuts;
+    private readonly ISettingsHost _host;
+    private readonly bool _softwareRendering;
+    private readonly bool _devControls;
+    private readonly NotesSession _notes;
+    private Palette _p;
+    private readonly MotionPreview _preview;
+    private readonly SmoothScroll _smoothScroll;
+    private readonly ScrollViewer _scroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+    private SettingsSidebar _sidebar = null!;
+    private readonly Border _pageHost = new();
+    private TextBox _find = null!;
+    private Border _tint = null!;
+    private string? _appliedMaterial;
+    private readonly NotesFolderWorkflow _notesFolder = new();
+    private Palette? _stylesPalette;
+    private string? _searchQuery;
+    private bool _recordSettingsCards, _closed;
+    private FocusRestore.FocusIdentity? _focusBeforeSet;
+    private LayoutMorph? _layoutMorph;
+    private LookState? _renderedLook;
+    private LookFade? _lookFade;
+    private readonly ShortcutBindings _bindings = new();
+    private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
+    internal string? ShortcutUndoTarget => _bindings.UndoTarget;
+    internal NotesFolderWorkflow NotesFolder => _notesFolder;
+    internal Model.Settings S => _settings.Current;
+
+    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false, IReadOnlyList<ISettingsPage>? pages = null)
+    {
+        _pages = pages ?? SettingsPages.Create(devControls);
+        _context = new SettingsContext(this);
+        _settings = settings;
+        _shortcuts = new ShortcutMap(settings.Current);
+        _smoothScroll = new SmoothScroll(_scroll, Typography.PanelTitle, () => S);
+        _host = host;
+        _softwareRendering = softwareRendering;
+        _devControls = devControls;
+        _notes = notes;
+        _p = host.CurrentPalette;
+        Title = $"{AppInfo.DisplayName} Settings";
+        Icon = host.Icon;
+        Width = ChromeTokens.Size.SettingsWindowWidth; Height = ChromeTokens.Size.SettingsWindowHeight;
+        MinWidth = ChromeTokens.Size.SettingsWindowMinWidth; MinHeight = ChromeTokens.Size.SettingsWindowMinHeight;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowDecorations = WindowDecorations.BorderOnly;
+        ExtendClientAreaToDecorationsHint = true;
+        ExtendClientAreaTitleBarHeightHint = ChromeTokens.CornerRowHeight;
+        Background = Brushes.Transparent;
+        FontFamily = new FontFamily(Typography.UiFamily);
+        TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
+        _preview = new MotionPreview(_p, S, _notes);
+        _scroll.Content = _pageHost;
+        ApplyLook();
+        Build();
+        Show(_section, animate: false);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            if (HotkeyRecorder.IsRecordingSource(e.Source)) return;
+            if (e.Source is TextBox box && !ReferenceEquals(box, _find)) return;
+            e.Handled = true;
+            if (_find.Text is { Length: > 0 }) _find.Text = "";
+            else Close();
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => _host.SettingsLostFocus();
+        Closed += (_, _) => { _closed = true; Content = null; _lookFade?.Dispose(); _lookFade = null; _preview.Release(); _host.SettingsLostFocus(); };
+    }
+
+    // ---------- look ----------
+
+    private void ApplyLook()
+    {
+        RequestedThemeVariant = _p.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
+        if (_appliedMaterial != S.Material) { TransparencyLevelHint = WindowMaterial.Levels(S.Material); _appliedMaterial = S.Material; }
+        TransparencyBackgroundFallback = new SolidColorBrush(_p.Canvas);
+        if (!Equals(_stylesPalette, _p)) { Controls.LibraryStyles.Apply(Styles, _p, padFields: false); _stylesPalette = _p; }
+        // A little denser than the pad: settings are read, not written over the desktop.
+        if (_tint is not null) _tint.Background = new SolidColorBrush(_p.Canvas, S.Material == "solid" ? 1 : Math.Max(0.86, S.Tint));
+    }
+
+    /// <summary>The pad's palette changed (a setting here, or Windows switching light and dark): dress to match.</summary>
+    public void SyncLook()
+    {
+        if (Equals(_p, _host.CurrentPalette)) return;
+        _p = _host.CurrentPalette;
+        var morph = _layoutMorph;
+        RebuildWithFocus(() => Restyle(), afterLayout: () => morph?.Start(_pageHost.Child));
+    }
+
+    /// <summary>Dev tooling: open a given section without a click.</summary>
+    internal void ShowSection(string id) => Show(id, animate: false);
+
+    /// <summary>Dev tooling: click into the preview (starts its caret blink, the path that once leaked the window).</summary>
+    internal void FocusPreview() => _preview.FocusEditor();
+
+    /// <summary>Settings were replaced wholesale (restore defaults, undo): rebuild what's on screen.</summary>
+    public void Refresh()
+    {
+        _bindings.ForgetIfChanged(S.ShortcutOverrides);
+        _p = _host.CurrentPalette;
+        _shortcuts.Refresh(S);
+        Restyle();
+    }
+
+    private void Restyle(LookFade? capturedFade = null, bool captureIfChanged = true)
+    {
+        _lookFade?.Dispose();
+        _lookFade = null;
+        var lookFade = capturedFade ?? (captureIfChanged ? CaptureLookFadeIfChanged() : null);
+        _shortcuts.Refresh(S);
+        ApplyLook();
+        _preview.ApplyLook(_p, S);
+        var query = _find.Text;
+        Build();
+        if (string.IsNullOrWhiteSpace(query)) Show(_section, animate: false, keepScroll: true);
+        else { _find.Text = query; ShowResults(query); }
+        StartLookFade(lookFade, Content as Panel);
+    }
+
+    /// <summary>Applies a change to the pad. Only <paramref name="rows"/> changes (an option that shows or hides rows) rebuild the page.</summary>
+    internal void Set(System.Action change, bool rows = false)
+    {
+        _focusBeforeSet = CaptureFocus(PageControls());
+        var priorMorph = _layoutMorph;
+        var pageBeforeSet = _pageHost.Child;
+        var morph = string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(pageBeforeSet, rows) : null;
+        _layoutMorph = morph;
+        try { _settings.Update(_ => change()); AfterSetCaptured(rows, morph, pageBeforeSet); }
+        finally { _layoutMorph = priorMorph; _focusBeforeSet = null; }
+    }
+
+    internal void SetLanguageEnabled(string id)
+    {
+        _settings.SetLanguageEnabled(id, !S.DisabledLanguages.Contains(id));
+        AfterSet(rows: true);
+    }
+
+    /// <summary>Applies a setting change, rebuilding and morphing only for a same-page row change.</summary>
+    private void AfterSet(bool rows) => AfterSetCaptured(rows, null, null);
+
+    private void AfterSetCaptured(bool rows, LayoutMorph? capturedMorph, Control? pageBeforeSet)
+    {
+        // Rebuilt controls read these switches when built, so they must be current before any rebuild below.
+        ApplyExperimental(S);
+        var lookFade = CaptureLookFadeIfChanged();
+        if (pageBeforeSet is not null && !ReferenceEquals(_pageHost.Child, pageBeforeSet)) { lookFade?.Dispose(); return; }
+        // A new chrome button box needs the header's close button rebuilt, so the whole window restyles.
+        if (!Equals(_p, _host.CurrentPalette) || _builtBox != ButtonTokens.Box)
+        {
+            _p = _host.CurrentPalette;
+            RebuildWithMorph(() => Restyle(lookFade, captureIfChanged: false), capturedMorph ?? (string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(_pageHost.Child, rows) : null));
+            return;
+        }
+        ApplyLook();
+        _preview.ApplyLook(_p, S);
+        if (!rows)
+        {
+            _renderedLook = CurrentLook;
+            StartLookFade(lookFade, Content as Panel);
+            return;
+        }
+        var morph = capturedMorph ?? (string.IsNullOrEmpty(_find.Text) ? LayoutMorph.Capture(_pageHost.Child) : null);
+        RebuildWithMorph(() =>
+        {
+            if (_find.Text is { Length: > 0 } query) ShowResults(query);
+            else Show(_section, animate: false, keepScroll: true);
+        }, morph, lookFade);
+        _renderedLook = CurrentLook;
+    }
+
+    private LookState CurrentLook => new(_host.CurrentPalette, S.Material, S.Tint, ButtonTokens.Box);
+
+    /// <summary>Captures old Settings content only when a visible look input changed.</summary>
+    private LookFade? CaptureLookFadeIfChanged()
+    {
+        if (Anim.Reduced)
+        {
+            _lookFade?.Dispose();
+            _lookFade = null;
+            return null;
+        }
+        if (_renderedLook is not { } rendered || rendered == CurrentLook) return null;
+        _lookFade?.Dispose();
+        _lookFade = null;
+        return LookFade.Capture(Content as Control, RenderScaling);
+    }
+
+    /// <summary>Shows the prior Settings frame above its replacement until the fade completes.</summary>
+    private void StartLookFade(LookFade? fade, Panel? root)
+    {
+        if (fade is null) return;
+        if (Anim.Reduced) { fade.Dispose(); return; }
+        if (root is null) { fade.Dispose(); return; }
+        _lookFade?.Dispose();
+        _lookFade = fade;
+        fade.Start(root, () => { if (ReferenceEquals(_lookFade, fade)) _lookFade = null; });
+    }
+
+    /// <summary>Builds a replacement page with captured state and starts its motion after layout.</summary>
+    private void RebuildWithMorph(Action rebuild, LayoutMorph? morph, LookFade? lookFade = null)
+    {
+        var priorMorph = _layoutMorph;
+        _layoutMorph = morph;
+        try { RebuildWithFocus(() => { rebuild(); StartLookFade(lookFade, Content as Panel); }, afterLayout: () => morph?.Start(_pageHost.Child)); }
+        finally { _layoutMorph = priorMorph; }
+    }
+
+    private Control[] PageControls() => _scroll.Content is Control page
+        ? page.GetVisualDescendants().OfType<Control>()
+            .Concat(page.GetLogicalDescendants().OfType<Control>())
+            .Distinct()
+            .Where(control => control.Focusable && control.IsVisible && control.IsEffectivelyEnabled).ToArray()
+        : [];
+
+    private FocusRestore.FocusIdentity CaptureFocus(IReadOnlyList<Control> controls) =>
+        FocusRestore.IdentifyFocus(controls, FocusManager?.GetFocusedElement() as Control);
+
+    /// <summary>Rebuilds controls and restores their previous focus after attachment.</summary>
+    internal void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusRestore.FocusIdentity? identity = null, Action? afterLayout = null)
+    {
+        if (_closed) return;
+        controls ??= PageControls;
+        var focus = identity ?? _focusBeforeSet ?? CaptureFocus(controls());
+        rebuild();
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_closed) return;
+            afterLayout?.Invoke();
+            var target = FocusRestore.FocusTarget(controls(), focus);
+            if (focus.KeyboardVisible) target?.Focus(NavigationMethod.Tab);
+            else target?.Focus();
+        }, DispatcherPriority.Loaded);
+    }
+
+    // ---------- frame ----------
+
+    private double _builtBox;
+
+    private void Build()
+    {
+        _builtBox = ButtonTokens.Box;
+        ExtendClientAreaTitleBarHeightHint = ChromeTokens.CornerRowHeight;
+        var root = new Grid { RowDefinitions = new RowDefinitions($"{ChromeTokens.CornerRowHeight},*") };
+        _tint = new Border();
+        Grid.SetRowSpan(_tint, 2);
+        root.Children.Add(_tint);
+        ApplyLook();
+
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var drag = new Border { Background = Brushes.Transparent };
+        WindowDecorationProperties.SetElementRole(drag, WindowDecorationsElementRole.TitleBar);
+        Grid.SetColumnSpan(drag, 2);
+        top.Children.Add(drag);
+        var title = Controls.UiText.Create($"{AppInfo.Name} Settings", _p.Muted, Typography.Small);
+        title.Margin = new Thickness(Space.L, 0, 0, 0);
+        title.IsHitTestVisible = false;
+        top.Children.Add(title);
+        var close = UiButton.Icon(Icons.Close, "Close (Esc)", _p, Close);
+        close.Margin = new Thickness(0, 0, ButtonTokens.CornerGap, 0);
+        Grid.SetColumn(close, 1);
+        top.Children.Add(close);
+        root.Children.Add(top);
+
+        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("214,*") };
+        Grid.SetRow(body, 1);
+        var railHost = new Grid
+        {
+            Margin = new Thickness(ButtonTokens.CornerGap, ButtonTokens.CornerGap, ButtonTokens.CornerGap, Space.M),
+            RowDefinitions = new RowDefinitions("Auto,*"),
+        };
+        var find = new TextField(_p, new TextFieldSpec
+        {
+            Placeholder = "Find a setting",
+            Search = true,
+            ClearButton = true,
+            Name = "Find a setting"
+        })
+        { Margin = new Thickness(Space.M - ButtonTokens.CornerGap + SettingsTokens.SidebarInset, 0) };
+        _find = find.Box;
+        // Results build matching rows, so they wait for a pause in typing; clearing the box is instant.
+        var findPause = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        findPause.Tick += (_, _) => { findPause.Stop(); if (!string.IsNullOrWhiteSpace(_find.Text)) ShowResults(_find.Text); };
+        _find.TextChanged += (_, _) =>
+        {
+            findPause.Stop();
+            if (string.IsNullOrWhiteSpace(_find.Text)) Show(_section, animate: false);
+            else findPause.Start();
+        };
+        Closed += (_, _) => findPause.Stop();
+        railHost.Children.Add(find);
+        var railItems = new StackPanel
+        {
+            Margin = new Thickness(Space.M - ButtonTokens.CornerGap, Space.M, Space.M - ButtonTokens.CornerGap, 0),
+            Spacing = Space.M,
+        };
+        Grid.SetRow(railItems, 1);
+        _sidebar = new SettingsSidebar(_p, _pages.Select(s => s.Name).ToArray(), _pages.Select(s => s.Icon).ToArray());
+        for (var i = 0; i < _pages.Count; i++)
+            AutomationProperties.SetName(_sidebar.Buttons[i], _pages[i].Name + " settings");
+        _sidebar.Compact = Width < SettingsTokens.CompactBelow;
+        _sidebar.Changed += index =>
+        {
+            var target = _pages[index].Id;
+            var hadSearch = _find.Text is { Length: > 0 };
+            if (!hadSearch && _section == target && _pageHost.Child is not null) return;
+            Control[] RailControls() => _sidebar.Buttons.Cast<Control>().ToArray();
+            var focus = FocusRestore.IdentifyFocus(RailControls(), _sidebar.Buttons[index]);
+            RebuildWithFocus(() =>
+            {
+                if (hadSearch) _find.Text = "";
+                if (_section != target || _pageHost.Child is null) Show(target);
+            }, RailControls, focus);
+        };
+        railItems.Children.Add(_sidebar);
+        if (_devControls && Controls.ControlsPreview.IsAvailable)
+        {
+            var preview = TextButton("Control preview", () => Controls.ControlsPreview.Show(this, _p));
+            preview.HorizontalAlignment = HorizontalAlignment.Stretch;
+            preview.Margin = new Thickness(SettingsTokens.SidebarInset, 0);
+            railItems.Children.Add(preview);
+        }
+        railHost.Children.Add(railItems);
+        body.Children.Add(railHost);
+        Grid.SetColumn(_scroll, 1);
+        if (_scroll.Parent is Panel old) old.Children.Remove(_scroll);
+        body.Children.Add(_scroll);
+        root.Children.Add(body);
+        Content = root;
+        _renderedLook = CurrentLook;
+    }
+
+    // ---------- pages ----------
+
+    private StackPanel NewPage() => new() { Margin = new Thickness(Space.L, Space.Nudge, Space.Xxl, Space.Xxl), MaxWidth = ChromeTokens.Size.SettingsPageMaxWidth, HorizontalAlignment = HorizontalAlignment.Stretch };
+
+    private void Show(string section, bool animate = true, bool keepScroll = false)
+    {
+        _section = section;
+        _sidebar.Selected = _pages.ToList().FindIndex(s => s.Id == section);
+        var offset = _scroll.Offset;
+        var page = BuildSection(section, withPreview: true);
+        _smoothScroll.Stop();
+        if (animate) PageTransition.Show(_pageHost, page);
+        else _pageHost.Child = page;
+        if (keepScroll) { _scroll.Offset = offset; Dispatcher.UIThread.Post(() => _scroll.Offset = offset, DispatcherPriority.Loaded); }
+        else _scroll.Offset = default;
+
+    }
+
+    private StackPanel BuildSection(string section, bool withPreview, string? query = null)
+    {
+        _searchQuery = query;
+        var page = NewPage();
+        var selected = _pages.First(s => s.Id == section);
+        page.Children.Add(Heading(selected.Name));
+        selected.Build(page, _context, withPreview);
+        return page;
+    }
+
+    /// <summary>Collects a row's search data and control content before building its shared library item.</summary>
+    internal SettingsEntry? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
+        Func<string?>? describe = null, Func<string, bool>? descriptionMatches = null)
+    {
+        // resolve -> filter -> capture
+
+        // resolve
+        var shownDescription = description;
+        var descriptionResolved = describe is null;
+        string? ResolveDescription()
+        {
+            if (!descriptionResolved) { shownDescription = describe!() ?? shownDescription; descriptionResolved = true; }
+            return shownDescription;
+        }
+        // filter
+        if (_searchQuery is { } query && !SearchMatches(title + " " + description, query))
+        {
+            if (descriptionMatches is not null)
+            {
+                if (!descriptionMatches(query)) return null;
+            }
+            else
+            {
+                shownDescription = ResolveDescription();
+                if (!SearchMatches(title + " " + shownDescription, query)) return null;
+            }
+        }
+        if (describe is not null) shownDescription = ResolveDescription();
+
+        // capture
+        var iconControl = icon?.Invoke();
+        _controlTitle = title;
+        var trailing = control?.Invoke();
+        var tag = title + " " + shownDescription;
+        return new SettingsEntry(tag, SettingsEntryKind.Row,
+            new SettingsItemSpec { IconControl = iconControl, Title = title, Description = shownDescription, Trailing = trailing }, Key: title);
+    }
+
+    /// <summary>Collects a nested row, preserving its search tag and wide-control layout.</summary>
+    internal SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null, string? stableKey = null)
+    {
+        var tag = searchTag ?? "sub " + title;
+        if (!SearchMatches(tag, _searchQuery)) return null;
+        _controlTitle = title ?? "";
+        return new SettingsEntry(tag, SettingsEntryKind.Sub, SubTitle: title, SubControl: control(), Wide: wide, Key: stableKey ?? title ?? searchTag ?? tag);
+    }
+
+    /// <summary>Collects an expander header and its nested rows for one library expander.</summary>
+    internal SettingsEntry?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<SettingsEntry?>?[] subs)
+    {
+        var query = _searchQuery;
+        var titleMatches = query is not null && SearchMatches(title, query);
+        if (titleMatches) _searchQuery = null;
+        var children = subs.Where(sub => sub is not null).Select(sub => sub!()).Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
+        _searchQuery = query;
+        if (titleMatches) children = children.Select(child => child with { Tag = child.Tag + " " + title }).ToArray();
+
+        var row = Row(icon, title, description, null);
+        var tag = row?.Tag ?? title + " " + description;
+        var spec = row?.Item is { } item ? item with { Kind = SettingsItemKind.Expand, Value = value } : null;
+        return [new SettingsEntry(tag, SettingsEntryKind.Row, spec, ExpanderKey: key, Children: children, Key: key)];
+    }
+
+    /// <summary>Builds a library card or records its entries while search scans a section.</summary>
+    internal Border Card(params SettingsEntry?[] entries)
+    {
+        var recorded = entries.Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
+        var tag = new SettingsEntry.CardTag(recorded);
+        if (_recordSettingsCards) return new Border { Tag = tag };
+
+        var controls = recorded.SelectMany(BuildSettingsEntry).ToArray();
+        var card = SettingsGroup.Make(_p, controls);
+        card.Tag = tag;
+        _layoutMorph?.Prepare(card);
+        return card;
+    }
+
+    /// <summary>Builds the library control represented by one entry.</summary>
+    private IEnumerable<Control> BuildSettingsEntry(SettingsEntry entry)
+    {
+        if (entry.Kind == SettingsEntryKind.Sub)
+        {
+            var sub = new SettingsSubItem(_p, entry.SubTitle ?? "", entry.SubControl!, wide: entry.Wide) { Tag = entry.Tag, Key = entry.Key };
+            yield return sub;
+            yield break;
+        }
+        if (entry.Item is not { } spec) yield break;
+        if (entry.ExpanderKey is { } key)
+        {
+            var children = (entry.Children ?? []).Select(child => new SettingsSubItem(_p, child.SubTitle ?? "", child.SubControl!, wide: child.Wide) { Tag = child.Tag, Key = child.Key }).Cast<Control>().ToArray();
+            var expander = new SettingsExpander(_p, spec, open: _searchQuery is not null || Expanded.Contains(key), subs: children) { Tag = entry.Tag, Key = key };
+            expander.Toggled += open => { if (open) Expanded.Add(key); else Expanded.Remove(key); };
+            yield return expander;
+            yield break;
+        }
+        yield return new SettingsItem(_p, spec with { Key = entry.Key }) { Tag = entry.Tag };
+    }
+
+    /// <summary>Selects matching entries and lifts nested matches out of their expanders.</summary>
+    private static IEnumerable<SettingsEntry> SearchEntries(SettingsEntry entry, string query)
+    {
+        if (entry.Kind == SettingsEntryKind.Sub)
+        {
+            if (SearchMatches(entry.Tag, query)) yield return entry;
+            yield break;
+        }
+        if (entry.ExpanderKey is not null)
+        {
+            if (entry.Item is not null && SearchMatches(entry.Tag, query))
+            {
+                var children = (entry.Children ?? []).Where(child => SearchMatches(child.Tag, query)).ToArray();
+                yield return entry with { Children = children };
+                yield break;
+            }
+            foreach (var child in entry.Children ?? [])
+                foreach (var match in SearchEntries(child, query)) yield return match;
+            yield break;
+        }
+        if (entry.Item is not null && SearchMatches(entry.Tag, query)) yield return entry;
+    }
+
+    /// <summary>Builds an outlined or filled text button from the shared button library.</summary>
+    internal Button TextButton(string text, Action click, bool primary = false) => UiButton.Create(new ButtonSpec
+    {
+        Kind = ButtonKind.Text,
+        Style = primary ? ButtonStyle.Filled : ButtonStyle.Outlined,
+        Label = text,
+        Weight = primary ? Typography.Strong : Typography.Regular,
+        LabelMargin = new Thickness(Space.M, Space.Xs),
+        Width = double.NaN,
+        Height = ButtonTokens.Box,
+        Radius = Shape.Control,
+        Click = click,
+    }, _p);
+
+    /// <summary>Search: every row whose title or description matches, gathered under its section's name, still live.</summary>
+    private void ShowResults(string query)
+    {
+        _sidebar.Selected = -1;
+        _smoothScroll.Stop();
+        _pageHost.Child = BuildSearchResults(query);
+        _scroll.Offset = default;
+    }
+
+    /// <summary>Builds search result cards from matching entries in each Settings section.</summary>
+    private StackPanel BuildSearchResults(string query)
+    {
+        // normalize -> collect -> select -> build
+
+        // normalize
+        query = query.Trim();
+        var page = NewPage();
+        page.Children.Add(Heading("Results"));
+        var scannedSections = new List<(string Name, SettingsEntry[] Entries)>();
+
+        // collect
+        foreach (var section in _pages)
+        {
+            StackPanel built;
+            var wasRecording = _recordSettingsCards;
+            _recordSettingsCards = true;
+            try { built = BuildSection(section.Id, withPreview: false, query); }
+            finally { _recordSettingsCards = wasRecording; }
+            var entries = built.Children.OfType<Border>().Select(card => card.Tag).OfType<SettingsEntry.CardTag>()
+                .SelectMany(card => card.Entries).ToArray();
+            scannedSections.Add((section.Name, entries));
+        }
+
+        // select -> build
+        var any = false;
+        foreach (var (name, entries) in scannedSections)
+        {
+            var matches = entries.SelectMany(entry => SearchEntries(entry, query)).ToArray();
+            if (matches.Length == 0) continue;
+            any = true;
+            page.Children.Add(Group(name));
+            page.Children.Add(Card([.. matches]));
+        }
+        // empty state
+        if (!any) page.Children.Add(Controls.UiText.Create($"No setting matches “{query}”.", _p.Muted, Typography.Body));
+        return page;
+    }
+
+}

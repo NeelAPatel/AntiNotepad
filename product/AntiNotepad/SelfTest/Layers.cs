@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings;
 using AntiNotepad.Model;
 using AntiNotepad.Platform;
 using AntiNotepad.UI;
@@ -29,7 +30,7 @@ internal static partial class SelfTest
         };
     }
 
-    private enum LayerTargetKind { Namespace, PInvokeHolder, RawType, UiFeatureNamespace, WindowsNamespace }
+    private enum LayerTargetKind { Namespace, PInvokeHolder, RawType, UiFeatureNamespace, WindowsNamespace, AvaloniaNamespace }
 
     private sealed record SettingsSetterAllowance(Type CallerType, string[] Methods);
 
@@ -44,6 +45,8 @@ internal static partial class SelfTest
     [
         new("Editor", null, TargetKind: LayerTargetKind.UiFeatureNamespace),
         new("Model", "UI"),
+        new("Model.Shortcuts", "Avalonia", TargetKind: LayerTargetKind.AvaloniaNamespace),
+        new("Model.Notes", "Avalonia", TargetKind: LayerTargetKind.AvaloniaNamespace),
         new("Model", "Editor"),
         new("Calc", null, AnyAntiNotepadNamespace: true),
         new("Motion", "UI"),
@@ -179,7 +182,13 @@ internal static partial class SelfTest
         new(typeof(Store), ["Normalize"]),
         new(typeof(Welcome), ["SeedIfNew"]),
         new(typeof(PadWindow), ["Zoom", "RememberBounds", "BindPanes", "ToggleSplit", "CycleSplitSlot", "TogglePin", "ResetSettings"]),
-        new(typeof(SettingsWindow), ["ThemePage", "AccentDots", "UiPage", "EditorPage", "FeelPage", "TuningRows", "SystemPage", "ExperimentalPage"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.ExperimentalPage), ["Build"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.ThemePage), ["Build"]),
+        new(typeof(AntiNotepad.UI.Settings.Parts.ThemePickers), ["AccentDots"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.UiPage), ["Build"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.EditorPage), ["Build"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.FeelPage), ["Build", "TuningRows"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.SystemPage), ["Build"]),
         new(typeof(SearchOverlay), ["ToggleGrid"]),
     ];
 
@@ -534,6 +543,9 @@ internal static partial class SelfTest
         if (rule.TargetKind == LayerTargetKind.RawType) return IsRawInteropType(to, rule.RawTypeName!);
         if (rule.TargetKind == LayerTargetKind.UiFeatureNamespace)
             return InNamespace(to.Namespace, "UI") && !InNamespace(to.Namespace, "UI.Controls") && !InNamespace(to.Namespace, "UI.Motion");
+        if (rule.TargetKind == LayerTargetKind.AvaloniaNamespace)
+            return to.Namespace == "Avalonia" || to.Namespace?.StartsWith("Avalonia.", StringComparison.Ordinal) == true
+                || to.Namespace == "AvaloniaEdit" || to.Namespace?.StartsWith("AvaloniaEdit.", StringComparison.Ordinal) == true;
         if (rule.TargetKind == LayerTargetKind.WindowsNamespace)
             return to.Namespace == "Windows" || to.Namespace?.StartsWith("Windows.", StringComparison.Ordinal) == true;
         if (rule.AnyAntiNotepadNamespace)

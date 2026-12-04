@@ -1,15 +1,16 @@
 // Checks that the Settings rail faces share one left and right edge.
-using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.LogicalTree;
-using Avalonia.VisualTree;
 using AntiNotepad.Model;
 using AntiNotepad.Theme;
 using AntiNotepad.UI;
 using AntiNotepad.UI.Controls;
 using AntiNotepad.UI.Controls.Inputs;
 using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Settings;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 
 namespace AntiNotepad;
 

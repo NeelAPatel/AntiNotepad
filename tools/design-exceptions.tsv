@@ -12,9 +12,10 @@ product/AntiNotepad/UI/PadWindow.Layout.cs	font-size	2	Scanner matches button wi
 product/AntiNotepad/UI/PadWindow.Navigation.cs	spacing	1	Window width is calculated from screen bounds and scale.
 product/AntiNotepad/UI/PadWindow.cs	opacity	1	Content reveal animation interpolates its starting opacity.
 product/AntiNotepad/UI/PadWindow.cs	spacing	1	Split window width is derived from the current width.
-product/AntiNotepad/UI/SettingsWindow.Parts.cs	color	1	Black RGB is the popup shadow color; alpha uses the shadow tokens.
-product/AntiNotepad/UI/SettingsWindow.Parts.cs	font-size	1	Scanner matches thickness after tokenized icon size, not a font size.
-product/AntiNotepad/UI/SettingsWindow.Parts.cs	radius	9	Round swatch and drawn sample artwork use geometry-specific radii.
-product/AntiNotepad/UI/SettingsWindow.cs	font-size	1	Scanner matches thickness after tokenized icon size, not a font size.
+product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs	color	1	Black RGB is the popup shadow color; alpha uses the shadow tokens.
+product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs	font-size	1	Scanner matches thickness after tokenized icon size, not a font size.
+product/AntiNotepad/UI/Settings/Parts/SettingsIcons.cs	radius	7	Round swatch and drawn sample artwork use geometry-specific radii.
+product/AntiNotepad/UI/Settings/Parts/SettingsPictures.cs	radius	2	Round swatch and drawn sample artwork use geometry-specific radii.
+product/AntiNotepad/UI/Settings/SettingsWindow.cs	font-size	1	Scanner matches thickness after tokenized icon size, not a font size.
 *	timer	12	Timing and motion durations are outside the visual token ratchet.
 *	tween	0	Timing and motion durations are outside the visual token ratchet.
