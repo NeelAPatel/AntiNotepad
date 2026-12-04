@@ -71,6 +71,7 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `tools/size-exceptions.tsv`
 - `tools/design-exceptions.tsv`
 - `docs/design-contract.md`
+- `docs/speed-baseline.md`
 
 ## Contracts
 None yet; rows only if a bug surfaces.
