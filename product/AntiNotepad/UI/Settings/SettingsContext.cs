@@ -30,5 +30,5 @@ internal sealed class SettingsContext(SettingsWindow window)
     internal Control Tile(Control picture, string label, bool selected, Action click, double width) => window.Tile(picture, label, selected, click, width);
     internal Control Heading(string text) => window.Heading(text);
     internal Control Group(string text) => window.Group(text);
-    internal Control Fl(Icon icon) => window.Fl(icon);
+    internal Control Fl(Icon icon) => Parts.SettingsIcons.Fl(P, icon);
 }

@@ -413,8 +413,8 @@ internal static partial class SelfTest
         var segment = (Control)Invoke("Choices", options, "a", (Action<string>)(_ => { }));
         var segments = segment.GetLogicalDescendants().OfType<Button>().ToArray();
         var text = (Button)Invoke("TextButton", "Test", (Action)(() => { }), false);
-        var chips = (Control)Invoke("PaletteChips", false, Palette.For(false).First().Id, (Action<string>)(_ => { }));
-        var swatches = (Control)Invoke("AccentDots");
+        var chips = UI.Settings.Parts.ThemePickers.PaletteChips(new UI.Settings.SettingsContext(window), false, Palette.For(false).First().Id, (Action<string>)(_ => { }));
+        var swatches = UI.Settings.Parts.ThemePickers.AccentDots(new UI.Settings.SettingsContext(window));
         var chipButtons = chips.GetLogicalDescendants().OfType<Button>().ToArray();
         var swatchButtons = swatches.GetLogicalDescendants().OfType<Button>().ToArray();
         var actions = new UI.BarActions(() => { }, () => { }, () => { }, () => { }, () => { }, _ => { });

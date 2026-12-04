@@ -181,7 +181,9 @@ internal static partial class SelfTest
         new(typeof(Welcome), ["SeedIfNew"]),
         new(typeof(PadWindow), ["Zoom", "RememberBounds", "BindPanes", "ToggleSplit", "CycleSplitSlot", "TogglePin", "ResetSettings"]),
         new(typeof(AntiNotepad.UI.Settings.Pages.ExperimentalPage), ["Build"]),
-        new(typeof(SettingsWindow), ["ThemePage", "AccentDots", "UiPage", "EditorPage", "FeelPage", "TuningRows", "SystemPage"]),
+        new(typeof(AntiNotepad.UI.Settings.Pages.ThemePage), ["Build"]),
+        new(typeof(AntiNotepad.UI.Settings.Parts.ThemePickers), ["AccentDots"]),
+        new(typeof(SettingsWindow), ["UiPage", "EditorPage", "FeelPage", "TuningRows", "SystemPage"]),
         new(typeof(SearchOverlay), ["ToggleGrid"]),
     ];
 

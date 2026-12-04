@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings.Parts;
 // Builds the grouped Settings pages and their live controls.
 using Avalonia;
 using Avalonia.Controls;
@@ -620,38 +621,6 @@ internal sealed partial class SettingsWindow : Window
         return page;
     }
 
-    internal void ThemePage(StackPanel page)
-    {
-        page.Children.Add(Group("Colors"));
-        page.Children.Add(Card([
-            Row(() => ModeIcon(), "Mode", "Follow Windows, or stay light or dark",
-                () => Choices([("system", "System"), ("light", "Light"), ("dark", "Dark")], S.Theme, v => Set(() => S.Theme = v))),
-            .. Expander("light-palette", () => Fl(Icons.LightMode), "Light mode palette", null, Palette.Get(S.LightPalette, false).Name,
-                () => SubRow(null, () => PaletteChips(false, S.LightPalette, v => Set(() => { S.LightPalette = v; if (S.Theme == "dark") S.Theme = "light"; }, rows: true)), wide: true, stableKey: "Light palette chips")),
-            .. Expander("dark-palette", () => Fl(Icons.DarkMode), "Dark mode palette", null, Palette.Get(S.DarkPalette, true).Name,
-                () => SubRow(null, () => PaletteChips(true, S.DarkPalette, v => Set(() => { S.DarkPalette = v; if (S.Theme == "light") S.Theme = "dark"; }, rows: true)), wide: true, stableKey: "Dark palette chips")),
-            Row(() => Fl(Icons.Accent), "Accent", "Caret, selection, headings and switches", () => AccentDots()),
-        ]));
-
-        page.Children.Add(Group("Caret"));
-        Control CaretStyles()
-        {
-            var cells = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
-            cells.Children.Add(Tile(CaretPicture(false), "Bar", S.CaretStyle != "block", () => Set(() => S.CaretStyle = "bar", rows: true), 56));
-            cells.Children.Add(Tile(CaretPicture(true), "Block", S.CaretStyle == "block", () => Set(() => S.CaretStyle = "block", rows: true), 56));
-            return cells;
-        }
-        page.Children.Add(Card(
-            Row(() => CursorIcon("Ab", clock: false), "Caret style", null, CaretStyles),
-            Row(() => CursorIcon("A", clock: true), "Blink", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.CaretBlink, Changed = v => Set(() => S.CaretBlink = v), Name = "Blink" })),
-            Row(() => Fl(Icons.CaretGlide), "Glide between positions", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.CaretGlide, Changed = v => Set(() => S.CaretGlide = v), Name = "Glide between positions" }))));
-
-        page.Children.Add(Group("Split view"));
-        page.Children.Add(Card(
-            Row(() => Fl(Icons.SidePane), "Side pane palette", "The slot beside your note can look different",
-                () => Dropdown([("same", "Same as main"), .. Palette.For(_p.Dark).Select(x => (x.Id, x.Name))], S.SplitPalette, v => Set(() => S.SplitPalette = v)))));
-    }
-
     internal void UiPage(StackPanel page)
     {
         page.Children.Add(Group("Window"));
@@ -659,19 +628,19 @@ internal sealed partial class SettingsWindow : Window
         {
             var materials = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.Xs };
             foreach (var (id, name) in new[] { ("acrylic", "Acrylic"), ("mica", "Mica"), ("solid", "Solid") })
-                materials.Children.Add(Tile(MaterialPicture(id), name, S.Material == id, () => Set(() => S.Material = id, rows: true), 80));
+                materials.Children.Add(Tile(SettingsPictures.MaterialPicture(_p, id), name, S.Material == id, () => Set(() => S.Material = id, rows: true), 80));
             return materials;
         }
         page.Children.Add(Card(
-            Row(() => Fl(Icons.Background), "Background", MaterialHint(), Materials),
-            S.Material == "solid" ? null : Row(() => Fl(Icons.Tint), "Tint", "How much of the desktop shows through",
+            Row(() => SettingsIcons.Fl(_p, Icons.Background), "Background", MaterialHint(), Materials),
+            S.Material == "solid" ? null : Row(() => SettingsIcons.Fl(_p, Icons.Tint), "Tint", "How much of the desktop shows through",
                 () => Dropdown([("0.55", "Clear"), ("0.7", "Light"), ("0.82", "Medium"), ("0.92", "Dense")], Closest(S.Tint, 0.55, 0.7, 0.82, 0.92), v => Set(() => S.Tint = Num(v)))),
-            Row(() => ScaleIcon(), "Scale", "Toolbar, panels and text together",
+            Row(() => SettingsIcons.ScaleIcon(_p), "Scale", "Toolbar, panels and text together",
                 () => Dropdown([("0.9", "90%"), ("1", "100%"), ("1.15", "115%"), ("1.3", "130%"), ("1.5", "150%")], Closest(S.UiScale, 0.9, 1, 1.15, 1.3, 1.5), v => Set(() => S.UiScale = Num(v))))));
 
         page.Children.Add(Group("Controls"));
         page.Children.Add(Card([
-            .. Expander("toolbar", () => ToolbarIcon(), "Toolbar and pager", null, S.Chrome == "fade" ? "Fade while typing" : "Always visible",
+            .. Expander("toolbar", () => SettingsIcons.ToolbarIcon(_p), "Toolbar and pager", null, S.Chrome == "fade" ? "Fade while typing" : "Always visible",
                 () => SubRow("Show", () => Choices([("fade", "Fade while typing"), ("always", "Always visible")], S.Chrome, v => Set(() => S.Chrome = v, rows: true))),
                 S.Chrome != "fade" ? null : () => SubRow("Fade after",
                     () => Dropdown([("800", "0.8 seconds"), ("1600", "1.6 seconds"), ("3000", "3 seconds"), ("6000", "6 seconds")], Closest(S.FadeAfterMs, 800, 1600, 3000, 6000), v => Set(() => S.FadeAfterMs = int.Parse(v))))),
@@ -705,13 +674,13 @@ internal sealed partial class SettingsWindow : Window
         if (withPreview) page.Children.Add(Preview(feel: false));
         page.Children.Add(Group("Text"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.Font), "Font", null,
+            Row(() => SettingsIcons.Fl(_p, Icons.Font), "Font", null,
                 () => Dropdown([("Cascadia Mono", "Cascadia Mono"), ("Cascadia Code", "Cascadia Code"), ("Consolas", "Consolas"), ("Segoe UI", "Segoe UI")], S.Font, v => Set(() => S.Font = v))),
-            Row(() => Fl(Icons.FontSize), "Font size", null,
+            Row(() => SettingsIcons.Fl(_p, Icons.FontSize), "Font size", null,
                 () => Dropdown([("13", "13"), ("14", "14"), ("15", "15"), ("16", "16"), ("18", "18"), ("20", "20")], Closest(S.FontSize, 13, 14, 15, 16, 18, 20), v => Set(() => S.FontSize = Num(v)))),
             Row(null, "Text width", "Wide windows center the column",
                 () => Dropdown([("0", "Full width"), ("60", "60 characters"), ("72", "72 characters"), ("88", "88 characters"), ("110", "110 characters")], Closest(S.TextWidth, 0, 60, 72, 88, 110), v => Set(() => S.TextWidth = int.Parse(v)))),
-            Row(() => Fl(Icons.LineSpacing), "Line spacing", null,
+            Row(() => SettingsIcons.Fl(_p, Icons.LineSpacing), "Line spacing", null,
                 () => Choices([("1.15", "Tight"), ("1.32", "Normal"), ("1.5", "Relaxed"), ("1.7", "Airy")], Closest(S.LineSpacing, 1.15, 1.32, 1.5, 1.7), v => Set(() => S.LineSpacing = Num(v))))));
 
         page.Children.Add(Group("Page"));
@@ -719,13 +688,13 @@ internal sealed partial class SettingsWindow : Window
         {
             var backings = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var (id, name) in new[] { ("blank", "Blank"), ("lined", "Lined"), ("dotted", "Dotted"), ("grid", "Grid"), ("biggrid", "Large grid") })
-                backings.Children.Add(Tile(new PatternSwatch(id, _p) { Height = ChromeTokens.Size.PatternPictureHeight }, name, S.Paper == id, () => Set(() => S.Paper = id, rows: true), 60));
+                backings.Children.Add(Tile(new SettingsPictures.PatternSwatch(id, _p) { Height = ChromeTokens.Size.PatternPictureHeight }, name, S.Paper == id, () => Set(() => S.Paper = id, rows: true), 60));
             return backings;
         }
         page.Children.Add(Card([
-            Row(() => Fl(Icons.PaperTone), "Paper tone", null,
+            Row(() => SettingsIcons.Fl(_p, Icons.PaperTone), "Paper tone", null,
                 () => Dropdown(Palette.Tones.Select(t => (t.Id, t.Id == "default" ? "From palette" : t.Name)).ToList(), S.Tone, v => Set(() => S.Tone = v))),
-            .. Expander("backing", () => Fl(Icons.Backing), "Backing", null, Label(S.Paper),
+            .. Expander("backing", () => SettingsIcons.Fl(_p, Icons.Backing), "Backing", null, Label(S.Paper),
                 () => SubRow(null, Backings, wide: true, stableKey: "Backing tiles"),
                 S.Paper == "blank" ? null : () => SubRow("Pattern weight",
                     () => Choices([("0", "Subtle"), ("1", "Clear"), ("2", "Bold")], S.PaperStrength.ToString(), v => Set(() => S.PaperStrength = int.Parse(v))))),
@@ -736,14 +705,14 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Card([
             Row(null, "New list lines", "What the list keyword makes",
                 () => Choices([("bullet", "Bullets"), ("check", "Checkboxes"), ("number", "Numbers")], S.ListDefault, v => Set(() => S.ListDefault = v))),
-            Row(() => Fl(Icons.Answers), "Answers", "Lines ending in = show their result", () => new UiToggle(_p, new UiToggleSpec { Value = S.InlineMath, Changed = v => Set(() => S.InlineMath = v), Name = "Answers" })),
+            Row(() => SettingsIcons.Fl(_p, Icons.Answers), "Answers", "Lines ending in = show their result", () => new UiToggle(_p, new UiToggleSpec { Value = S.InlineMath, Changed = v => Set(() => S.InlineMath = v), Name = "Answers" })),
             Row(null, "Answer position", null,
                 () => Dropdown([("column", "One column"), ("edge", "Right edge")], S.Bubbles, v => Set(() => S.Bubbles = v))),
-            Row(() => Fl(Icons.CleanMarkdown), "Clean markdown", "Hide ** and # except on the line you're editing", () => new UiToggle(_p, new UiToggleSpec { Value = S.CleanMarkdown, Changed = v => Set(() => S.CleanMarkdown = v), Name = "Clean markdown" })),
-            Row(() => IndentIcon(), "Indent guides", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.IndentGuides, Changed = v => Set(() => S.IndentGuides = v), Name = "Indent guides" })),
-            Row(() => Fl(Icons.Folding), "Folding", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Folding, Changed = v => Set(() => S.Folding = v), Name = "Folding" })),
-            Row(() => Fl(Icons.ShortLinks), "Short links", "The full address stays in the text", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShortenLinks, Changed = v => Set(() => S.ShortenLinks = v), Name = "Short links" })),
-            .. Expander("code", () => Fl(Icons.CodeLanguages), "Code languages", "Off: plain text, not offered after ```",
+            Row(() => SettingsIcons.Fl(_p, Icons.CleanMarkdown), "Clean markdown", "Hide ** and # except on the line you're editing", () => new UiToggle(_p, new UiToggleSpec { Value = S.CleanMarkdown, Changed = v => Set(() => S.CleanMarkdown = v), Name = "Clean markdown" })),
+            Row(() => SettingsIcons.IndentIcon(_p), "Indent guides", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.IndentGuides, Changed = v => Set(() => S.IndentGuides = v), Name = "Indent guides" })),
+            Row(() => SettingsIcons.Fl(_p, Icons.Folding), "Folding", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Folding, Changed = v => Set(() => S.Folding = v), Name = "Folding" })),
+            Row(() => SettingsIcons.Fl(_p, Icons.ShortLinks), "Short links", "The full address stays in the text", () => new UiToggle(_p, new UiToggleSpec { Value = S.ShortenLinks, Changed = v => Set(() => S.ShortenLinks = v), Name = "Short links" })),
+            .. Expander("code", () => SettingsIcons.Fl(_p, Icons.CodeLanguages), "Code languages", "Off: plain text, not offered after ```",
                 enabled == Editor.CodeColors.Languages.Length ? $"All {enabled} on" : $"{enabled} of {Editor.CodeColors.Languages.Length} on",
                 () => SubRow(null, () => new ChipGroup(_p, new ChipSpec
                 {
@@ -762,13 +731,13 @@ internal sealed partial class SettingsWindow : Window
         if (withPreview) page.Children.Add(Preview(feel: true));
         page.Children.Add(Group("Scrolling"));
         page.Children.Add(Card([
-            .. Expander("scrolling", () => Fl(Icons.VerticalScroll), "Vertical scroll style", ScrollHint(S.Scrolling), ScrollName(S.Scrolling),
+            .. Expander("scrolling", () => SettingsIcons.Fl(_p, Icons.VerticalScroll), "Vertical scroll style", ScrollHint(S.Scrolling), ScrollName(S.Scrolling),
                 scrollRows),
         ]));
 
         page.Children.Add(Group("Switching between notes"));
         page.Children.Add(Card([
-            .. Expander("switching", () => Fl(Icons.HorizontalScroll), "Horizontal scroll style",
+            .. Expander("switching", () => SettingsIcons.Fl(_p, Icons.HorizontalScroll), "Horizontal scroll style",
                 "Swipe sideways to change notes. The page follows your swipe and springs back at the first and last note.",
                 "Follow-through",
                 () => SubRow("Style", () => Choices([("follow", "Follow-through")], S.HorizontalScrollStyle,
@@ -777,7 +746,7 @@ internal sealed partial class SettingsWindow : Window
 
         page.Children.Add(Group("Motion"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.ReduceMotion), "Reduce motion", "No glides, coasts, slides or horizontal overscroll", () => new UiToggle(_p, new UiToggleSpec { Value = S.ReduceMotion, Changed = v => Set(() => S.ReduceMotion = v), Name = "Reduce motion" }))));
+            Row(() => SettingsIcons.Fl(_p, Icons.ReduceMotion), "Reduce motion", "No glides, coasts, slides or horizontal overscroll", () => new UiToggle(_p, new UiToggleSpec { Value = S.ReduceMotion, Changed = v => Set(() => S.ReduceMotion = v), Name = "Reduce motion" }))));
     }
 
     /// <summary>Presets for the chosen scroll style, shown under it.</summary>
@@ -810,13 +779,13 @@ internal sealed partial class SettingsWindow : Window
     internal void ShortcutsPage(StackPanel page)
     {
         page.Children.Add(Group("Shortcut map"));
-        page.Children.Add(Card(Row(() => Fl(Icons.Keyboard), "Reset all shortcuts", "Restore every action to its default key.",
+        page.Children.Add(Card(Row(() => SettingsIcons.Fl(_p, Icons.Keyboard), "Reset all shortcuts", "Restore every action to its default key.",
             () => ShortcutResetControl("Reset all", ResetAllShortcuts, "all"))));
         foreach (var section in new[] { "Notes", "Search", "Window", "Slots", "Writing" })
         {
             var definitions = ShortcutMap.Definitions.Where(definition => definition.Section == section).ToArray();
             page.Children.Add(Group(section));
-            var rows = definitions.Select(definition => Row(() => Fl(Icons.Keyboard), definition.Name,
+            var rows = definitions.Select(definition => Row(() => SettingsIcons.Fl(_p, Icons.Keyboard), definition.Name,
                 definition.DefaultKey.Length == 0 ? $"No default shortcut. {definition.Help}" : definition.Help,
                 () => ShortcutControl(definition))).ToArray();
             page.Children.Add(Card(rows));
@@ -977,8 +946,8 @@ internal sealed partial class SettingsWindow : Window
     {
         page.Children.Add(Group("Shortcuts"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.Keyboard), $"Show or hide {AppInfo.Name}", null, () => HotkeyControl(() => _host.HotkeyStatus, text => _host.RegisterHotkey(text) && Store(() => S.Hotkey = text), allowEmpty: false)),
-            Row(() => Fl(Icons.NewNoteHotkey), "Open on a new note", null, () => HotkeyControl(() => _host.NewNoteHotkeyStatus, text =>
+            Row(() => SettingsIcons.Fl(_p, Icons.Keyboard), $"Show or hide {AppInfo.Name}", null, () => HotkeyControl(() => _host.HotkeyStatus, text => _host.RegisterHotkey(text) && Store(() => S.Hotkey = text), allowEmpty: false)),
+            Row(() => SettingsIcons.Fl(_p, Icons.NewNoteHotkey), "Open on a new note", null, () => HotkeyControl(() => _host.NewNoteHotkeyStatus, text =>
             {
                 var value = string.IsNullOrWhiteSpace(text) ? null : text;
                 return _host.RegisterNewNoteHotkey(value) && Store(() => S.NewNoteHotkey = value);
@@ -989,22 +958,22 @@ internal sealed partial class SettingsWindow : Window
         {
             var tiles = new WrapPanel { ItemSpacing = Space.S, LineSpacing = Space.S, HorizontalAlignment = HorizontalAlignment.Left };
             foreach (var (id, name) in new[] { ("remember", "Where I left it"), ("center", "Center"), ("mouse", "Mouse"), ("tray", "Above the tray"), ("dropdown", "Drop down") })
-                tiles.Children.Add(Tile(new ScreenPicture(id, _p) { Height = ChromeTokens.Size.ScreenPictureHeight }, name, S.OpenAt == id, () => Set(() => S.OpenAt = id, rows: true), 104));
+                tiles.Children.Add(Tile(new SettingsPictures.ScreenPicture(id, _p) { Height = ChromeTokens.Size.ScreenPictureHeight }, name, S.OpenAt == id, () => Set(() => S.OpenAt = id, rows: true), 104));
             return tiles;
         }
         page.Children.Add(Card([
-            .. Expander("open-at", () => Fl(Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true, stableKey: "Open at choices")),
-            Row(() => Fl(Icons.TaskbarIcon), "Taskbar icon", "The tray icon stays available while the pad is hidden",
+            .. Expander("open-at", () => SettingsIcons.Fl(_p, Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true, stableKey: "Open at choices")),
+            Row(() => SettingsIcons.Fl(_p, Icons.TaskbarIcon), "Taskbar icon", "The tray icon stays available while the pad is hidden",
                 () => Choices([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
-            Row(() => Fl(Icons.FreshNote), "Fresh note after", "Away this long, the hotkey opens a new page",
+            Row(() => SettingsIcons.Fl(_p, Icons.FreshNote), "Fresh note after", "Away this long, the hotkey opens a new page",
                 () => Dropdown([("0", "Never"), ("5", "5 minutes"), ("15", "15 minutes"), ("30", "30 minutes"), ("120", "2 hours")], S.FreshNoteAfterMinutes.ToString(), v => Set(() => S.FreshNoteAfterMinutes = int.Parse(v)))),
         ]));
 
         page.Children.Add(Group("Window"));
         page.Children.Add(Card(
-            Row(() => Fl(Icons.KeepOnTopSetting), "Keep on top", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Pinned, Changed = v => Set(() => S.Pinned = v), Name = "Keep on top" })),
-            Row(() => Fl(Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => new UiToggle(_p, new UiToggleSpec { Value = S.HideOnBlur, Changed = v => Set(() => S.HideOnBlur = v), Name = "Hide when I click away" })),
-            Row(() => Fl(Icons.StartWithWindows), "Start with Windows", null, () =>
+            Row(() => SettingsIcons.Fl(_p, Icons.KeepOnTopSetting), "Keep on top", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Pinned, Changed = v => Set(() => S.Pinned = v), Name = "Keep on top" })),
+            Row(() => SettingsIcons.Fl(_p, Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => new UiToggle(_p, new UiToggleSpec { Value = S.HideOnBlur, Changed = v => Set(() => S.HideOnBlur = v), Name = "Hide when I click away" })),
+            Row(() => SettingsIcons.Fl(_p, Icons.StartWithWindows), "Start with Windows", null, () =>
             {
                 bool startup = false; try { startup = Startup.IsEnabled; } catch { }
                 return new UiToggle(_p, new UiToggleSpec { Value = startup, Changed = v => { try { Startup.SetEnabled(v); } catch (Exception ex) { _host.Toast(ex.Message); } }, Name = "Start with Windows" });
@@ -1072,7 +1041,7 @@ internal sealed partial class SettingsWindow : Window
             return details;
         }
 
-        page.Children.Add(Card(Row(() => Fl(Icons.NotesFolder), "Notes folder", "Your notes are plain files here, saved as you type.", null),
+        page.Children.Add(Card(Row(() => SettingsIcons.Fl(_p, Icons.NotesFolder), "Notes folder", "Your notes are plain files here, saved as you type.", null),
             SubRow(null, NotesFolderDetails, wide: true, searchTag: "sub Notes folder location and move notes")));
 
         page.Children.Add(Group("Other locations"));
@@ -1096,10 +1065,10 @@ internal sealed partial class SettingsWindow : Window
             return false;
         }
         page.Children.Add(Card(
-            Row(() => Fl(Icons.RecoveredNotes), "Recovered notes", null,
+            Row(() => SettingsIcons.Fl(_p, Icons.RecoveredNotes), "Recovered notes", null,
                 () => TextButton("Open", () => OpenFolder(recovered)),
                 RecoveryDescription, RecoveryDescriptionMatches),
-            Row(() => Fl(Icons.AppData), "App data", $"{_notes.AppHome}\nLog file and the pointer to your notes folder.",
+            Row(() => SettingsIcons.Fl(_p, Icons.AppData), "App data", $"{_notes.AppHome}\nLog file and the pointer to your notes folder.",
                 () => TextButton("Open", () => OpenFolder(_notes.AppHome)))));
     }
 

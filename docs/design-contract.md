@@ -46,7 +46,7 @@ The shared selection and field controls follow these lab decisions: selection ti
 | `product/AntiNotepad/SelfTest/UI.cs` | 1471 | Groups UI behavior checks and their shared test helpers. |
 | `product/AntiNotepad/UI/PadWindow.Layout.cs` | 820 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 687 | Owns pad window behavior and coordinates its partial implementations. |
-| `product/AntiNotepad/UI/Settings/SettingsWindow.cs` | 1243 | Owns settings navigation, page construction, and row/look morph wiring; A39c will split it. |
+| `product/AntiNotepad/UI/Settings/SettingsWindow.cs` | 1196 | Owns settings navigation, page construction, and row/look morph wiring; A39c will split it. |
 <!-- design-size-exceptions:end -->
 
 ## Custom controls
@@ -584,7 +584,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `product/AntiNotepad/UI/PadWindow.cs` | `spacing` | 1 | Split window width is derived from the current width. |
 | `product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs` | `color` | 1 | Black RGB is the popup shadow color; alpha uses the shadow tokens. |
 | `product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs` | `font-size` | 1 | Scanner matches thickness after tokenized icon size, not a font size. |
-| `product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs` | `radius` | 9 | Round swatch and drawn sample artwork use geometry-specific radii. |
+| `product/AntiNotepad/UI/Settings/Parts/SettingsIcons.cs` | `radius` | 7 | Round swatch and drawn sample artwork use geometry-specific radii. |
+| `product/AntiNotepad/UI/Settings/Parts/SettingsPictures.cs` | `radius` | 2 | Round swatch and drawn sample artwork use geometry-specific radii. |
 | `product/AntiNotepad/UI/Settings/SettingsWindow.cs` | `font-size` | 1 | Scanner matches thickness after tokenized icon size, not a font size. |
 | `*` | `timer` | 12 | Timing and motion durations are outside the visual token ratchet. |
 | `*` | `tween` | 0 | Timing and motion durations are outside the visual token ratchet. |
