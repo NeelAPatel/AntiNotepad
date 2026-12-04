@@ -66,7 +66,9 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `product/AntiNotepad/UI/Settings/Parts/ThemePickers.cs`
 - `product/AntiNotepad/UI/Settings/Parts/SettingsPictures.cs`
 - `product/AntiNotepad/UI/Settings/Parts/SettingsIcons.cs`
-- `product/AntiNotepad/SelfTest/Settings.cs`
+- `product/AntiNotepad/SelfTest/Settings.Pages.cs`
+- `product/AntiNotepad/SelfTest/Shortcuts.cs`
+- `product/AntiNotepad/SelfTest/Notes.cs`
 - `product/AntiNotepad/SelfTest/UI.cs`
 - `product/AntiNotepad/SelfTest/Design.cs`
 - `product/AntiNotepad/SelfTest/Contracts.cs`
@@ -82,6 +84,21 @@ User: "So i dont want to mix settings logic in UI... UI should be about the actu
 - `UI/Settings/` holds the window too: `SettingsWindow.cs` and `SettingsEntry.cs` move in; `FocusRestore.cs` stays UI (focus is feel).
 - Out of scope, later item: `ShortcutMap` (in `UI/Shortcuts.cs`) to `Model/`.
 Files added: `product/AntiNotepad/Model/Shortcuts/ShortcutBindings.cs`, `product/AntiNotepad/Model/Notes/NotesFolderWorkflow.cs`, `product/AntiNotepad/UI/Settings/SettingsWindow.cs`, `product/AntiNotepad/UI/Settings/SettingsEntry.cs`, `product/AntiNotepad/UI/SettingsEntry.cs`. Files dropped: `product/AntiNotepad/UI/Settings/ShortcutBindings.cs`, `product/AntiNotepad/UI/Settings/NotesFolderWorkflow.cs`.
+
+## Target tree (user asked, 2026-12-04; supersedes the layout blocks above)
+```
+Model/Shortcuts/ShortcutBindings.cs      new, no Avalonia
+Model/Notes/NotesFolderWorkflow.cs       new, no Avalonia
+UI/Settings/SettingsWindow.cs            moved from UI/, slimmed
+UI/Settings/SettingsEntry.cs             moved from UI/, unchanged
+UI/Settings/ISettingsPage.cs  SettingsPages.cs  SettingsContext.cs  FocusRestore.cs
+UI/Settings/Pages/{Theme,Ui,Editor,Feel,System,Shortcuts,Storage,About,Experimental}Page.cs
+UI/Settings/Parts/ThemePickers.cs  SettingsPictures.cs  SettingsIcons.cs
+SelfTest/Settings.Pages.cs  SelfTest/Shortcuts.cs  (new); SelfTest/Notes.cs (extended)
+deleted: UI/SettingsWindow.cs  UI/SettingsWindow.Parts.cs  UI/SettingsWindow.Experimental.cs  UI/SettingsEntry.cs
+later items: NotesSession.cs to Model/Notes/; logic half of UI/Shortcuts.cs to Model/Shortcuts/
+```
+Files added: `product/AntiNotepad/SelfTest/Settings.Pages.cs`, `product/AntiNotepad/SelfTest/Shortcuts.cs`, `product/AntiNotepad/SelfTest/Notes.cs`. Dropped: `product/AntiNotepad/SelfTest/Settings.cs`.
 
 ## Contracts
 None yet; rows only if a bug surfaces.
