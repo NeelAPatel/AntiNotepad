@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Child of umbrella `A39-modularity-audit`.
 
 Tier: Medium (notes-folder part High) · settings-sections
-State: hand test
+State: accepted (hand test)
 Branch: `refactor/A39c-settings-split` in `.claude/worktrees/refactor/A39c-settings-split` (cut from `refactor/A39-modularity-audit`; merges back with --no-ff; created at Approve)
 
 ## Request
@@ -149,3 +149,6 @@ Window was 753 lines after b5. To reach 600 without moving window state into `Se
 
 ## Check (2026-12-04)
 Build b1-b6 committed; offline gate PASS (no Size warning); design hash unchanged. Claude design review of the notes-folder step: ACCEPT WITH NITS, nits fixed in b6. Codex review skipped on the user's word ("Skip Codex review", 2026-12-04). Open nit: the pure Cancel check no longer asserts Cancel keeps a success message (b6 rewrote it).
+
+## Hand test (2026-12-04)
+User, Green dev copy, all eight checks: "All passed". Accepted.
