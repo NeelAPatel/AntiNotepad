@@ -48,9 +48,12 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `product/AntiNotepad/UI/Settings/ISettingsPage.cs`
 - `product/AntiNotepad/UI/Settings/SettingsPages.cs`
 - `product/AntiNotepad/UI/Settings/SettingsContext.cs`
-- `product/AntiNotepad/UI/Settings/ShortcutBindings.cs`
+- `product/AntiNotepad/Model/Shortcuts/ShortcutBindings.cs`
+- `product/AntiNotepad/UI/Settings/SettingsWindow.cs`
+- `product/AntiNotepad/UI/Settings/SettingsEntry.cs`
+- `product/AntiNotepad/UI/SettingsEntry.cs`
 - `product/AntiNotepad/UI/Settings/FocusRestore.cs`
-- `product/AntiNotepad/UI/Settings/NotesFolderWorkflow.cs`
+- `product/AntiNotepad/Model/Notes/NotesFolderWorkflow.cs`
 - `product/AntiNotepad/UI/Settings/Pages/ThemePage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/UiPage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/EditorPage.cs`
@@ -72,6 +75,13 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `tools/design-exceptions.tsv`
 - `docs/design-contract.md`
 - `docs/speed-baseline.md`
+
+## Plan change r2b (user, 2026-12-04)
+User: "So i dont want to mix settings logic in UI... UI should be about the actual look and feel". So decisions move out of `UI/`:
+- `Model/Shortcuts/ShortcutBindings.cs` (clash, reset, undo) and `Model/Notes/NotesFolderWorkflow.cs` (choose, move, use folder: steps, checks, messages); no Avalonia (Layers rule). Picker and confirm dialog stay in the pages.
+- `UI/Settings/` holds the window too: `SettingsWindow.cs` and `SettingsEntry.cs` move in; `FocusRestore.cs` stays UI (focus is feel).
+- Out of scope, later item: `ShortcutMap` (in `UI/Shortcuts.cs`) to `Model/`.
+Files added: `product/AntiNotepad/Model/Shortcuts/ShortcutBindings.cs`, `product/AntiNotepad/Model/Notes/NotesFolderWorkflow.cs`, `product/AntiNotepad/UI/Settings/SettingsWindow.cs`, `product/AntiNotepad/UI/Settings/SettingsEntry.cs`, `product/AntiNotepad/UI/SettingsEntry.cs`. Files dropped: `product/AntiNotepad/UI/Settings/ShortcutBindings.cs`, `product/AntiNotepad/UI/Settings/NotesFolderWorkflow.cs`.
 
 ## Contracts
 None yet; rows only if a bug surfaces.
