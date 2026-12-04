@@ -3,6 +3,7 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1, 65535)][int]$Port = 47811,
+    [ValidateRange(1, 65535)][int]$AtlasPort = 47813,
     [string]$Root,
     [string]$Label,
     [switch]$Open,
@@ -229,6 +230,19 @@ if ($Stop) {
 }
 
 $existingHealth = Get-RoadmapHealth -Client $httpClient -Url $healthUrl
+if ($Port -eq 47811 -and (-not $Background -or ($null -ne $existingHealth -and $existingHealth.app -eq 'antinotepad-roadmap' -and [int]$existingHealth.port -eq $Port))) {
+    $atlasHealth = Get-RoadmapHealth -Client $httpClient -Url ('http://127.0.0.1:{0}/api/status' -f $AtlasPort)
+    if ($null -eq $atlasHealth -or $atlasHealth.app -ne 'antinotepad-atlas' -or [int]$atlasHealth.port -ne $AtlasPort) {
+        try {
+            $python = Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1
+            $atlasScript = Join-Path $PSScriptRoot 'atlas/atlas_server.py'
+            [void](Start-Process -FilePath $python.Source -ArgumentList ('-I "{0}" {1}' -f $atlasScript, $AtlasPort) -WindowStyle Hidden -PassThru -ErrorAction Stop)
+        }
+        catch {
+            Write-Output 'Work Atlas could not start; Python is unavailable or could not be launched.'
+        }
+    }
+}
 if ($null -ne $existingHealth -and $existingHealth.app -eq 'antinotepad-roadmap' -and [int]$existingHealth.port -eq $Port) {
     if ($Open) {
         Start-Process $baseUrl
@@ -244,7 +258,7 @@ if ($Background) {
     $hostProcess = Get-Process -Id $PID -ErrorAction Stop
     $powerShell = $hostProcess.Path
     $scriptPath = Join-Path $PSScriptRoot 'roadmap-serve.ps1'
-    $arguments = '-NoProfile -File "{0}" -Port {1}' -f $scriptPath, $Port
+    $arguments = '-NoProfile -File "{0}" -Port {1} -AtlasPort {2}' -f $scriptPath, $Port, $AtlasPort
     if (-not [string]::IsNullOrWhiteSpace($Root)) {
         $arguments += ' -Root "{0}"' -f $Root
     }
@@ -279,6 +293,70 @@ if ($Background) {
     Write-Output ('Roadmap server could not bind port {0}.' -f $Port)
     exit 1
 }
+
+# Each proxy request runs asynchronously, so an open event stream cannot block Roadmap.
+Add-Type -TypeDefinition @'
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+
+public static class RoadmapAtlasProxy {
+    private static readonly HttpClient Client = CreateClient();
+    private static HttpClient CreateClient() {
+        var client = new HttpClient(new HttpClientHandler { UseProxy = false });
+        client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+        return client;
+    }
+    public static async Task Forward(HttpListenerContext context, int port) {
+        var response = context.Response;
+        bool started = false;
+        try {
+            string path = context.Request.Url.PathAndQuery.Substring("/atlas".Length);
+            using var request = new HttpRequestMessage(new HttpMethod(context.Request.HttpMethod),
+                "http://127.0.0.1:" + port + path);
+            if (context.Request.HttpMethod == "POST") {
+                request.Content = new StreamContent(context.Request.InputStream);
+                if (context.Request.ContentLength64 >= 0) request.Content.Headers.ContentLength = context.Request.ContentLength64;
+                if (!String.IsNullOrEmpty(context.Request.ContentType))
+                    request.Content.Headers.TryAddWithoutValidation("Content-Type", context.Request.ContentType);
+            }
+            using var upstream = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+            response.StatusCode = (int)upstream.StatusCode;
+            if (upstream.Content.Headers.ContentType != null)
+                response.ContentType = upstream.Content.Headers.ContentType.ToString();
+            if (upstream.Headers.CacheControl != null)
+                response.Headers["Cache-Control"] = upstream.Headers.CacheControl.ToString();
+            if (upstream.Content.Headers.ContentLength.HasValue)
+                response.ContentLength64 = upstream.Content.Headers.ContentLength.Value;
+            else
+                response.SendChunked = true;
+            using var stream = await upstream.Content.ReadAsStreamAsync();
+            var buffer = new byte[8192];
+            int count;
+            while ((count = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0) {
+                started = true;
+                await response.OutputStream.WriteAsync(buffer, 0, count);
+                await response.OutputStream.FlushAsync();
+            }
+        } catch (Exception) {
+            if (!started) {
+                try {
+                    var body = Encoding.UTF8.GetBytes("<!doctype html><title>Work Atlas</title><p>Work Atlas is starting.</p><a href=\"/\">Roadmap</a>");
+                    response.StatusCode = 503;
+                    response.ContentType = "text/html; charset=utf-8";
+                    response.SendChunked = false;
+                    response.ContentLength64 = body.Length;
+                    await response.OutputStream.WriteAsync(body, 0, body.Length);
+                } catch (Exception) { }
+            }
+        } finally {
+            try { response.Close(); } catch (Exception) { }
+        }
+    }
+}
+'@
 
 $listener = $null
 $started = $false
@@ -346,7 +424,7 @@ try {
                 Write-RoadmapServerLog -RepositoryRoot $repository -Message 'serve script changed; restarting'
                 $listener.Stop()
                 $hostProcess = Get-Process -Id $PID -ErrorAction Stop
-                $arguments = '-NoProfile -File "{0}" -Port {1}' -f $serveScript, $Port
+                $arguments = '-NoProfile -File "{0}" -Port {1} -AtlasPort {2}' -f $serveScript, $Port, $AtlasPort
                 if (-not [string]::IsNullOrWhiteSpace($Root)) {
                     $arguments += ' -Root "{0}"' -f $Root
                 }
@@ -379,9 +457,20 @@ try {
             }
 
             $path = $context.Request.Url.AbsolutePath.TrimEnd('/')
-            if ($context.Request.HttpMethod -ne 'GET' -and -not ($path -eq '/prefs' -and $context.Request.HttpMethod -eq 'POST')) {
+            if ($context.Request.HttpMethod -ne 'GET' -and -not ($context.Request.HttpMethod -eq 'POST' -and $path -in @('/prefs', '/atlas/api/refresh', '/atlas/api/live'))) {
                 $context.Response.Headers['Allow'] = 'GET'
                 Send-RoadmapResponse -Response $context.Response -StatusCode 405 -ContentType 'text/plain; charset=utf-8' -Body 'GET only.'
+                continue
+            }
+
+            if ($context.Request.Url.AbsolutePath -eq '/atlas') {
+                $context.Response.StatusCode = 302
+                $context.Response.RedirectLocation = '/atlas/'
+                $context.Response.Close()
+                continue
+            }
+            if ($context.Request.Url.AbsolutePath.StartsWith('/atlas/', [System.StringComparison]::Ordinal)) {
+                [void][RoadmapAtlasProxy]::Forward($context, $AtlasPort)
                 continue
             }
 
