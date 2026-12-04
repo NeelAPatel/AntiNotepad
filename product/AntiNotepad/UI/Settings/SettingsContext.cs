@@ -15,6 +15,13 @@ internal sealed class SettingsContext(SettingsWindow window)
     internal ISettingsHost Host => window.Host;
     internal NotesSession Notes => window.Notes;
     internal MotionPreview Preview => window.SharedPreview;
+    internal bool SoftwareRendering => window.SoftwareRendering;
+    internal Control PreparePreview(bool feel)
+    {
+        if (Preview.Parent is Panel old) old.Children.Remove(Preview);
+        Preview.UseSamples(feel);
+        return Preview;
+    }
     internal void Set(Action change, bool rows = false) => window.Set(change, rows);
     internal void SetLanguageEnabled(string id) => window.SetLanguageEnabled(id);
     internal void Refresh() => window.Refresh();

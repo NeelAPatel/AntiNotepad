@@ -8,9 +8,9 @@ internal static class SettingsPages
     internal static IReadOnlyList<ISettingsPage> Create(bool devControls) =>
     [
         new ThemePage(),
-        new Adapter("ui", "UI", Icons.UiTab, (w,p,v) => w.UiPage(p)),
-        new Adapter("editor", "Editor", Icons.EditorTab, (w,p,v) => w.EditorPage(p,v)),
-        new Adapter("feel", "Feel", Icons.FeelTab, (w,p,v) => w.FeelPage(p,v)),
+        new UiPage(),
+        new EditorPage(),
+        new FeelPage(),
         new Adapter("system", "System", Icons.System, (w,p,v) => w.SystemPage(p)),
         new Adapter("shortcuts", "Shortcuts", Icons.Keyboard, (w,p,v) => w.ShortcutsPage(p)),
         new Adapter("storage", "Storage", Icons.StorageTab, (w,p,v) => w.StoragePage(p)),
