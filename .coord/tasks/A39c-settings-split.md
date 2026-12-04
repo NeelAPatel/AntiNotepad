@@ -77,6 +77,20 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `tools/design-exceptions.tsv`
 - `docs/design-contract.md`
 - `docs/speed-baseline.md`
+- `product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs`
+- `product/AntiNotepad/UI/Settings/SettingsWindow.Experimental.cs`
+- `product/AntiNotepad/UI/PadWindow.cs`
+- `product/AntiNotepad/UI/PadWindow.Keys.cs`
+- `product/AntiNotepad/SelfTest/Controls.Settings.Rail.cs`
+- `product/AntiNotepad/SelfTest/Controls.Settings.Window.cs`
+- `product/AntiNotepad/SelfTest/Controls.Toggles.cs`
+- `product/AntiNotepad/SelfTest/Motion.Teardown.cs`
+- `docs/architecture.md`
+- `docs/feature-register.md`
+- `.coord/reports/A39c-settings-split-b1.md`
+- `.coord/reports/A39c-settings-split-b2.md`
+- `.coord/tasks/A39c-settings-split-b1.md`
+- `.coord/tasks/A39c-settings-split-b2.md`
 
 ## Plan change r2b (user, 2026-12-04)
 User: "So i dont want to mix settings logic in UI... UI should be about the actual look and feel". So decisions move out of `UI/`:
