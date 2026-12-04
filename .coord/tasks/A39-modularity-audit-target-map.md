@@ -9,6 +9,11 @@ Draft for user approval, 2026-11-24. Nothing here is built. Sources: method list
 4. A guardrail enforces each rule (layer check, size ratchet, analyzer), so a future AI edit is stopped by a check and not a doc.
 5. Hot path first: `PadWindow.ShowResident` / `HideResident`, the document cache and the hotkey path change last and only against a measured baseline.
 
+## Placement rule (user, 2026-12-04, via A39d-padview-split)
+"Yes, add Parts. Lets keep that as a theme for [A39-modularity-audit]. Shared components come from UI folder. Specific ui such as things within the editor can stay in its folder but abstracted. More files is fine as long as each file as a specifc thing they're managing/controlling."
+- Shared controls live in `UI/Controls`. A feature's own visible pieces sit beside it in `<Feature>/Parts/` (`UI/Settings/Parts`, `Editor/Parts`); its behavior classes in their own folder (`Editor/Pane`).
+- One file per thing it manages; more files is fine. Every later A39 child follows this.
+
 ## Monolith 1: `UI/PadWindow*.cs` (one class, four partials, about 2,415 lines)
 Region names (user, 2026-11-24; D1 is retired and not used): **Chrome**, **TopBar**, **LeftGroup**, **RightGroup**, **WindowControls** (beside RightGroup, not in it), **BottomBar**, **PagerBar**, **EditorArea**, **Notification**. Other D1 names stay as they are for now.
 ```

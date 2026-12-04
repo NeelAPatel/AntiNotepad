@@ -27,6 +27,11 @@ Umbrella branch `refactor/A39-modularity-audit`. Each child is `A39<letter>-<slu
 Rule override (loop.md "Rule overrides"): umbrella merge variant, children merge into the umbrella branch; named to the user 2026-11-24, logged in `.coord/lessons.md`.
 Cap: approve cap stays 3; one child at a time; never `-Cap`.
 
+## Placement rule (user, 2026-12-04, via A39d-padview-split)
+"Yes, add Parts. Lets keep that as a theme for [A39-modularity-audit]. Shared components come from UI folder. Specific ui such as things within the editor can stay in its folder but abstracted. More files is fine as long as each file as a specifc thing they're managing/controlling."
+- Shared controls live in `UI/Controls`. A feature's own visible pieces sit beside it in `<Feature>/Parts/` (`UI/Settings/Parts`, `Editor/Parts`); its behavior classes in their own folder (`Editor/Pane`).
+- One file per thing it manages; more files is fine. Every later A39 child follows this.
+
 ## Era 0 overlap
 Era 0 already ran an "A39-A44 modularity reorg" (release 0.6.0 r7, 2026-10-28; git `f4b8aeeb`, `5fdd4e16`, `1e892883`; old STATUS in tag `archive/full-history-2026-10-29`). Its items are named "Era 0 ..." here and do not count for current-era labels (user). Its code is in the product today. Era 0 A38-mvvm-audit reached the same verdict as this umbrella: no MVVM, targeted refactors. Read 2026-12-01 from git and dev.
 
