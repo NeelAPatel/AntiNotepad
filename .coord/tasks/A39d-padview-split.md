@@ -1,0 +1,45 @@
+# A39d-padview-split: split Editor/PadView.cs into small testable classes
+
+Tier: High (typing, switch-note, document cache) · editor-feature
+State: approved
+Branch: `refactor/A39d-padview-split` in `.claude/worktrees/refactor/A39d-padview-split` (child of umbrella A39-modularity-audit; cut from `refactor/A39-modularity-audit`, merges back into it with `--no-ff`; never into dev)
+
+## Request
+User, 2026-11-24, via Master 8: split `Editor/PadView.cs` (1,075 lines) as in the umbrella map (Monolith 2): EdgeFade, NoteMotion, AnalysisScheduler, LinkHitTesting (pure functions), PadKeyActions and Folding, PadContextMenu, PastePipeline; the static document cache becomes an owned-instance `DocumentCache` (High, hot path); PadView keeps construction, Bind, look and focus (about 300 lines). Behavior must not change. Goal: each responsibility is a small class that can be tested alone. Done: editor feels identical (user hand test in the dev copy), selftests and gate pass, extracted pure classes get checks that fail before and pass after, A39b speed baseline shows no regression, size-exception line removed. Build waits until the user says A39b-speed-baseline-arch-doc is merged into the umbrella.
+
+## Findings
+Source: Codex director audit, `.coord/reports/A39d-padview-split-audit.md` (read-only; READY: yes). Refreshed by own scout 2026-12-04 against umbrella `feb5c2db` (rebased on dev with A40-ui-library): `PadView.cs` still 1,075 lines; only change is the link tooltip now `Tip.Set` from `UI.Controls.Tooltips`. Context menu unchanged: PadView builds `MenuEntry` lists and `ShowMenu` (wired in `PadWindow.Layout.cs:262`) shows them through `PadMenu`, so `PadContextMenu` stays menu-description only. Cache callers moved lines only (`PadWindow.cs:559,580,597,603`; `SelfTest/UI.cs:193-210,1198`). Era 0 already moved NoteAnalysis, MathNotes, ListEditing out: not re-extracted.
+- All state is instance state except the cache (`Documents`, `Recent`, `Owners`, PadView.cs:32,211-261). Cache callers: Bind, `PadWindow.Navigation.cs` (slot Undo, clipboard, OCR, Forget), `PadWindow.cs` (Evict on save and hidden trim), `SearchOverlay.cs:412`, selftests.
+- Map ranges are stale: cache range holds preview and Bind code; folding includes general margins; menu includes paste constants; the map misses caret decorations, completion routing, timer cleanup, analysis publication and chip queries.
+- Hot: typing (Changed, analysis, 1,500-line 140 ms deferral, completion) and switch-note (Bind order, motion). Edge fade also runs on layout and scroll. No locks on the cache; UI thread only.
+- Cache: one `DocumentCache` owned by PadWindow, shared by both panes; preview documents stay pane-local. Not per pane, not in NotesSession (Model must not reach Editor).
+- Tests: behavior checks already pass before a move; "fail before" is a structural check (types exist, cache not static) plus mutation proofs.
+- Conflicts: A39c on `SelfTest/{UI,Layers,Run}.cs`, size list, AGENTS; A39b on docs.
+- Tier raised to High (typing, switch-note, document memory and undo).
+
+## Plan
+- **Layout (estimates):** `Editor/PadView.cs` ~290; `Editor/DocumentCache.cs` ~90 (Stage 2); `Editor/Pane/` EdgeFade ~130, NoteMotion ~190, AnalysisScheduler ~100, AnalysisChips ~45, LinkHitTesting ~50 (pure), PadPointer ~55, PadKeyActions ~90, Folding ~60, PadContextMenu ~50, PastePipeline ~55; `Editor/Parts/` CompletionPopup ~60 (window setup, row layouts from `Completion.cs`, which keeps triggers and commands), LoadHint ~50 (label, look, text rule, margin from `PadView.cs`), ChevronGutter 132 (moved as is).
+- **Rule (user, 2026-12-04):** shared components come from `UI/`; editor-only UI stays in `Editor/` but in its own files, one thing per file (`Parts/` for what you see, `Pane/` for behavior). SOLID, DRY, KISS (user, 2026-12-04): each class one job; PadView depends on small seams it owns, not on its controllers' insides; no copied logic (reuse `ListEditing`, `DocumentCommands`, spring math); no new interfaces or layers unless a test needs the seam.
+- **After:** PadView builds controls, Bind, look, focus and delegates to owned controllers in `Editor/Pane/` (EdgeFade, NoteMotion, AnalysisScheduler, LinkHitTesting, PadKeyActions, Folding, PadContextMenu, PastePipeline); `Editor/DocumentCache.cs` an instance owned by PadWindow. Behavior identical; "about 300 lines" is an estimate, not a cap.
+- **Stage 1 (pure moves, 8 tidy commits):** helpers first, then menu and paste, fade, folding, keys, analysis, motion, then remove forwarding, size-exception line, docs. Each builds; unchanged moves proved by equal sorted lines.
+- **Stage 2 (cache, High):** `DocumentCache` and every caller, a separate Codex run and commit set after Stage 1 passes its hand test.
+- **Must not change:** event order (document Changed before model TextChanged), analysis threshold and deferral, Bind order, undo limit 400, eviction rule (first six plus dirty or on-screen), preview isolation.
+- **Tests:** new `SelfTest/Pad*.cs` per class (boundaries, ordering, stale paste, fold selection, cache eviction and undo) plus `PadBoundaries.cs`; layer rules for new files. Update existing PadView-target assertions with each move.
+- **Gates:** gate; Codex review per stage; design review (High); A39b baseline rerun, no regression.
+- **Hand test (dev copy, per stage):** type and undo across notes and split panes, long notes over the threshold, rapid switching, folds, Ctrl-links, list keys, timer chips, paste, Settings preview, hide/show, slot Undo, clipboard, OCR, search trash.
+- **Scope questions:** (1) Stage 2 as a later run in this item? (2) `Editor/Pane/` subfolder? (3) structural red/green plus mutation proofs as "fail before"? (4) control-bound adapters with pure tested decisions?
+- **Approval so far:** user, 2026-11-24: "Approved but i want to see the exact file layout first and plan it out"; layout shown, re-planned 2026-12-04 after the umbrella rebase; final go pending.
+- **Controls (user and umbrella, 2026-12-04):** the completion popup and load hint stay in Editor as editor-owned parts in `Editor/Parts/`; tooltip and menu already come from UI. Rebuilding their insides on `UI/Controls` ListRow and UiText is a later lab-first idea, not A39d.
+- **Baseline:** A39b is in the umbrella (`docs/speed-baseline.md`, `tools/speed-baseline.ps1`).
+
+## Files
+- `.coord/tasks/A39d-padview-split.md`, `.coord/reports/A39d-padview-split-audit.md`
+- `product/AntiNotepad/Editor/PadView.cs`, `Editor/DocumentCache.cs`, `Editor/Pane/{EdgeFade,NoteMotion,AnalysisScheduler,AnalysisChips,LinkHitTesting,PadPointer,PadKeyActions,Folding,PadContextMenu,PastePipeline}.cs`, `Editor/Parts/{CompletionPopup,LoadHint,ChevronGutter}.cs`, `Editor/Completion.cs`, `Editor/ChevronGutter.cs` (removed)
+- Stage 2 only: `UI/PadWindow.cs`, `UI/PadWindow.Layout.cs`, `UI/PadWindow.Navigation.cs`, `UI/PadWindow.Keys.cs`, `UI/SearchOverlay.cs`
+- `SelfTest/{Run,Editor,UI,Lists,Layers}.cs`, new `SelfTest/Pad*.cs`, `tools/size-exceptions.tsv`, `AGENTS.md`
+
+## Contracts
+None yet.
+
+## Approve
+User, 2026-12-04: "approve. start work" (layout with `Editor/Pane/` and `Editor/Parts/`; SOLID, DRY, KISS; cache as Stage 2).
