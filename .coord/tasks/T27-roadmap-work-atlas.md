@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`).
 
 Tier: Medium · docs-tools (set at Findings; new server code and a data builder reading transcripts and git)
-State: plan ready (stopped at Approve)
+State: accepted
 Branch: `chore/T27-roadmap-work-atlas` in `.claude/worktrees/chore/T27-roadmap-work-atlas` (created at Approve)
 Overrides: none
 Director: Roadmap Hub 2 · LPv6.0.0 · roadmap
@@ -101,6 +101,7 @@ Report `.coord/reports/T27-roadmap-work-atlas.md`, short: 1 Summary; 2 Change li
 - r2 (one site): gate PASS (scope 10 files allowed by the rework briefs); atlas selftest PASS; live and browser checks on 47822 with the atlas on 47823 all pass (details in the r2 report follow-up). Codex review not run (within plan).
 - r2 Misses: found at Check, cause code (proxy dropped Content-Length on POST, so Live through the proxy failed), caught by the item chat's live probe, should have caught in the brief (name "forward Content-Length" explicitly), lesson: a proxy brief lists the headers to forward. Fixed by the item chat as a one-line manager fix.
 - Tidy-up: eleven branch commits folded into three (atlas files; Roadmap /atlas/ proxy; card and reports), each with a message saying what changed; catch-up UP TO DATE, RETEST no; gate PASS at the tip.
+- Verdict: accepted.
 
 ## Hand test
 Round 1 (branch servers: Roadmap 47822, Atlas 47813), user, 2026-12-04: FAIL.
