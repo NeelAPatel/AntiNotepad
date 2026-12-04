@@ -30,7 +30,7 @@ internal static partial class SelfTest
         };
     }
 
-    private enum LayerTargetKind { Namespace, PInvokeHolder, RawType, UiFeatureNamespace, WindowsNamespace }
+    private enum LayerTargetKind { Namespace, PInvokeHolder, RawType, UiFeatureNamespace, WindowsNamespace, AvaloniaNamespace }
 
     private sealed record SettingsSetterAllowance(Type CallerType, string[] Methods);
 
@@ -45,6 +45,7 @@ internal static partial class SelfTest
     [
         new("Editor", null, TargetKind: LayerTargetKind.UiFeatureNamespace),
         new("Model", "UI"),
+        new("Model.Shortcuts", "Avalonia", TargetKind: LayerTargetKind.AvaloniaNamespace),
         new("Model", "Editor"),
         new("Calc", null, AnyAntiNotepadNamespace: true),
         new("Motion", "UI"),
@@ -541,6 +542,9 @@ internal static partial class SelfTest
         if (rule.TargetKind == LayerTargetKind.RawType) return IsRawInteropType(to, rule.RawTypeName!);
         if (rule.TargetKind == LayerTargetKind.UiFeatureNamespace)
             return InNamespace(to.Namespace, "UI") && !InNamespace(to.Namespace, "UI.Controls") && !InNamespace(to.Namespace, "UI.Motion");
+        if (rule.TargetKind == LayerTargetKind.AvaloniaNamespace)
+            return to.Namespace == "Avalonia" || to.Namespace?.StartsWith("Avalonia.", StringComparison.Ordinal) == true
+                || to.Namespace == "AvaloniaEdit" || to.Namespace?.StartsWith("AvaloniaEdit.", StringComparison.Ordinal) == true;
         if (rule.TargetKind == LayerTargetKind.WindowsNamespace)
             return to.Namespace == "Windows" || to.Namespace?.StartsWith("Windows.", StringComparison.Ordinal) == true;
         if (rule.AnyAntiNotepadNamespace)

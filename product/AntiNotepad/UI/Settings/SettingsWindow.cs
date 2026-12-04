@@ -14,6 +14,7 @@ using Avalonia.Automation;
 using Avalonia.Platform.Storage;
 using AntiNotepad;
 using AntiNotepad.Model;
+using AntiNotepad.Model.Shortcuts;
 using AntiNotepad.Editor;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
@@ -73,11 +74,9 @@ internal sealed partial class SettingsWindow : Window
     private LayoutMorph? _layoutMorph;
     private LookState? _renderedLook;
     private LookFade? _lookFade;
-    private string? _shortcutUndoTarget;
-    private Dictionary<string, string>? _shortcutUndoOverrides;
-    private Dictionary<string, string>? _shortcutResetOverrides;
+    private readonly ShortcutBindings _bindings = new();
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
-    internal string? ShortcutUndoTarget => _shortcutUndoTarget;
+    internal string? ShortcutUndoTarget => _bindings.UndoTarget;
     internal string? PendingNotesFolder { get => _pendingNotesFolder; set => _pendingNotesFolder = value; }
     internal string? NotesError { get => _notesError; set => _notesError = value; }
     internal string? NotesSuccess => _notesSuccess;
@@ -156,9 +155,7 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>Settings were replaced wholesale (restore defaults, undo): rebuild what's on screen.</summary>
     public void Refresh()
     {
-        if (_shortcutResetOverrides is not null && (S.ShortcutOverrides.Count != _shortcutResetOverrides.Count
-            || _shortcutResetOverrides.Any(pair => !S.ShortcutOverrides.TryGetValue(pair.Key, out var value) || value != pair.Value)))
-            ClearShortcutUndo();
+        _bindings.ForgetIfChanged(S.ShortcutOverrides);
         _p = _host.CurrentPalette;
         _shortcuts.Refresh(S);
         Restyle();
@@ -631,37 +628,26 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>Validates a recorded key and resolves any same-scope ownership conflict.</summary>
     internal bool ApplyShortcut(ShortcutDefinition definition, string text)
     {
-        if (text.Length == 0)
+        var blocked = ShortcutMap.BlockedReason(text, S, definition) is not null;
+        var other = _shortcuts.FindConflict(definition.Id, text);
+        switch (ShortcutBindings.Decide(text, blocked, other is not null))
         {
-            SaveShortcut(definition.Id, "");
-            return true;
+            case ShortcutApply.Refused: return false;
+            case ShortcutApply.NeedsConfirm:
+                ConfirmShortcutTake(definition, text, other!);
+                return true;
+            default:
+                SaveShortcut(definition.Id, text);
+                return true;
         }
-        if (ShortcutMap.BlockedReason(text, S, definition) is not null) return false;
-        if (_shortcuts.FindConflict(definition.Id, text) is { } other)
-        {
-            ConfirmShortcutTake(definition, text, other);
-            return true;
-        }
-        SaveShortcut(definition.Id, text);
-        return true;
     }
 
     /// <summary>Saves one shortcut change and optionally clears the previous owner.</summary>
     private void SaveShortcut(string id, string text, string? clearId = null)
     {
-        ClearShortcutUndo();
-        _settings.Update(settings =>
-        {
-            if (clearId is not null)
-            {
-                var cleared = ShortcutMap.Definitions.First(item => item.Id == clearId);
-                if (cleared.DefaultKey.Length == 0) settings.ShortcutOverrides.Remove(clearId);
-                else settings.ShortcutOverrides[clearId] = "";
-            }
-            var definition = ShortcutMap.Definitions.First(item => item.Id == id);
-            if (text == definition.DefaultKey) settings.ShortcutOverrides.Remove(id);
-            else settings.ShortcutOverrides[id] = text;
-        });
+        var definition = ShortcutMap.Definitions.First(item => item.Id == id);
+        var cleared = clearId is null ? null : ShortcutMap.Definitions.First(item => item.Id == clearId);
+        _settings.Update(settings => _bindings.Save(settings.ShortcutOverrides, id, text, definition.DefaultKey, clearId, cleared?.DefaultKey));
         _shortcuts.Refresh(S);
         AfterSet(rows: true);
         Dispatcher.UIThread.Post(() =>
@@ -677,10 +663,7 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>Removes a saved override so one action returns to its default.</summary>
     internal void ResetShortcut(string id)
     {
-        _shortcutUndoTarget = S.ShortcutOverrides.ContainsKey(id) ? id : null;
-        _shortcutUndoOverrides = _shortcutUndoTarget is null ? null : new(S.ShortcutOverrides, StringComparer.Ordinal);
-        _settings.Update(settings => settings.ShortcutOverrides.Remove(id));
-        _shortcutResetOverrides = _shortcutUndoTarget is null ? null : new(S.ShortcutOverrides, StringComparer.Ordinal);
+        _settings.Update(settings => _bindings.Reset(settings.ShortcutOverrides, id));
         _shortcuts.Refresh(S);
         AfterSet(rows: true);
     }
@@ -688,11 +671,7 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>Removes every saved override so all actions return to their defaults.</summary>
     internal void ResetAllShortcuts()
     {
-        var previous = new Dictionary<string, string>(S.ShortcutOverrides, StringComparer.Ordinal);
-        _shortcutUndoTarget = previous.Count > 0 ? "all" : null;
-        _shortcutUndoOverrides = previous.Count > 0 ? previous : null;
-        _settings.Update(settings => settings.ShortcutOverrides.Clear());
-        _shortcutResetOverrides = _shortcutUndoTarget is null ? null : new(S.ShortcutOverrides, StringComparer.Ordinal);
+        _settings.Update(settings => _bindings.ResetAll(settings.ShortcutOverrides));
         _shortcuts.Refresh(S);
         AfterSet(rows: true);
     }
@@ -700,23 +679,10 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>Restores the overrides saved by the most recent reset.</summary>
     internal void UndoShortcutReset()
     {
-        var previous = _shortcutUndoOverrides;
-        ClearShortcutUndo();
-        if (previous is null) return;
-        _settings.Update(settings =>
-        {
-            settings.ShortcutOverrides.Clear();
-            foreach (var (key, value) in previous) settings.ShortcutOverrides[key] = value;
-        });
+        if (_bindings.UndoTarget is null) return;
+        _settings.Update(settings => _bindings.Undo(settings.ShortcutOverrides));
         _shortcuts.Refresh(S);
         AfterSet(rows: true);
-    }
-
-    private void ClearShortcutUndo()
-    {
-        _shortcutUndoTarget = null;
-        _shortcutUndoOverrides = null;
-        _shortcutResetOverrides = null;
     }
 
     /// <summary>Asks before moving a key from its current action to another action.</summary>

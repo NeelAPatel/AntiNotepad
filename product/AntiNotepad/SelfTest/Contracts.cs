@@ -390,6 +390,7 @@ internal static partial class SelfTest
                 "A40f-settings-kit-r4", barInteraction, "Dev copy: switch between the stack and a slotted note; check the accent state, tooltip and accessible name."),
             new("settings-expander-motion", "The expander body animates open and is instant under Reduce motion.", "A40f-settings-kit", controlsSettings, "Check open and close animation in a dev copy."),
             new("settings-section-order", "Settings shows its nine sections in order with matching headings.", "A39c-settings-split", () => RunExistingCheck(SettingsPagesChecks, "settings pages: "), null),
+            new("shortcut-bindings-decisions", "Shortcut binding decisions and reset snapshots remain independent of UI.", "A39c-settings-split", () => RunExistingCheck(ShortcutBindingsChecks, "shortcut bindings: "), null),
             new("settings-shortcut-decisions", "Settings saves, refuses and resets shortcut bindings.", "A39c-settings-split", () => RunExistingCheck(SettingsShortcutChecks, "settings shortcuts: "), null),
             new("settings-notes-workflow", "Settings saves before moving notes and selects unavailable locations for next start.", "A39c-settings-split", () => RunExistingCheck(SettingsNotesWorkflowChecks, "settings notes: "), null),
             new("settings-sidebar-navigation", "The sidebar bar follows the selected row and Up/Down move focus.", "A40f-settings-kit", controlsSettings, "Use Up and Down and observe focus and the selection bar in a dev copy."),
