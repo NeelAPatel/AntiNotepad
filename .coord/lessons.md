@@ -18,6 +18,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | A44-dev-copy-identity | Medium | 1 (preflight: first commit did not build alone) | 0 | skipped (user: "Skip review", Codex at limit) | - | 0 | - |
 | 2026-12-03 | A40-ui-library | Medium | 0 at umbrella (fix children A40j, A40k, A40l) | 0 | accepted | - | 0 (final pass) | - |
 | 2026-11-28 | Loop27-one-ready-check | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
 | 2026-11-28 | Loop25-doc-budgets | Low | 0 | 0 | - | - | 0 (not visible) | - |

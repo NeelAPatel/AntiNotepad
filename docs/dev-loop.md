@@ -7,9 +7,10 @@
 | Instance id | `AntiNotepad` | `AntiNotepad-dev-<color>` (slot); `AntiNotepad-dev` only when no slot is set |
 | Display name | `AntiNotepad` | `AntiNotepad (dev)` |
 | Icon | Primary AntiNotepad icon | Distinct dev icon |
-| App home | `%LOCALAPPDATA%\AntiNotepad` (log and `location.json`) | `build/testdata` (throwaway log and pointer) |
-| Notes folder | `Documents\AntiNotepad` by default; selected path is recorded in app home's `location.json` | `build/testdata` initially; after an in-app move, the folder selected by `build/testdata/location.json` (`ANTINOTEPAD_DATA` bypasses Documents and first-run migration, and follows its own pointer) |
+| App home | `%LOCALAPPDATA%\AntiNotepad` (log and `location.json`) | `Documents\AntiNotepadDevelopment\<label>` (log, pointer, notes and settings; label `dev` for the main checkout, else the slot color) |
+| Notes folder | `Documents\AntiNotepad` by default; selected path is recorded in app home's `location.json` | the same `AntiNotepadDevelopment\<label>` folder initially; after an in-app move, the folder selected by its `location.json` (`ANTINOTEPAD_DATA` bypasses Documents and first-run migration, and follows its own pointer) |
 | Hotkey | Ctrl+Alt+Shift+S (default; configurable in Settings) | Slot show/hide Ctrl+Alt+Shift+1 to 6; new note Ctrl+Alt+Shift+F1 to F6 |
+| Tray icon and tooltip | Gold icon; `AntiNotepad · <hotkey>` | Icon in the slot's badge color; `AntiNotepad - dev - <hotkey>` (main checkout) or `AntiNotepad - <branch without prefix>-<h:mm> - <hotkey>` |
 | Badge in the top bar | None | `A22-3:14` in the slot color; hover shows `A22 - name - 3:14 PM` |
 
 The installed copy is the user's working copy. Never type into or stop it during development. Upgrade it only when the user
@@ -40,8 +41,7 @@ asks, through `tools/install.ps1`. Dev work uses the separate repo scripts below
 - Uninstall: `pwsh -NoProfile -File tools/uninstall.ps1`. It quits the installed copy, removes previous-install backups,
   installed files, shortcut and Run-at-login entry. It reads `location.json`, prints the notes folder, and keeps it.
   `-RemoveData` removes only the app home (`%LOCALAPPDATA%\AntiNotepad`), never the notes folder.
-- The first normal startup keeps the existing `DefaultDataFolderMigration` as its first step, then moves any app-home notes to
-  `Documents\AntiNotepad`. The pointer in app home selects the notes folder; the product log always stays in app home.
+- The first normal startup moves any app-home notes to `Documents\AntiNotepad`. The pointer in app home selects the notes folder; the product log always stays in app home.
   `Documents` is resolved with `SpecialFolder.MyDocuments`, including OneDrive redirection. If a pointer's target is unavailable,
   the app does not create it or save into it. `ANTINOTEPAD_DATA` uses the custom folder as app home, bypasses Documents and first-run migration, and follows that home's `location.json` after an in-app move.
 - First transition: save and exit any old Antipad/AntiQuickPad or repo-built real-data copy through its own tray menu before
@@ -51,8 +51,8 @@ asks, through `tools/install.ps1`. Dev work uses the separate repo scripts below
 
 ## Dev copy
 - `pwsh -NoProfile -File tools/dev.ps1 [-Fresh]` or `bash tools/dev.sh [--fresh]` builds Debug into `build/dev` with the
-  compile-time property `AntiNotepadDev=true`, then launches that executable with `ANTINOTEPAD_DATA=build/testdata`
-  (absolute path), `ANTINOTEPAD_SLOT=<Color>`, `ANTINOTEPAD_HOTKEY`, `ANTINOTEPAD_NEWNOTE_HOTKEY`, `ANTINOTEPAD_DEV=1` and `ANTINOTEPAD_SHOTS=build/shots`.
+  compile-time property `AntiNotepadDev=true`, then launches that executable with `ANTINOTEPAD_DATA=<Documents>\AntiNotepadDevelopment\<label>`
+  (absolute path, Documents from `MyDocuments`), `ANTINOTEPAD_SLOT=<Color>`, `ANTINOTEPAD_HOTKEY`, `ANTINOTEPAD_NEWNOTE_HOTKEY`, `ANTINOTEPAD_DEV=1` and `ANTINOTEPAD_SHOTS=build/shots`.
   Both routes share the same implementation. The dev build displays as `AntiNotepad (dev)` and uses its distinct dev icon.
 - The compile-time dev identity is separate from the runtime dev badge and dev-only UI. `AppInfo.IsDevBuild`,
   `AppInfo.DisplayName` and the selected `AppInfo.IconUri` follow the compile-time identity; stable `AppInfo.Name` remains
@@ -60,11 +60,14 @@ asks, through `tools/install.ps1`. Dev work uses the separate repo scripts below
   of the runtime `ANTINOTEPAD_DEV=1` marker, which works with a custom data path to gate the dev badge and dev-only UI.
 - The dev script sets `AntiNotepadDev=true`; ordinary Debug/Release builds and the installed Release publish leave it unset
   and retain the default `AntiNotepad` identity.
-- **Slots.** Each worktree's dev copy takes a color slot in the order Blue, Red, Green, Purple, Orange, Silver (instance id
-  `AntiNotepad-dev-<color>`, hotkeys Ctrl+Alt+Shift+1 to 6 and F1 to F6). The launcher keeps its worktree's color if free,
-  else the color it remembered (`build/dev-slots.json` in the main checkout, pruned against `git worktree list`), else the
-  first free one. A slot is free when no process holds its instance mutex. A seventh launch refuses before building and names
-  who holds each color. Relaunching replaces only this worktree's own slot copy, and per-slot records are `build/dev-<color>.pid`.
+- **Slots.** The main checkout always takes Blue, labeled `dev`. Each worktree's dev copy takes a color slot in the order
+  Red, Green, Purple, Orange, Silver and never Blue (instance id `AntiNotepad-dev-<color>`, hotkeys Ctrl+Alt+Shift+1 to 6 and
+  F1 to F6 in that color order). The launcher keeps its worktree's color if free, else the color it remembered
+  (`build/dev-slots.json` in the main checkout, pruned against `git worktree list`), else the first free one. A slot is free
+  when no process holds its instance mutex. A sixth worktree launch refuses before building and names who holds each color.
+  Data follows the color: whichever worktree holds red uses `AntiNotepadDevelopment
+ed`. Each slot icon's page color equals
+  its badge token (`tools/make-dev-icon.ps1`; the selftest checks every frame). Relaunching replaces only this worktree's own slot copy, and per-slot records are `build/dev-<color>.pid`.
   `ANTINOTEPAD_SLOT` counts only with `ANTINOTEPAD_DATA`; the installed copy can never take a slot id. `tools/dev-list.ps1`
   shows the slots; `pwsh tools/dev.ps1 -SelfTest` checks the allocator offline.
 - All worktrees share one launcher mutex for the entire transaction (120-second acquisition limit, released in finally).
@@ -81,8 +84,10 @@ asks, through `tools/install.ps1`. Dev work uses the separate repo scripts below
 - A force-close may lose unsaved disposable dev edits. An unresponsive helper that has not exited after 8 seconds aborts
   without replacement: wait for it to exit before retrying, because a delayed Quit could otherwise target the replacement.
   Failure to close the verified owner within 5 seconds also aborts. A successful quit followed by an occupied mutex aborts.
-- Only after confirmed vacancy does `-Fresh` clear this checkout's `build/testdata` with the existing containment/link guards,
-  followed by the canonical Debug build and launch. Fresh never follows `location.json` or clears another checkout's data.
+- Only after confirmed vacancy does `-Fresh` empty the selected slot's `AntiNotepadDevelopment\<label>` folder with the
+  containment/link guards (it refuses any folder that is not a direct child of `AntiNotepadDevelopment`), followed by the
+  canonical Debug build and launch. Fresh never follows `location.json` or clears another slot's data. Old per-checkout
+  `build/testdata` folders are no longer used and are left as they were.
   Build/helper paths and their ancestors/children are checked for reparse points before build; PID paths are also guarded.
 - The launcher waits up to 5 seconds for its PID to be published as owner, then another 750 ms and checks owner, exact
   executable path and survival again before writing `build/dev.pid` last. Success prints PID, EXE, DATA, COLOR, HOTKEY and NEWNOTE.

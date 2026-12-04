@@ -1,5 +1,5 @@
 # Builds the per-slot dev icons by tinting every frame in antinotepad.ico.
-# With no -Color it writes all six; Blue retains the original hue-207 transform.
+# With no -Color it writes all six. Each icon's page color equals its badge token in DevSlotTokens.
 [CmdletBinding()]
 param(
     [ValidateSet('All', 'Blue', 'Red', 'Green', 'Purple', 'Orange', 'Silver')]
@@ -26,17 +26,54 @@ if ($frameCount -lt 1 -or $directoryEnd -gt $sourceBytes.Length) {
     throw "Source ICO has an invalid image directory: $sourcePath"
 }
 
-function Write-DevIcon([string]$SlotColor) {
-    $hueDegrees = switch ($SlotColor) {
-        'Blue' { 207.0; break }
-        'Red' { 0.0; break }
-        'Green' { 130.0; break }
-        'Purple' { 265.0; break }
-        'Orange' { 22.0; break }
-        'Silver' { 207.0; break }
+# Same hex values as product/AntiNotepad/Theme/DevSlotTokens.cs; the selftest fails if an icon drifts from its token.
+$slotTokens = @{
+    Blue = '#6fa8dc'; Red = '#e57f7f'; Green = '#7fc58f'; Purple = '#b39ddb'; Orange = '#ee7a24'; Silver = '#b6c0c8'
+}
+# The source icon's page color; every colored pixel moves by the page's offset to its token.
+$basePage = '#F2B84B'
+
+function ConvertTo-Hsl([double]$Red, [double]$Green, [double]$Blue) {
+    $maximum = [Math]::Max($Red, [Math]::Max($Green, $Blue))
+    $minimum = [Math]::Min($Red, [Math]::Min($Green, $Blue))
+    $delta = $maximum - $minimum
+    $lightness = ($maximum + $minimum) / 2.0
+    if ($delta -eq 0.0) { return @(0.0, 0.0, $lightness) }
+    $saturation = if ($lightness -le 0.5) { $delta / ($maximum + $minimum) } else { $delta / (2.0 - $maximum - $minimum) }
+    $hue = if ($maximum -eq $Red) { (($Green - $Blue) / $delta) % 6.0 }
+        elseif ($maximum -eq $Green) { (($Blue - $Red) / $delta) + 2.0 }
+        else { (($Red - $Green) / $delta) + 4.0 }
+    $hue *= 60.0
+    if ($hue -lt 0.0) { $hue += 360.0 }
+    @($hue, $saturation, $lightness)
+}
+
+function ConvertFrom-Hsl([double]$Hue, [double]$Saturation, [double]$Lightness) {
+    $chroma = (1.0 - [Math]::Abs((2.0 * $Lightness) - 1.0)) * $Saturation
+    $secondary = $chroma * (1.0 - [Math]::Abs((($Hue / 60.0) % 2.0) - 1.0))
+    $match = $Lightness - ($chroma / 2.0)
+    $rgb = switch ([int][Math]::Floor($Hue / 60.0) % 6) {
+        0 { @($chroma, $secondary, 0.0) }
+        1 { @($secondary, $chroma, 0.0) }
+        2 { @(0.0, $chroma, $secondary) }
+        3 { @(0.0, $secondary, $chroma) }
+        4 { @($secondary, 0.0, $chroma) }
+        default { @($chroma, 0.0, $secondary) }
     }
-    $targetHueSector = $hueDegrees / 60.0
-    $targetHueSectorXFactor = 1.0 - [Math]::Abs(($targetHueSector % 2.0) - 1.0)
+    $rgb | ForEach-Object {
+        [int][Math]::Max(0.0, [Math]::Min(255.0, [Math]::Round(($_ + $match) * 255.0, [MidpointRounding]::AwayFromZero)))
+    }
+}
+
+function ConvertFrom-Hex([string]$Hex) {
+    ConvertTo-Hsl ([Convert]::ToInt32($Hex.Substring(1, 2), 16) / 255.0) ([Convert]::ToInt32($Hex.Substring(3, 2), 16) / 255.0) ([Convert]::ToInt32($Hex.Substring(5, 2), 16) / 255.0)
+}
+
+function Write-DevIcon([string]$SlotColor) {
+    $token = ConvertFrom-Hex $slotTokens[$SlotColor]
+    $base = ConvertFrom-Hex $basePage
+    $saturationScale = $token[1] / $base[1]
+    $lightnessShift = $token[2] - $base[2]
     $outputPath = Join-Path $outputDirectory ("antinotepad-dev-{0}.ico" -f $SlotColor.ToLowerInvariant())
     $frames = [System.Collections.Generic.List[object]]::new()
 
@@ -68,44 +105,18 @@ function Write-DevIcon([string]$SlotColor) {
             for ($y = 0; $y -lt $sourceImage.Height; $y++) {
                 for ($x = 0; $x -lt $sourceImage.Width; $x++) {
                     $pixel = $sourceImage.GetPixel($x, $y)
-                    $red = [double]$pixel.R / 255.0
-                    $green = [double]$pixel.G / 255.0
-                    $blue = [double]$pixel.B / 255.0
-                    $maximum = [Math]::Max($red, [Math]::Max($green, $blue))
-                    $minimum = [Math]::Min($red, [Math]::Min($green, $blue))
-                    $delta = $maximum - $minimum
+                    $hsl = ConvertTo-Hsl ($pixel.R / 255.0) ($pixel.G / 255.0) ($pixel.B / 255.0)
 
-                    # Keep transparent pixels and near-neutral ink unchanged. Rotate the colored page and its edges in HSL.
-                    if ($pixel.A -eq 0 -or $delta -lt 0.025) {
+                    # Keep transparent pixels and near-neutral ink unchanged. Recolor the page and its edges toward the token.
+                    if ($pixel.A -eq 0 -or $hsl[1] -lt 0.10) {
                         $outputImage.SetPixel($x, $y, $pixel)
                         continue
                     }
 
-                    $lightness = ($maximum + $minimum) / 2.0
-                    if ($lightness -le 0.5) {
-                        $saturation = $delta / ($maximum + $minimum)
-                    }
-                    else {
-                        $saturation = $delta / (2.0 - $maximum - $minimum)
-                    }
-                    if ($saturation -lt 0.10) {
-                        $outputImage.SetPixel($x, $y, $pixel)
-                        continue
-                    }
-                    if ($SlotColor -eq 'Orange') { $saturation = [Math]::Min(1.0, $saturation * 1.45) }
-                    if ($SlotColor -eq 'Silver') { $saturation *= 0.16 }
-
-                    $chroma = (1.0 - [Math]::Abs((2.0 * $lightness) - 1.0)) * $saturation
-                    $secondary = $chroma * $targetHueSectorXFactor
-                    $match = $lightness - ($chroma / 2.0)
-                    $newRed = $match
-                    $newGreen = $secondary + $match
-                    $newBlue = $chroma + $match
-
-                    $r8 = [int][Math]::Round($newRed * 255.0, [MidpointRounding]::AwayFromZero)
-                    $g8 = [int][Math]::Round($newGreen * 255.0, [MidpointRounding]::AwayFromZero)
-                    $b8 = [int][Math]::Round($newBlue * 255.0, [MidpointRounding]::AwayFromZero)
-                    $outputImage.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($pixel.A, $r8, $g8, $b8))
+                    $saturation = [Math]::Min(1.0, $hsl[1] * $saturationScale)
+                    $lightness = [Math]::Max(0.0, [Math]::Min(0.95, $hsl[2] + $lightnessShift))
+                    $rgb = @(ConvertFrom-Hsl $token[0] $saturation $lightness)
+                    $outputImage.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($pixel.A, $rgb[0], $rgb[1], $rgb[2]))
                 }
             }
 
@@ -160,7 +171,7 @@ function Write-DevIcon([string]$SlotColor) {
     }
 
     $dimensions = ($frames | ForEach-Object { '{0}x{1}' -f $_.Width, $_.Height }) -join ', '
-    Write-Output ("Wrote {0} ({1} frames: {2}; hue {3} degrees)." -f $outputPath, $frames.Count, $dimensions, $hueDegrees)
+    Write-Output ("Wrote {0} ({1} frames: {2}; page {3})." -f $outputPath, $frames.Count, $dimensions, $slotTokens[$SlotColor])
 }
 
 $colors = if ($Color -eq 'All') { @('Blue', 'Red', 'Green', 'Purple', 'Orange', 'Silver') } else { @($Color) }

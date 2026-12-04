@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| A44-dev-copy-identity | Dev copies: slot color and in-app badge always agree, tray tooltip names the slot, each copy gets its own data folder (`AntiNotepadDevelopment/<dev|red|...>/`). Quick detour before A39 (user via Master 8, 2026-12-04) | Medium | Medium | done (dev 2026-12-04) |
 | A40-ui-library | Umbrella: configurable UI and motion library from the approved Control Lab (`UI/` controls from specs, `UI/Motion`, tokens, Fluent icon set); A39c and A39d wait on it. First step: directory plan, plan only. Card in `.coord/tasks/` (user via Master 8, 2026-11-27) | Medium | Medium | done (dev 2026-12-03) |
 | &nbsp;&nbsp;A40b-timing-tokens | Child of A40: `Motion/TimingTokens` (tooltip delay, toast durations), 83 ms hover constant, `Motion` must not reference `UI` layer rule, three `coding.md` lines. Values unchanged (user via Master 8, 2026-11-28) | Low | Low | done (dev 2026-12-03) |
 | &nbsp;&nbsp;A40c-button-tip | Child of A40: fold A39a button into `UI/Controls/Buttons` (`UiButton`), four styles and steps, 83 ms hover, accent hue per role and Button re-check, one `Tip` wrapper for all 8 tooltip sites (user via A40 chat, 2026-11-29) | Medium | Medium | done (dev 2026-12-03) |

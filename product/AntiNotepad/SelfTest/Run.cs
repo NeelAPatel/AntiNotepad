@@ -110,7 +110,6 @@ internal static partial class SelfTest
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
 
-        Check(DefaultDataMigrationSelfTest(out var migrationReport), "default data folder migration: " + migrationReport);
         Check(InputLimitChecks(out var inputReport), "input limits: " + inputReport);
         Check(NotesLocationChecks(out var notesReport), "notes location and recovery: " + notesReport);
         var notesSessionPass = NotesMoveChecks(out var notesSessionReport);

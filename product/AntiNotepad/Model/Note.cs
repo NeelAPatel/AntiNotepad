@@ -106,12 +106,6 @@ public sealed class Note
     /// <summary>An editor now owns the text; edits arrive through <see cref="Touched"/>.</summary>
     public void Attach(Func<string> live) { _live = live; _text = null; }
 
-    internal void SetMigratedText(string value)
-    {
-        InvalidateSearchCache();
-        _text = value; _live = null; Dirty = true; Blank = string.IsNullOrWhiteSpace(value); ModeCache = Modes.Detect(value).Mode; TitleCache = null;
-    }
-
     /// <summary>Records editor changes so note metadata and save state follow the latest body.</summary>
     public void Touched(bool blank, NoteMode mode)
     {

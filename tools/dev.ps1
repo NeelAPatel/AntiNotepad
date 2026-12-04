@@ -9,6 +9,31 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $script:devSlotColors = @('Blue', 'Red', 'Green', 'Purple', 'Orange', 'Silver')
+# The main checkout always owns Blue, labeled dev; worktrees share the rest in order.
+$script:mainSlotColor = 'Blue'
+$script:devDataRootName = 'AntiNotepadDevelopment'
+
+function Get-DevSlotLabel {
+    param([Parameter(Mandatory)][string]$Color)
+    $canonical = Resolve-DevSlotColor $Color
+    if ($null -eq $canonical) { throw "Unknown dev slot color '$Color'." }
+    if ($canonical -eq $script:mainSlotColor) { return 'dev' }
+    return $canonical.ToLowerInvariant()
+}
+
+function Get-DevDataPath {
+    <# Pure: each slot label has one fixed folder under <Documents>\AntiNotepadDevelopment. #>
+    param(
+        [Parameter(Mandatory)][string]$DocumentsRoot,
+        [Parameter(Mandatory)][string]$Color
+    )
+    if (-not [System.IO.Path]::IsPathFullyQualified($DocumentsRoot)) { throw "Documents folder must be absolute: $DocumentsRoot" }
+    $root = [System.IO.Path]::GetFullPath((Join-Path $DocumentsRoot $script:devDataRootName))
+    return [pscustomobject]@{
+        Root = $root
+        Path = [System.IO.Path]::GetFullPath((Join-Path $root (Get-DevSlotLabel $Color)))
+    }
+}
 
 function Resolve-DevSlotColor {
     param([AllowNull()][string]$Color)
@@ -58,10 +83,13 @@ function Resolve-DevSlotAllocation {
         [Parameter(Mandatory)][string]$WorktreePath,
         [Parameter(Mandatory)][System.Collections.IDictionary]$Remembered,
         [Parameter(Mandatory)][System.Collections.IDictionary]$Held,
-        [Parameter(Mandatory)][string[]]$LiveWorktrees
+        [Parameter(Mandatory)][string[]]$LiveWorktrees,
+        [bool]$IsMainCheckout = $false
     )
 
     $current = [System.IO.Path]::GetFullPath($WorktreePath)
+    # Worktrees never take the main checkout's color; the main checkout never takes another.
+    $candidates = if ($IsMainCheckout) { @($script:mainSlotColor) } else { @($script:devSlotColors | Where-Object { $_ -ne $script:mainSlotColor }) }
     $live = @{}
     foreach ($path in $LiveWorktrees) {
         if (-not [string]::IsNullOrWhiteSpace($path)) {
@@ -77,7 +105,7 @@ function Resolve-DevSlotAllocation {
     }
 
     $selected = $null
-    foreach ($color in $script:devSlotColors) {
+    foreach ($color in $candidates) {
         if ($Held.Contains($color) -and
             [string]::Equals([string]$Held[$color], $current, [StringComparison]::OrdinalIgnoreCase)) {
             $selected = $color
@@ -86,10 +114,10 @@ function Resolve-DevSlotAllocation {
     }
     if ($null -eq $selected -and $pruned.ContainsKey($current)) {
         $rememberedColor = [string]$pruned[$current]
-        if (-not $Held.Contains($rememberedColor)) { $selected = $rememberedColor }
+        if ($candidates -contains $rememberedColor -and -not $Held.Contains($rememberedColor)) { $selected = $rememberedColor }
     }
     if ($null -eq $selected) {
-        foreach ($color in $script:devSlotColors) {
+        foreach ($color in $candidates) {
             if (-not $Held.Contains($color)) { $selected = $color; break }
         }
     }
@@ -106,21 +134,63 @@ function Invoke-DevSlotsSelfTest {
     $other = [System.IO.Path]::GetFullPath((Join-Path ([System.IO.Path]::GetTempPath()) 'T17-selftest-other'))
     $live = @($root, $other)
     $empty = @{}
+    $main = Resolve-DevSlotAllocation $root $empty $empty $live $true
+    Assert-SelfTest ($main.Color -eq 'Blue') 'the main checkout always takes Blue'
+    $mainRemembered = Resolve-DevSlotAllocation $root @{ $root = 'Red' } $empty $live $true
+    Assert-SelfTest ($mainRemembered.Color -eq 'Blue') 'the main checkout ignores a remembered worktree color'
     $first = Resolve-DevSlotAllocation $root $empty $empty $live
-    Assert-SelfTest ($first.Color -eq 'Blue') 'allocation order starts with Blue'
-    $heldOwn = @{ Red = $root }
-    $own = Resolve-DevSlotAllocation $root @{ $root = 'Blue' } $heldOwn $live
-    Assert-SelfTest ($own.Color -eq 'Red') 'an already held own slot wins over the remembered color'
-    $remembered = Resolve-DevSlotAllocation $root @{ $root = 'Purple' } @{ Blue = $other } $live
+    Assert-SelfTest ($first.Color -eq 'Red') 'worktree allocation starts with Red'
+    $staleBlue = Resolve-DevSlotAllocation $root @{ $root = 'Blue' } $empty $live
+    Assert-SelfTest ($staleBlue.Color -eq 'Red') 'a worktree never takes Blue, even if remembered'
+    $heldOwn = @{ Green = $root }
+    $own = Resolve-DevSlotAllocation $root @{ $root = 'Red' } $heldOwn $live
+    Assert-SelfTest ($own.Color -eq 'Green') 'an already held own slot wins over the remembered color'
+    $remembered = Resolve-DevSlotAllocation $root @{ $root = 'Purple' } @{ Red = $other } $live
     Assert-SelfTest ($remembered.Color -eq 'Purple') 'a vacant remembered color is reused'
-    $nextFree = Resolve-DevSlotAllocation $root $empty @{ Blue = $other; Green = 'unknown' } $live
-    Assert-SelfTest ($nextFree.Color -eq 'Red') 'first vacant color follows slot order'
+    $nextFree = Resolve-DevSlotAllocation $root $empty @{ Red = $other; Green = 'unknown' } $live
+    Assert-SelfTest ($nextFree.Color -eq 'Purple') 'first vacant color follows slot order'
     $allHeld = @{}
-    foreach ($color in $script:devSlotColors) { $allHeld[$color] = 'unknown' }
+    foreach ($color in $script:devSlotColors) { if ($color -ne 'Blue') { $allHeld[$color] = 'unknown' } }
     $capped = Resolve-DevSlotAllocation $root $empty $allHeld $live
-    Assert-SelfTest ($null -eq $capped.Color) 'a full slot set refuses allocation'
+    Assert-SelfTest ($null -eq $capped.Color) 'five held worktree slots refuse allocation even with Blue free'
     $removed = Resolve-DevSlotAllocation $root @{ $other = 'Orange' } $empty @($root)
-    Assert-SelfTest ($removed.Color -eq 'Blue' -and -not $removed.Remembered.ContainsKey($other)) 'removed worktrees are pruned'
+    Assert-SelfTest ($removed.Color -eq 'Red' -and -not $removed.Remembered.ContainsKey($other)) 'removed worktrees are pruned'
+
+    $documents = [System.IO.Path]::GetFullPath((Join-Path ([System.IO.Path]::GetTempPath()) 'A44-selftest-documents'))
+    $dataPaths = @{}
+    foreach ($color in $script:devSlotColors) {
+        $data = Get-DevDataPath $documents $color
+        Assert-SelfTest ($data.Root -eq (Join-Path $documents 'AntiNotepadDevelopment')) "$color data root"
+        Assert-SelfTest ([System.IO.Path]::GetDirectoryName($data.Path) -eq $data.Root) "$color data folder sits directly under the root"
+        $dataPaths[$data.Path] = $color
+    }
+    Assert-SelfTest ($dataPaths.Count -eq $script:devSlotColors.Count) 'each slot has its own data folder'
+    Assert-SelfTest ((Get-DevDataPath $documents 'Blue').Path -eq (Join-Path $documents 'AntiNotepadDevelopment\dev')) 'Blue data folder is dev'
+    Assert-SelfTest ((Get-DevDataPath $documents 'Red').Path -eq (Join-Path $documents 'AntiNotepadDevelopment\red')) 'Red data folder is red'
+    $relativeRefused = $false
+    try { [void](Get-DevDataPath 'relative\docs' 'Red') } catch { $relativeRefused = $true }
+    Assert-SelfTest $relativeRefused 'a relative Documents folder is refused'
+
+    $clearRoot = [System.IO.Path]::GetFullPath((Join-Path ([System.IO.Path]::GetTempPath()) "A44-selftest-clear-$([guid]::NewGuid().ToString('N'))"))
+    try {
+        $slotData = Get-DevDataPath $clearRoot 'Green'
+        $outside = Join-Path $clearRoot 'outside.txt'
+        New-Item -ItemType Directory -Path (Join-Path $slotData.Path 'notes') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $slotData.Path 'notes\a.md') -Value 'x'
+        Set-Content -LiteralPath $outside -Value 'keep'
+        $sibling = (Get-DevDataPath $clearRoot 'Red').Path
+        New-Item -ItemType Directory -Path $sibling -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $sibling 'keep.md') -Value 'keep'
+        Clear-DevSlotData -DataPath $slotData.Path -DataRoot $slotData.Root
+        Assert-SelfTest ((Test-Path -LiteralPath $slotData.Path) -and @(Get-ChildItem -LiteralPath $slotData.Path -Force).Count -eq 0) 'Fresh empties only the slot folder'
+        Assert-SelfTest ((Test-Path -LiteralPath $outside) -and (Test-Path -LiteralPath (Join-Path $sibling 'keep.md'))) 'Fresh leaves other slots and the root alone'
+        $outsideRefused = $false
+        try { Clear-DevSlotData -DataPath $clearRoot -DataRoot $slotData.Root } catch { $outsideRefused = $true }
+        Assert-SelfTest ($outsideRefused -and (Test-Path -LiteralPath $outside)) 'Fresh refuses a folder outside AntiNotepadDevelopment'
+    }
+    finally {
+        if (Test-Path -LiteralPath $clearRoot) { Remove-Item -LiteralPath $clearRoot -Recurse -Force }
+    }
 
     $fixtureHash = '0123456789ABCDEF0123'
     $installedStem = Get-ObjectStemForId 'AntiNotepad' $fixtureHash
@@ -135,26 +205,15 @@ function Invoke-DevSlotsSelfTest {
     [Console]::Out.WriteLine('DEV-SLOTS SELFTEST PASS')
 }
 
-if ($SelfTest) {
-    try { Invoke-DevSlotsSelfTest; exit 0 }
-    catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
-}
-
 $buildRoot = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'build'))
 $devBuildPath = [System.IO.Path]::GetFullPath((Join-Path $buildRoot 'dev'))
-$testDataPath = [System.IO.Path]::GetFullPath((Join-Path $buildRoot 'testdata'))
+# Set after slot allocation: <Documents>\AntiNotepadDevelopment\<label>.
+$testDataPath = $null
+$testDataRoot = $null
 $shotsPath = [System.IO.Path]::GetFullPath((Join-Path $buildRoot 'shots'))
 $pidFilePath = $null
 $exePath = [System.IO.Path]::GetFullPath((Join-Path $devBuildPath 'AntiNotepad.exe'))
 $helperBuildPath = Join-Path $buildRoot 'dev-handoff-helper'
-$expectedTestDataPath = [System.IO.Path]::GetFullPath((Join-Path $buildRoot 'testdata'))
-
-if (-not [System.String]::Equals(
-        $testDataPath,
-        $expectedTestDataPath,
-        [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Refusing to use a test data path outside build/testdata: $testDataPath"
-}
 
 function Get-ItemIfPresent {
     param([Parameter(Mandatory)][string]$LiteralPath)
@@ -205,7 +264,7 @@ function Remove-TestDataEntry {
     $rootPrefix = $RootPath.TrimEnd([System.IO.Path]::DirectorySeparatorChar,
         [System.IO.Path]::AltDirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
     if (-not $fullPath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to remove a path outside build/testdata: $fullPath"
+        throw "Refusing to remove a path outside the dev slot data folder: $fullPath"
     }
 
     $item = Get-Item -LiteralPath $fullPath -Force
@@ -220,22 +279,33 @@ function Remove-TestDataEntry {
     Remove-Item -LiteralPath $fullPath -Force
 }
 
-function Clear-TestData {
-    Ensure-Directory -LiteralPath $buildRoot
-    Assert-NotReparsePoint -LiteralPath $testDataPath -Description 'Test data directory'
+function Clear-DevSlotData {
+    param(
+        [Parameter(Mandatory)][string]$DataPath,
+        [Parameter(Mandatory)][string]$DataRoot
+    )
+    # Only a direct child of AntiNotepadDevelopment is ever emptied; the root and sibling slots stay.
+    $fullData = [System.IO.Path]::GetFullPath($DataPath)
+    $fullRoot = [System.IO.Path]::GetFullPath($DataRoot)
+    if ([System.IO.Path]::GetFileName($fullRoot) -cne $script:devDataRootName -or
+        -not [string]::Equals([System.IO.Path]::GetDirectoryName($fullData), $fullRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to clear a folder outside $($script:devDataRootName): $fullData"
+    }
+    Ensure-Directory -LiteralPath $fullRoot
+    Assert-NotReparsePoint -LiteralPath $fullData -Description 'Dev slot data directory'
 
-    $dataItem = Get-ItemIfPresent -LiteralPath $testDataPath
+    $dataItem = Get-ItemIfPresent -LiteralPath $fullData
     if ($null -ne $dataItem) {
         if (-not $dataItem.PSIsContainer) {
-            throw "Test data path is not a directory: $testDataPath"
+            throw "Dev slot data path is not a directory: $fullData"
         }
 
-        foreach ($child in @(Get-ChildItem -LiteralPath $testDataPath -Force)) {
-            Remove-TestDataEntry -LiteralPath $child.FullName -RootPath $testDataPath
+        foreach ($child in @(Get-ChildItem -LiteralPath $fullData -Force)) {
+            Remove-TestDataEntry -LiteralPath $child.FullName -RootPath $fullData
         }
     }
 
-    Ensure-Directory -LiteralPath $testDataPath
+    Ensure-Directory -LiteralPath $fullData
 }
 
 function Remove-PidFile {
@@ -719,9 +789,14 @@ function Start-DevProcess {
     Write-Host "RUNNING pid=$($appProcess.Id)"
     Write-Host "EXE $exePath"
     Write-Host "DATA $testDataPath"
-    Write-Host "COLOR $($script:selectedSlotColor.ToLowerInvariant()) (id AntiNotepad-dev-$($script:selectedSlotColor.ToLowerInvariant()))"
+    Write-Host "COLOR $($script:selectedSlotColor.ToLowerInvariant()) label $(Get-DevSlotLabel $script:selectedSlotColor) (id AntiNotepad-dev-$($script:selectedSlotColor.ToLowerInvariant()))"
     Write-Host "HOTKEY $($script:selectedHotkeys.ShowHide)"
     Write-Host "NEWNOTE $($script:selectedHotkeys.NewNote)"
+}
+
+if ($SelfTest) {
+    try { Invoke-DevSlotsSelfTest; exit 0 }
+    catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
 }
 
 $script:sidHash = Get-CurrentSidHash
@@ -743,11 +818,12 @@ try {
     $liveWorktrees = Get-LiveWorktreePaths $repoRoot
     $remembered = Read-DevSlotRegistry $registryPath
     $slotSnapshot = Get-DevSlotStates
-    $allocation = Resolve-DevSlotAllocation $repoRoot $remembered $slotSnapshot.Held $liveWorktrees
+    $isMainCheckout = [string]::Equals($repoRoot.TrimEnd('\'), $script:mainRoot.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)
+    $allocation = Resolve-DevSlotAllocation $repoRoot $remembered $slotSnapshot.Held $liveWorktrees $isMainCheckout
     Write-DevSlotRegistry $registryPath $allocation.Remembered
     if ($null -eq $allocation.Color) {
         $description = Format-OccupiedDevSlots $slotSnapshot.States
-        throw "All six dev slots are occupied; refusing to replace another worktree. $description"
+        throw "All five worktree dev slots are occupied; refusing to replace another worktree. $description"
     }
 
     $script:selectedSlotColor = [string]$allocation.Color
@@ -755,6 +831,11 @@ try {
     $script:selectedObjectStem = Get-DevSlotObjectStem $script:selectedSlotColor $script:sidHash
     $script:pidFilePath = [System.IO.Path]::GetFullPath((Join-Path $buildRoot "dev-$($script:selectedSlotColor.ToLowerInvariant()).pid"))
     $script:exePath = $exePath
+    $documentsRoot = [Environment]::GetFolderPath('MyDocuments')
+    if ([string]::IsNullOrWhiteSpace($documentsRoot)) { throw 'Windows did not provide a Documents folder for dev data.' }
+    $slotData = Get-DevDataPath $documentsRoot $script:selectedSlotColor
+    $testDataRoot = $slotData.Root
+    $testDataPath = $slotData.Path
     $selectedStatus = $slotSnapshot.States[$script:selectedSlotColor]
     if ($selectedStatus.Occupied -and
         (-not $selectedStatus.Verified -or -not [string]::Equals($selectedStatus.Root, $repoRoot, [StringComparison]::OrdinalIgnoreCase))) {
@@ -770,6 +851,7 @@ try {
         Assert-SafeAncestors $path
     }
     Ensure-Directory $buildRoot
+    Ensure-Directory $testDataRoot
     Ensure-Directory $testDataPath
     if ($replaceSelected -or $legacyOwnedHere) {
         Ensure-Directory $helperBuildPath
@@ -783,7 +865,7 @@ try {
         }
     }
     Remove-PidFile
-    if ($Fresh) { Clear-TestData }
+    if ($Fresh) { Clear-DevSlotData -DataPath $testDataPath -DataRoot $testDataRoot }
     Ensure-Directory $devBuildPath
     Ensure-Directory $testDataPath
     Ensure-Directory $shotsPath
