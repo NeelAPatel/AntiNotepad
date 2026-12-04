@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Child of umbrella `A39-modularity-audit`.
 
 Tier: Medium (notes-folder part High) · settings-sections
-State: approved (re-plan r2)
+State: building (b1)
 Branch: `refactor/A39c-settings-split` in `.claude/worktrees/refactor/A39c-settings-split` (cut from `refactor/A39-modularity-audit`; merges back with --no-ff; created at Approve)
 
 ## Request
