@@ -92,6 +92,18 @@ internal static partial class SelfTest
                 () => RunExistingCheck(LegacyDevInstanceIdentityChecks, "legacy dev instance identity: "),
                 null),
             new(
+                "dev-slot-icon-matches-badge",
+                "Every frame of each dev slot's tray and window icon shows that slot's badge color.",
+                "A44-dev-copy-identity",
+                () => RunExistingCheck(DevSlotIconColorChecks, "dev slot icon color: "),
+                "Dev copies: each tray icon is the same color as its in-app badge."),
+            new(
+                "dev-tray-text-names-copy",
+                "A dev slot's tray tooltip and menu name the copy (dev, or branch and build time) first and stay within 127 characters; other copies keep their text.",
+                "A44-dev-copy-identity",
+                () => RunExistingCheck(DevTrayTextChecks, "dev tray text: "),
+                "Dev copies: hover the tray icon; the main checkout reads AntiNotepad - dev, a worktree reads its branch and build time."),
+            new(
                 "paste-list-structure",
                 "Structured HTML lists upgrade plain clipboard text without changing already structured text.",
                 "A23-paste-keep-structure",

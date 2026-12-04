@@ -20,8 +20,7 @@ public sealed class StoreData
 
 /// <summary>
 /// Storage: index.json (small, atomically replaced, with .bak) plus notes/&lt;id&gt;.md per body.
-/// A save writes the index and only the bodies that changed. The legacy v1 antipad.json file is intentionally recognized
-/// and migrated on first load so existing notes remain readable.
+/// A save writes the index and only the bodies that changed.
 /// </summary>
 public sealed partial class Store
 {
@@ -30,7 +29,7 @@ public sealed partial class Store
     {
         WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Converters = { new JsonStringEnumConverter() }
     };
-    private string _folder, _index, _bodies, _legacy;
+    private string _folder, _index, _bodies;
     private HashSet<string> _knownIds = [];
     private bool _recoveryMode = true;
     private bool _preserveBackupOnce = true;
@@ -57,8 +56,6 @@ public sealed partial class Store
         _folder = Path.GetFullPath(directory);
         if (createDirectories) Directory.CreateDirectory(_folder);
         _index = Path.Combine(_folder, "index.json");
-        // Intentional legacy compatibility: v1 used this on-disk name; keep it so existing notes can migrate.
-        _legacy = Path.Combine(_folder, "antipad.json");
         _bodies = Path.Combine(_folder, "notes");
         if (createDirectories) Directory.CreateDirectory(_bodies);
         IsAvailable = createDirectories || Directory.Exists(_folder);
@@ -119,8 +116,6 @@ public sealed partial class Store
                 if (IsIoFailure(ex)) _indexReadUnavailable = true;
             }
         }
-        var migratedLegacy = !loaded && File.Exists(_legacy) && MigrateV1();
-        loaded |= migratedLegacy;
         if (!loaded && _indexReadUnavailable)
         {
             IsAvailable = false;
@@ -140,7 +135,6 @@ public sealed partial class Store
         if (!_recoveryMode) foreach (var id in expired) DeleteOwnBody(id);
         RemoveOrphans();
         _recoveryMode = false;
-        if (migratedLegacy) _ = Save();
     }
 
     /// <summary>Seeds in-memory saved labels from the durable body files without changing the index format.</summary>
@@ -161,33 +155,6 @@ public sealed partial class Store
 
     private static bool IsComplete(StoreData data) => data.Settings is not null && data.Stack is not null && data.Slots is not null && data.Trash is not null
         && data.Stack.All(note => note is not null) && data.Slots.All(note => note is not null) && data.Trash.All(note => note is not null);
-
-    /// <summary>Intentional legacy migration: v1 kept bodies inside antipad.json. Read it once, write v2, keep the old file as a backup.</summary>
-    private bool MigrateV1()
-    {
-        try
-        {
-            var json = File.ReadAllText(_legacy);
-            if (JsonSerializer.Deserialize<StoreData>(json, Json) is not { } data || !IsComplete(data)) return false;
-            var root = System.Text.Json.Nodes.JsonNode.Parse(json)!;
-            var texts = new Dictionary<string, string>();
-            foreach (var list in new[] { "Stack", "Slots", "Trash" })
-                foreach (var n in root[list]?.AsArray() ?? [])
-                    if (n?["Id"]?.GetValue<string>() is { } id) texts[id] = n["Text"]?.GetValue<string>() ?? "";
-            foreach (var note in data.All) note.SetMigratedText(texts.GetValueOrDefault(note.Id, ""));
-            Data = data;
-            SettingsService.Replace(data.Settings);
-            _recoveryMode = true;
-            Normalize();
-            return true;
-        }
-        catch (Exception ex)
-        {
-            LastError = "migrate: " + ex.Message;
-            if (IsIoFailure(ex)) _indexReadUnavailable = true;
-            return false;
-        }
-    }
 
     private List<string> Normalize()
     {
@@ -564,7 +531,6 @@ public sealed partial class Store
         DrainSaveQueue();
         _folder = Path.GetFullPath(folder);
         _index = Path.Combine(_folder, "index.json");
-        _legacy = Path.Combine(_folder, "antipad.json");
         _bodies = Path.Combine(_folder, "notes");
         _forcedUnavailable = false;
         IsAvailable = Directory.Exists(_folder);

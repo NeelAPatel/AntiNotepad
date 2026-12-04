@@ -134,12 +134,10 @@ internal static partial class DesktopPlatform
     }
 }
 
-/// <summary>HKCU Run entry for this product, with a one-time migration from the legacy value name.</summary>
+/// <summary>HKCU Run entry for this product.</summary>
 internal static class Startup
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    // This old value name is retained only to migrate the previous product identity.
-    private const string LegacyValueName = "Antipad";
     // Settings always target the canonical installation, even when opened in the dev copy.
     private static string Command => "\"" + Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -159,23 +157,5 @@ internal static class Startup
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled) key.SetValue(AppInfo.RunValueName, Command);
         else if (key.GetValue(AppInfo.RunValueName) is not null) key.DeleteValue(AppInfo.RunValueName);
-    }
-
-    /// <summary>Called only by the primary instance on normal startup, never by --selftest or a custom-data dev run.</summary>
-    public static void MigrateLegacy(Action<string>? logError = null)
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
-            if (key?.GetValue(LegacyValueName) is null) return;
-
-            // Write the new value first. If this fails, the old value remains intact.
-            key.SetValue(AppInfo.RunValueName, Command, RegistryValueKind.String);
-            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
-        }
-        catch (Exception ex)
-        {
-            logError?.Invoke($"Could not migrate the legacy Run-at-login entry: {ex.Message}");
-        }
     }
 }

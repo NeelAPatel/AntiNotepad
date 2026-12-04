@@ -78,6 +78,34 @@ public static class AppInfo
         return ($"{glyph} {id}-{shortTime}", $"{glyph} {id}{(name.Length == 0 ? "" : $" - {name}")} - {fullTime}");
     }
 
+    /// <summary>Windows cuts tray tooltips at 127 characters.</summary>
+    internal const int TrayTextMaxLength = 127;
+
+    /// <summary>Names a dev copy: "dev" for the main checkout's Blue slot, otherwise the branch without its prefix plus build time.</summary>
+    internal static string? FormatDevCopyLabel(string? slotName, string? branch, DateTimeOffset? time)
+    {
+        var slot = ResolveSlotName(slotName);
+        if (slot is null) return null;
+        if (slot == "Blue") return "dev";
+
+        var name = string.IsNullOrWhiteSpace(branch) || branch == "(detached HEAD)" ? "detached" : Regex.Replace(branch.Trim(), @"^[^/]+/", "");
+        return time is null ? name : $"{name}-{time.Value.ToString("h:mm", CultureInfo.InvariantCulture)}";
+    }
+
+    /// <summary>Tray tooltip and menu text. Slot copies lead with their label so a clip only drops the hotkey end.</summary>
+    internal static string FormatTrayText(string? slotName, string? branch, DateTimeOffset? time, string? status)
+    {
+        if (FormatDevCopyLabel(slotName, branch, time) is not { } label)
+            return status is null ? DisplayName : $"{DisplayName} · {status}";
+
+        var text = status is null ? $"{Name} - {label}" : $"{Name} - {label} - {status}";
+        return text.Length <= TrayTextMaxLength ? text : text[..TrayTextMaxLength];
+    }
+
+    /// <summary>Tray text for this process's active slot and build stamp.</summary>
+    public static string TrayText(string? status = null) =>
+        FormatTrayText(_activeSlotName, BuildBranch, BuildTime?.ToLocalTime(), status);
+
     /// <summary>Returns the canonical slot name only for one of the six assigned colors.</summary>
     internal static string? ResolveSlotName(string? name)
     {

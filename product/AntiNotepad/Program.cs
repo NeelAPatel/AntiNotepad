@@ -50,13 +50,11 @@ internal static class Program
         using var instance = new SingleInstanceService(RequestShow, instanceId, RequestQuit);
         if (!instance.IsPrimary) return 0;
 
-        // The new identity lock is held before moving the default folder, so two new launches cannot race.
+        // App home is the custom dev folder or %LOCALAPPDATA%\AntiNotepad. The identity lock is already held, so the
+        // first-run notes move below cannot race a second launch.
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var migratedHome = DefaultDataFolderMigration.Resolve(localAppData, customDataFolder);
-        var appHome = migratedHome.Folder;
+        var appHome = usesCustomData ? customDataFolder! : Path.Combine(localAppData, AppInfo.DataFolderName);
         log.SetHome(appHome);
-        if (migratedHome.Error is { } migrationError) log.Write(migrationError);
-        if (!usesCustomData) Startup.MigrateLegacy(log.Write);
 
         var documents = usesCustomData ? "" : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         NotesLocationResolution notes;
@@ -241,7 +239,7 @@ public sealed class App : Application
             _tray = new Tray(window.ShowResident, () => { window.ShowResident(); window.NewNote(); }, window.OpenSettings, window.Quit,
                 () => _store.Data.Slots.Select(n => (n.Title, !n.IsEmpty)).ToList(),
                 slot => { window.ShowResident(); if (_store.Data.ViewSlot != slot) window.OpenSlot(slot); });
-            window.HotkeyStatusChanged += status => _tray.Tooltip = $"{AppInfo.DisplayName} · {status}";
+            window.HotkeyStatusChanged += status => _tray.Tooltip = AppInfo.TrayText(status);
             window.InstallHooks();
             _launch.Attach(window);
             if (!_launch.StartHidden) window.ShowResident();
