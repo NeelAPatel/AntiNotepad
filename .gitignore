@@ -1,4 +1,7 @@
 .claude/atlas/
+tools/atlas/graph/
+tools/atlas/cache/
+__pycache__/
 .claude/worktrees/
 .claude/settings.local.json
 
