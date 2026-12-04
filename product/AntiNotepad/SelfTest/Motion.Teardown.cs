@@ -226,7 +226,7 @@ internal static partial class SelfTest
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, _ => { });
         var window = new UI.Settings.SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes) { ShowActivated = false, ShowInTaskbar = false };
         var pageHost = (Border)DataSafetyFixture.Get(window, "_pageHost")!;
-        var identity = new UI.Settings.SettingsWindow.FocusIdentity(true, "focus", 0);
+        var identity = new UI.Settings.FocusRestore.FocusIdentity(true, "focus", 0);
         var focusQueries = 0;
         var morphStarts = 0;
         try

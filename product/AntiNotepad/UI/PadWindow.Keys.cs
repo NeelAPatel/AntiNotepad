@@ -1,13 +1,13 @@
-using AntiNotepad.UI.Settings;
 // Routes pad commands, overlays, and settings changes from keyboard and chrome actions.
-using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Media;
-using Avalonia.Threading;
 using AntiNotepad;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
+using AntiNotepad.UI.Settings;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace AntiNotepad.UI;
 

@@ -550,11 +550,11 @@ internal static partial class SelfTest
         var unnamedFocus = new Button();
         Avalonia.Automation.AutomationProperties.SetName(namedFocus, "Example option");
         Control[] focusOptions = [firstFocus, namedFocus, unnamedFocus];
-        Expect(ReferenceEquals(UI.Settings.SettingsWindow.FocusTarget(focusOptions, UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)), namedFocus)
-            && ReferenceEquals(UI.Settings.SettingsWindow.FocusTarget(focusOptions, UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)), unnamedFocus)
-            && ReferenceEquals(UI.Settings.SettingsWindow.FocusTarget(focusOptions, UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, null)), firstFocus)
-            && UI.Settings.SettingsWindow.FocusTarget([firstFocus], UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)) is null
-            && UI.Settings.SettingsWindow.FocusTarget([firstFocus], UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)) is null, "Settings focus name, index and empty focus");
+        Expect(ReferenceEquals(UI.Settings.FocusRestore.FocusTarget(focusOptions, UI.Settings.FocusRestore.IdentifyFocus(focusOptions, namedFocus)), namedFocus)
+            && ReferenceEquals(UI.Settings.FocusRestore.FocusTarget(focusOptions, UI.Settings.FocusRestore.IdentifyFocus(focusOptions, unnamedFocus)), unnamedFocus)
+            && ReferenceEquals(UI.Settings.FocusRestore.FocusTarget(focusOptions, UI.Settings.FocusRestore.IdentifyFocus(focusOptions, null)), firstFocus)
+            && UI.Settings.FocusRestore.FocusTarget([firstFocus], UI.Settings.FocusRestore.IdentifyFocus(focusOptions, unnamedFocus)) is null
+            && UI.Settings.FocusRestore.FocusTarget([firstFocus], UI.Settings.FocusRestore.IdentifyFocus(focusOptions, namedFocus)) is null, "Settings focus name, index and empty focus");
         var seen = new HashSet<(UI.ShortcutScope Scope, UI.ShortcutGesture Gesture)>();
         foreach (var definition in UI.ShortcutMap.Definitions)
         {

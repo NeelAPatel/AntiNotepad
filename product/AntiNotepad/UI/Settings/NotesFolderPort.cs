@@ -6,7 +6,6 @@ namespace AntiNotepad.UI.Settings;
 /// <summary>Supplies app operations to the notes-folder workflow.</summary>
 internal sealed class NotesFolderPort(ISettingsHost host, NotesSession notes) : INotesFolderPort
 {
-    public string DataFolder => notes.DataFolder;
     public string? LocationError => notes.NotesLocationError;
     public string? SaveNotes()
     {

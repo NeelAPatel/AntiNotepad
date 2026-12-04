@@ -53,6 +53,9 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `product/AntiNotepad/UI/Settings/SettingsEntry.cs`
 - `product/AntiNotepad/UI/SettingsEntry.cs`
 - `product/AntiNotepad/UI/Settings/FocusRestore.cs`
+- `product/AntiNotepad/UI/Settings/SettingsWindow.Shortcuts.cs`
+- `product/AntiNotepad/UI/Settings/SettingsWindow.Notes.cs`
+- `product/AntiNotepad/UI/Settings/SettingsWindow.Search.cs`
 - `product/AntiNotepad/Model/Notes/NotesFolderWorkflow.cs`
 - `product/AntiNotepad/UI/Settings/NotesFolderPort.cs`
 - `product/AntiNotepad/UI/Settings/Pages/ThemePage.cs`
@@ -84,6 +87,8 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `.coord/tasks/A39c-settings-split-b4.md`
 - `.coord/reports/A39c-settings-split-b5.md`
 - `.coord/tasks/A39c-settings-split-b5.md`
+- `.coord/reports/A39c-settings-split-b6.md`
+- `.coord/tasks/A39c-settings-split-b6.md`
 - `.coord/reports/A39c-settings-split-b3c.md`
 - `.coord/tasks/A39c-settings-split-b3c.md`
 - `.coord/reports/A39c-settings-split-b3b.md`
@@ -138,3 +143,6 @@ None yet; rows only if a bug surfaces.
 
 ## Approve
 User, 2026-12-04: "approving A39c's revised plan." (r2). Earlier, 2026-11-24, old plan: "Approve but i want to see the exact file layout after".
+
+## Plan change r2c (2026-12-04, item chat)
+Window was 753 lines after b5. To reach 600 without moving window state into `SettingsContext` (the b3a entanglement), b6 moves the shortcut and notes adapters (and search if needed) into partial files `SettingsWindow.Shortcuts.cs`, `.Notes.cs`, `.Search.cs`, the same way `SettingsWindow.Parts.cs` already splits. They hold UI wiring only; decisions stay in `Model/`. b6 also takes the b5 design-review nits, header/using order, and the doc paths.

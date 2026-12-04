@@ -1,9 +1,9 @@
-using AntiNotepad.UI.Settings;
 // Checks shortcut decisions made by the Settings window.
-using System.Reflection;
 using AntiNotepad.Model;
 using AntiNotepad.Model.Shortcuts;
 using AntiNotepad.UI;
+using AntiNotepad.UI.Settings;
+using System.Reflection;
 
 namespace AntiNotepad;
 

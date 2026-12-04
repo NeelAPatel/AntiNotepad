@@ -1,14 +1,4 @@
-using AntiNotepad.UI.Settings;
 // Checks Settings-window composition and search without opening a window.
-using System.Reflection;
-using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
-using Avalonia.Media;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
@@ -18,6 +8,16 @@ using AntiNotepad.UI.Controls.Inputs;
 using AntiNotepad.UI.Controls.Lists;
 using AntiNotepad.UI.Controls.Settings;
 using AntiNotepad.UI.Motion;
+using AntiNotepad.UI.Settings;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using System.Reflection;
 
 namespace AntiNotepad;
 
@@ -247,14 +247,14 @@ internal static partial class SelfTest
             Prepare("theme", s => { s.Theme = "light"; s.CaretStyle = "bar"; s.Material = "acrylic"; s.OpenAt = "remember"; s.Accent = null; });
             var caretPalette = fixture.Pad.CurrentPalette;
             var caretOld = Tile(Page(), "Bar");
-            var caretFocus = SettingsWindow.IdentifyFocus(PageFocusables(Page()), TileButton(caretOld));
+            var caretFocus = FocusRestore.IdentifyFocus(PageFocusables(Page()), TileButton(caretOld));
             TileButton(Tile(Page(), "Block")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             var caretNewPage = Page();
             var caret = Tile(caretNewPage, "Block");
             var caretFrames = frames.ToArray();
             var caretFade = SampleTileFade(caret, oldSelected: false, caretPalette, caretFrames);
-            var caretRestore = SettingsWindow.FocusTarget(PageFocusables(caretNewPage), caretFocus);
+            var caretRestore = FocusRestore.FocusTarget(PageFocusables(caretNewPage), caretFocus);
             Check(caretFade.StartedAtOld && caretFade.InProgress && caret.Selected && caretRestore is not null,
                 "Caret", $"starts old={caretFade.StartedAtOld}, in-progress={caretFade.InProgress}, focus={caretRestore is not null}");
             Check(ActiveLookFade() is null, "Unchanged look skips the overlay", ActiveLookFade()?.ToString() ?? "no active overlay");
@@ -397,13 +397,13 @@ internal static partial class SelfTest
             Prepare("system", s => { s.OpenAt = "remember"; });
             var openAtPage = Page();
             var openAtOld = Tile(openAtPage, "Where I left it");
-            var openAtFocus = SettingsWindow.IdentifyFocus(PageFocusables(openAtPage), TileButton(openAtOld));
+            var openAtFocus = FocusRestore.IdentifyFocus(PageFocusables(openAtPage), TileButton(openAtOld));
             TileButton(Tile(openAtPage, "Center")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             var center = Tile(Page(), "Center");
             var openAtFrames = frames.ToArray();
             var openAtFade = SampleTileFade(center, oldSelected: false, fixture.Pad.CurrentPalette, openAtFrames);
-            var openAtRestore = SettingsWindow.FocusTarget(PageFocusables(Page()), openAtFocus);
+            var openAtRestore = FocusRestore.FocusTarget(PageFocusables(Page()), openAtFocus);
             Check(openAtFade.StartedAtOld && openAtFade.InProgress && center.Selected && openAtRestore is not null,
                 "Open at", $"starts old={openAtFade.StartedAtOld}, in-progress={openAtFade.InProgress}, focus={openAtRestore is not null}");
 
@@ -431,7 +431,7 @@ internal static partial class SelfTest
                 var modeBeforeTag = modeBefore.Tag as string;
                 var modeBeforeY = Page().GetLogicalDescendants().OfType<SettingsGroup>()
                     .Single(group => group.GetLogicalDescendants().OfType<SettingsItem>().Any(item => item.StableKey == "Mode")).Bounds.Y + modeBefore.Bounds.Y;
-                var focusIdentity = SettingsWindow.IdentifyFocus(PageFocusables(Page()), targetBefore);
+                var focusIdentity = FocusRestore.IdentifyFocus(PageFocusables(Page()), targetBefore);
                 targetBefore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var attachedPage = Page();
                 var attachedTarget = NamedButtonStarting(attachedPage, targetPalette.Name);
@@ -461,7 +461,7 @@ internal static partial class SelfTest
                 var expectedLabel = targetPalette.Ink;
                 var labelProgress = paletteFade?.LabelColor == expectedLabel && label.Foreground is SolidColorBrush labelBrush && labelBrush.Color == expectedLabel;
                 var dotsStable = PictureDots(target, ChromeTokens.Size.PaletteDotSize).SequenceEqual(targetDotsBefore);
-                var focusRestored = SettingsWindow.FocusTarget(PageFocusables(newPage), focusIdentity) is not null;
+                var focusRestored = FocusRestore.FocusTarget(PageFocusables(newPage), focusIdentity) is not null;
                 var restyled = !Equals(oldWindowPalette, newPalette);
                 paletteOk &= !targetWasSelected && seededOld && restyled && frames.Count > 0 && ringProgress && labelProgress && dotsStable && focusRestored;
                 paletteOk &= paletteOverlayAttached && paletteOverlayMid && modePersistent;
@@ -480,7 +480,7 @@ internal static partial class SelfTest
             var accentTargetDots = PictureDots(accentButton, ChromeTokens.Size.AccentDotSize);
             var oldAccentPalette = fixture.Pad.CurrentPalette;
             var accentWasSelected = SettingsSelectionFade.For(accentButton)?.Selected == true;
-            var accentFocus = SettingsWindow.IdentifyFocus(PageFocusables(accentPage), accentButton);
+            var accentFocus = FocusRestore.IdentifyFocus(PageFocusables(accentPage), accentButton);
             accentButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var accentAttachedPage = Page();
             var accentAttached = NamedButtonStarting(accentAttachedPage, "Accent Blue");
@@ -502,7 +502,7 @@ internal static partial class SelfTest
             var accentRingProgress = accentFade?.SelectionRingColor == accentMid;
             var accentOverlayMid = accentOverlay is not null && accentOverlay.Opacity > 0 && accentOverlay.Opacity < 1;
             var accentPictureStable = PictureDots(accentNew, ChromeTokens.Size.AccentDotSize).SequenceEqual(accentTargetDots);
-            var accentFocusRestored = SettingsWindow.FocusTarget(PageFocusables(accentNewPage), accentFocus) is not null;
+            var accentFocusRestored = FocusRestore.FocusTarget(PageFocusables(accentNewPage), accentFocus) is not null;
             var accentRestyled = !Equals(oldAccentPalette, accentPalette);
             foreach (var frame in frames.ToArray()) frame(1);
             var accentOverlayRemoved = accentOverlay is null || accentOverlayRoot?.Children.Contains(accentOverlay) == false

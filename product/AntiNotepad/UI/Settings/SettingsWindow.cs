@@ -1,7 +1,20 @@
-using AntiNotepad.Model.Notes;
-using AntiNotepad.UI.Settings.Parts;
 // Builds the grouped Settings pages and their live controls.
+using AntiNotepad;
+using AntiNotepad.Editor;
+using AntiNotepad.Model;
+using AntiNotepad.Model.Notes;
+using AntiNotepad.Model.Shortcuts;
+using AntiNotepad.Motion;
+using AntiNotepad.Platform;
+using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Inputs;
+using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Controls.Toggles;
+using AntiNotepad.UI.Motion;
+using AntiNotepad.UI.Settings.Parts;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
@@ -9,22 +22,9 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Avalonia.Automation;
-using Avalonia.Platform.Storage;
-using AntiNotepad;
-using AntiNotepad.Model;
-using AntiNotepad.Model.Shortcuts;
-using AntiNotepad.Editor;
-using AntiNotepad.Motion;
-using AntiNotepad.Platform;
-using AntiNotepad.Theme;
-using AntiNotepad.UI.Controls.Toggles;
-using AntiNotepad.UI.Controls.Inputs;
-using AntiNotepad.UI.Controls.Buttons;
-using AntiNotepad.UI.Controls.Settings;
-using AntiNotepad.UI.Motion;
 
 namespace AntiNotepad.UI.Settings;
 
@@ -70,7 +70,7 @@ internal sealed partial class SettingsWindow : Window
     private Palette? _stylesPalette;
     private string? _searchQuery;
     private bool _recordSettingsCards, _closed;
-    private FocusIdentity? _focusBeforeSet;
+    private FocusRestore.FocusIdentity? _focusBeforeSet;
     private LayoutMorph? _layoutMorph;
     private LookState? _renderedLook;
     private LookFade? _lookFade;
@@ -260,8 +260,6 @@ internal sealed partial class SettingsWindow : Window
         finally { _layoutMorph = priorMorph; }
     }
 
-    internal readonly record struct FocusIdentity(bool HadFocus, string? Name, int Index, bool KeyboardVisible = false);
-
     private Control[] PageControls() => _scroll.Content is Control page
         ? page.GetVisualDescendants().OfType<Control>()
             .Concat(page.GetLogicalDescendants().OfType<Control>())
@@ -269,20 +267,11 @@ internal sealed partial class SettingsWindow : Window
             .Where(control => control.Focusable && control.IsVisible && control.IsEffectivelyEnabled).ToArray()
         : [];
 
-    /// <summary>Captures a control's accessible name or its position before a rebuild.</summary>
-    internal static FocusIdentity IdentifyFocus(IReadOnlyList<Control> controls, Control? focused)
-    {
-        var index = -1;
-        for (var i = 0; i < controls.Count; i++)
-            if (ReferenceEquals(controls[i], focused)) { index = i; break; }
-        return new FocusIdentity(focused is not null, focused is null ? null : AutomationProperties.GetName(focused), index, focused?.Classes.Contains(":focus-visible") == true);
-    }
-
-    private FocusIdentity CaptureFocus(IReadOnlyList<Control> controls) =>
-        IdentifyFocus(controls, FocusManager?.GetFocusedElement() as Control);
+    private FocusRestore.FocusIdentity CaptureFocus(IReadOnlyList<Control> controls) =>
+        FocusRestore.IdentifyFocus(controls, FocusManager?.GetFocusedElement() as Control);
 
     /// <summary>Rebuilds controls and restores their previous focus after attachment.</summary>
-    internal void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null, Action? afterLayout = null)
+    internal void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusRestore.FocusIdentity? identity = null, Action? afterLayout = null)
     {
         if (_closed) return;
         controls ??= PageControls;
@@ -292,26 +281,11 @@ internal sealed partial class SettingsWindow : Window
         {
             if (_closed) return;
             afterLayout?.Invoke();
-            var target = FocusTarget(controls(), focus);
+            var target = FocusRestore.FocusTarget(controls(), focus);
             if (focus.KeyboardVisible) target?.Focus(NavigationMethod.Tab);
             else target?.Focus();
         }, DispatcherPriority.Loaded);
     }
-
-    /// <summary>Finds the named or indexed control, choosing the first only when nothing had focus.</summary>
-    internal static Control? FocusTarget(IReadOnlyList<Control> controls, FocusIdentity focus)
-    {
-        if (!focus.HadFocus) return controls.FirstOrDefault();
-        if (!string.IsNullOrEmpty(focus.Name))
-        {
-            var name = StableFocusName(focus.Name);
-            return controls.FirstOrDefault(control => StableFocusName(AutomationProperties.GetName(control)) == name);
-        }
-        return focus.Index >= 0 && focus.Index < controls.Count ? controls[focus.Index] : null;
-    }
-
-    /// <summary>Ignores the selected suffix when restoring focus after a picture choice changes.</summary>
-    private static string? StableFocusName(string? name) => name?.EndsWith(", selected", StringComparison.Ordinal) == true ? name[..^10] : name;
 
     // ---------- frame ----------
 
@@ -385,7 +359,7 @@ internal sealed partial class SettingsWindow : Window
             var hadSearch = _find.Text is { Length: > 0 };
             if (!hadSearch && _section == target && _pageHost.Child is not null) return;
             Control[] RailControls() => _sidebar.Buttons.Cast<Control>().ToArray();
-            var focus = IdentifyFocus(RailControls(), _sidebar.Buttons[index]);
+            var focus = FocusRestore.IdentifyFocus(RailControls(), _sidebar.Buttons[index]);
             RebuildWithFocus(() =>
             {
                 if (hadSearch) _find.Text = "";
@@ -620,134 +594,5 @@ internal sealed partial class SettingsWindow : Window
         if (!any) page.Children.Add(Controls.UiText.Create($"No setting matches “{query}”.", _p.Muted, Typography.Body));
         return page;
     }
-
-    /// <summary>Validates a recorded key and resolves any same-scope ownership conflict.</summary>
-    internal bool ApplyShortcut(ShortcutDefinition definition, string text)
-    {
-        var blocked = ShortcutMap.BlockedReason(text, S, definition) is not null;
-        var other = _shortcuts.FindConflict(definition.Id, text);
-        switch (ShortcutBindings.Decide(text, blocked, other is not null))
-        {
-            case ShortcutApply.Refused: return false;
-            case ShortcutApply.NeedsConfirm:
-                ConfirmShortcutTake(definition, text, other!);
-                return true;
-            default:
-                SaveShortcut(definition.Id, text);
-                return true;
-        }
-    }
-
-    /// <summary>Saves one shortcut change and optionally clears the previous owner.</summary>
-    private void SaveShortcut(string id, string text, string? clearId = null)
-    {
-        var definition = ShortcutMap.Definitions.First(item => item.Id == id);
-        var cleared = clearId is null ? null : ShortcutMap.Definitions.First(item => item.Id == clearId);
-        _settings.Update(settings => _bindings.Save(settings.ShortcutOverrides, id, text, definition.DefaultKey, clearId, cleared?.DefaultKey));
-        _shortcuts.Refresh(S);
-        AfterSet(rows: true);
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_closed) return;
-            if (_pageHost.Child is not Control page) return;
-            var host = page.GetLogicalDescendants().OfType<ContentControl>()
-                .FirstOrDefault(control => AutomationProperties.GetName(control) == id && control.Tag is HotkeyRecorder);
-            (host?.Tag as HotkeyRecorder)?.FocusChange();
-        }, DispatcherPriority.Loaded);
-    }
-
-    /// <summary>Removes a saved override so one action returns to its default.</summary>
-    internal void ResetShortcut(string id)
-    {
-        _settings.Update(settings => _bindings.Reset(settings.ShortcutOverrides, id));
-        _shortcuts.Refresh(S);
-        AfterSet(rows: true);
-    }
-
-    /// <summary>Removes every saved override so all actions return to their defaults.</summary>
-    internal void ResetAllShortcuts()
-    {
-        _settings.Update(settings => _bindings.ResetAll(settings.ShortcutOverrides));
-        _shortcuts.Refresh(S);
-        AfterSet(rows: true);
-    }
-
-    /// <summary>Restores the overrides saved by the most recent reset.</summary>
-    internal void UndoShortcutReset()
-    {
-        if (_bindings.UndoTarget is null) return;
-        _settings.Update(settings => _bindings.Undo(settings.ShortcutOverrides));
-        _shortcuts.Refresh(S);
-        AfterSet(rows: true);
-    }
-
-    /// <summary>Asks before moving a key from its current action to another action.</summary>
-    private async void ConfirmShortcutTake(ShortcutDefinition definition, string text, ShortcutDefinition owner)
-    {
-        var dialog = new Window
-        {
-            Title = "Shortcut already in use",
-            Width = ChromeTokens.Size.ShortcutDialogWidth,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = new SolidColorBrush(_p.Canvas),
-            Content = new StackPanel
-            {
-                Margin = new Thickness(Space.Xl),
-                Spacing = Space.L,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = $"{text} is assigned to {owner.Name}. Give it to {definition.Name}? The other action will have no shortcut.",
-                        TextWrapping = TextWrapping.Wrap,
-                        Foreground = new SolidColorBrush(_p.Ink),
-                    },
-                },
-            },
-        };
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Space.S };
-        actions.Children.Add(TextButton("Cancel", () => dialog.Close(false)));
-        actions.Children.Add(TextButton("Take shortcut", () => dialog.Close(true), primary: true));
-        ((StackPanel)dialog.Content!).Children.Add(actions);
-        if (await dialog.ShowDialog<bool>(this)) SaveShortcut(definition.Id, text, owner.Id);
-    }
-
-    internal async void ChooseNotesFolder()
-    {
-        try
-        {
-            var selected = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose notes folder", AllowMultiple = false });
-            var folder = selected.FirstOrDefault()?.Path.LocalPath;
-            if (_notesFolder.Choose(folder, _notes.DataFolder)) Refresh();
-        }
-        catch (Exception ex) { _notesFolder.ChooseFailed(ex.Message); Refresh(); }
-    }
-
-    internal void MoveNotes(string target)
-    {
-        _notesFolder.Move(new NotesFolderPort(_host, _notes), target);
-        Refresh();
-    }
-
-    internal void UseFolder(string target)
-    {
-        _notesFolder.UseFolder(new NotesFolderPort(_host, _notes), target);
-        Refresh();
-    }
-
-    internal void OpenNotesFolder() => OpenFolder(_notes.DataFolder);
-
-    internal void OpenFolder(string path)
-    {
-        try
-        {
-            if (!Directory.Exists(path)) { _host.Toast($"Folder is unavailable · {path}"); return; }
-            DesktopPlatform.OpenFolder(path);
-        }
-        catch (Exception ex) { _host.Toast("Couldn't open folder · " + ex.Message); }
-    }
-
 
 }

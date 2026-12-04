@@ -531,6 +531,8 @@ internal static partial class SelfTest
         port.UseSucceeds = true;
         workflow.UseFolder(port, target);
         Check(workflow.Pending is null && workflow.Error is null && workflow.Success == "next start" && workflow.Notice is null && workflow.RestartPending, "next-start success");
+        port.MoveSucceeds = true; workflow.Move(port, target);
+        Check(workflow.RestartPending, "move preserves restart pending");
         var state = (workflow.Pending, workflow.Error, workflow.Success, workflow.Notice, workflow.RestartPending);
         Check(!workflow.Choose(null, current) && !workflow.Choose("  ", current)
             && !workflow.Choose(current.ToUpperInvariant() + Path.DirectorySeparatorChar, current)
@@ -545,9 +547,11 @@ internal static partial class SelfTest
             && workflow.Notice is null && !workflow.RestartPending, "next-start failure");
         port.UseSucceeds = true;
         workflow.UseFolder(port, target);
+        workflow.Choose(target, current);
+        workflow.ChooseFailed("picker failed");
         workflow.Cancel();
-        Check(workflow.Pending is null && workflow.Error is null && workflow.Success == "next start"
-            && workflow.Notice is null && !workflow.RestartPending, "cancel preserves success");
+        Check(workflow.Pending is null && workflow.Error is null && workflow.Success is null
+            && workflow.Notice is null && !workflow.RestartPending, "cancel clears pending and error");
         report = failures.Count == 0 ? "folder workflow decisions" : string.Join("; ", failures);
         return failures.Count == 0;
     }
@@ -559,7 +563,6 @@ internal static partial class SelfTest
         internal string? SaveError;
         internal bool MoveSucceeds = true;
         internal bool UseSucceeds;
-        public string DataFolder => "current";
         public string? LocationError { get; set; }
         public string? SaveNotes() { Calls.Add("save"); return SaveError; }
         public bool TryMove(string target, out string message)

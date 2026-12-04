@@ -4,7 +4,6 @@ namespace AntiNotepad.Model.Notes;
 /// <summary>Provides the app operations needed to change the notes folder.</summary>
 internal interface INotesFolderPort
 {
-    string DataFolder { get; }
     string? SaveNotes();
     bool TryMove(string target, out string message);
     string? LocationError { get; }

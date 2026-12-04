@@ -1,11 +1,11 @@
-using AntiNotepad.UI.Settings;
 // Checks the visible Settings section order and page headings.
-using System.Reflection;
-using Avalonia.Controls;
-using Avalonia.LogicalTree;
 using AntiNotepad.Model;
 using AntiNotepad.UI;
 using AntiNotepad.UI.Controls.Settings;
+using AntiNotepad.UI.Settings;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using System.Reflection;
 
 namespace AntiNotepad;
 
