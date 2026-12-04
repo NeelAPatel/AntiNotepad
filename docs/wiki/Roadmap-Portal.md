@@ -26,6 +26,8 @@ Without `-Background`, the server runs in the current console until you stop it 
 
 ## Shut down
 
+Roadmap runs on port 47811, with Work Atlas at `/atlas/`. Stop the Atlas Python process separately, as Roadmap `-Stop` leaves it running.
+
 | Goal | Command |
 |---|---|
 | Stop the server | `pwsh -NoProfile -File tools/roadmap-serve.ps1 -Stop` |
