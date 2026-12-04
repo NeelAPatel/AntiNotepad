@@ -9,7 +9,7 @@ Show speed is the app's top priority. This is the number later A39 steps must no
 - Not measured: hide speed, first rendered frame, typing latency. Adding a hide timing is a separate item (product code, Medium).
 
 ## Re-run (offline, dev copy only)
-Never use the installed copy and never run `--quit` without `ANTINOTEPAD_DATA`. The log is the slot's `Documents\AntiNotepadDevelopment\<label>ntinotepad.log` (see Known defect below).
+Never use the installed copy and never run `--quit` without `ANTINOTEPAD_DATA`. The log is the slot's `Documents\AntiNotepadDevelopment\<label>/antinotepad.log` (see Known defect below).
 1. Close other apps that take focus, set Settings > Open at to `remember`, leave the machine idle.
 2. In the checkout: `pwsh -NoProfile -File tools/dev.ps1`. Check the dev badge, the printed EXE and DATA paths, and the slot color.
 3. Let the pad sit hidden for 30 seconds.
@@ -35,6 +35,6 @@ Dev copy, Red slot, `open-at=remember`, 20 presses with the first dropped. Machi
 
 2026-12-04 runs: Green slot (A44-dev-copy-identity colors), product code equal to dev `ed42b3b0`, three fresh launches, `open-at=remember`, run by the A39c-settings-split item chat. More than 19 samples in a session means the pad sometimes hid on its own between presses, so a "hide" press showed it again; each such sample is still a real hotkey-to-focus time. Old vs new (median of medians 23.5 to 28.5 ms, worst p95 31.7 to 39.7 ms) is not a regression verdict: the old numbers ran with broken animations, and A40 changed the chrome; cause of the gap not measured.
 
-Known defect: since A44 the dev log lives in `Documents\AntiNotepadDevelopment\<label>ntinotepad.log`, but `tools/speed-baseline.ps1 -Run` still reads `build/testdata/antinotepad.log`. Until fixed, press with the same loop and read the slot log with `-Parse <log>`.
+Known defect: since A44 the dev log lives in `Documents\AntiNotepadDevelopment\<label>/antinotepad.log`, but `tools/speed-baseline.ps1 -Run` still reads `build/testdata/antinotepad.log`. Until fixed, press with the same loop and read the slot log with `-Parse <log>`.
 
 Earlier single sample: installed copy 14 ms (2026-11-06, no method recorded). The dev copy runs slower than the installed one (dev build, test data), so compare dev with dev only.
