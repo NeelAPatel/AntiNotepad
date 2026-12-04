@@ -335,6 +335,8 @@ def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 47813
     atlas.port = port
     server = Server(("127.0.0.1", port), Handler)
+    if not MAP.exists():
+        atlas.request_build("first start")
     threading.Thread(target=atlas.watch, daemon=True).start()
     log(f"Work Atlas at http://127.0.0.1:{port}/index.html (live {'on' if atlas.live else 'off'})")
     try:
