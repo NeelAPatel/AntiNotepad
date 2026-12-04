@@ -1,76 +1,79 @@
-# A39c-settings-split: one file per Settings page behind ISettingsPage, shared controls in UI/Kit/
+# A39c-settings-split: one file per Settings page behind ISettingsPage, Settings-only parts beside it; base controls stay in UI/Controls
 
 Item card (`docs/loop.md`). Child of umbrella `A39-modularity-audit`.
 
 Tier: Medium (notes-folder part High) · settings-sections
-State: approved
+State: approved (re-plan r2)
 Branch: `refactor/A39c-settings-split` in `.claude/worktrees/refactor/A39c-settings-split` (cut from `refactor/A39-modularity-audit`; merges back with --no-ff; created at Approve)
 
 ## Request
 User, 2026-11-24, via Master 8: split `UI/SettingsWindow.cs` (1,016 lines) and `UI/SettingsParts.cs` (698) as in the umbrella map: one file per page (Theme, UI, Editor, Feel, Shortcuts, System, About, Storage) behind an `ISettingsPage` and a registry replacing the `Sections` array; `ShortcutBindings`, `NotesFolderWorkflow`, `FocusRestore`; shared controls one file per control in `UI/Kit/`. Behavior must not change. Goal: a page is added or removed by registering one type. Done: Settings looks and behaves identically (user hand test in the dev copy), selftests and gate pass, each new class that holds a decision has a check that fails before and passes after, the `tools/size-exceptions.tsv` lines for both files removed.
+Re-plan (2026-12-04): umbrella rebased onto dev `ed42b3b0` with A40-ui-library merged (Kit retired, base controls in `UI/Controls/`). First approval (2026-11-24, "Approve but i want to see the exact file layout after") covered the old plan only.
 
 ## Findings
-Source: Codex terra read-only audit, `.coord/reports/A39c-settings-split-audit.md` (it flagged the control-caller and storage-failure inventory as incomplete; commit step 1 closes both).
-- **Kind and why:** process (refactor, no behavior change). The two files are one class in two partials, so every private field is shared; a page cannot be added without editing both.
-- **Now:** static `Sections` (Theme, UI, Editor, Feel, System, Shortcuts, Storage, About) plus a separate `BuildSection` switch: two places per page (`SettingsWindow.cs:32`, `:362`). Shared state: `_p`, `_searchQuery`, static `Expanded`, `_segmentPositions`, `_controlTitle`, one `_preview` reparented between Editor and Feel, `_settings`/`_host`/`_notes`. Controls are private members only Settings uses; selftests reach `Seg`, `TextButton`, `PaletteChips`, `AccentDots`, `BuildSection` by reflection (`SelfTest/UI.cs:420`).
-- **Notes folder:** the heavy logic already lives in `NotesSession`/`NotesLocation` (two saves, verify, pointer, retention). The Settings part (`SettingsWindow.cs:901-1000`) is picker, pending/error/notice state and callbacks. Keep the call order exactly. `IsSameOrNestedPath` has no caller.
-- **Where / Risk:** (1) notes folder order of saves and pointer; (2) search and rebuild coupling (tags, expanders, scroll, focus); (3) lifetimes of `Expanded`, segment cache, single preview; (4) reflection strings and `Layers` setter allowances by exact type and method name; (5) gate Scope, design-exception and contract rows keyed to old paths.
-- **Tier:** Medium confirmed; notes-folder step High (design review).
+Source: own scout 2026-12-04 on umbrella tip `feb5c2db`; first Codex audit `.coord/reports/A39c-settings-split-audit.md` still holds for shortcut, focus and notes-folder logic.
+- **Kind and why:** process (refactor, no behavior change). Settings is still one partial class over three files, so every field is shared and a page needs edits in two places.
+- **Now:** `SettingsWindow.cs` 1,243 lines (size line 8), `SettingsWindow.Parts.cs` 359, `SettingsWindow.Experimental.cs` 53, `SettingsEntry.cs` 25. Nine pages: static `Sections` (`SettingsWindow.cs:38`) plus a `BuildSection` switch (`:427`). New since the first plan: Experimental page, `LayoutMorph`/`LookFade` rebuild motion, `SettingsEntry` records collected before controls are built.
+- **Base controls already moved by A40:** `UI/Controls/Settings/` holds sidebar, item, sub-item, group, expander, tile, header, columns; `UI/Controls/Toggles` segmented and toggle; `Lists/ChoiceField`; `Inputs/TextField`. What is left in `Parts.cs`: thin wrappers (`Choices`, `Dropdown`, `ReadOnlyPath`, `Tile`, `Heading`, `Group`), segment-position helpers, theme pickers (`PaletteChips`, `AccentDots`), drawn pictures and icons.
+- **Where / Risk:** (1) notes-folder call order (`:1128-1216`; heavy logic in `NotesSession`); (2) rebuild coupling: search, morph, look fade, focus, scroll; (3) lifetimes of static `_section` and `Expanded`, segment cache, single preview; (4) `Layers` setter allowance names `SettingsWindow` methods `ThemePage`..`ExperimentalPage` (`SelfTest/Layers.cs:182`); UI and Design selftests reflect `RebuildWithFocus` and others; (5) `design-exceptions.tsv` rows keyed to `Parts.cs` and `SettingsWindow.cs`.
+- **Neighbors:** A43-theme-settings-revamp rebuilds palettes and accents after this item; the Theme page moves as is.
+- **Tier:** Medium; notes-folder step High (design review).
 
 ## Plan
-- **After:** `SettingsWindow` keeps chrome, navigation, search and rebuild (about 400 lines). A `SettingsContext` owns what pages share (palette, search query, expanded set, segment cache, preview, `Set`). Each page is `UI/Settings/Pages/<Name>Page.cs` implementing `ISettingsPage` (Id, Name, Icon, Build); `SettingsPages` is the one registry replacing `Sections` and the `BuildSection` switch. Same order, same look.
-- **Decided without you (item chat, 2026-11-24):** no partial classes (map rule 2), so shared state moves into `SettingsContext`. Controls: one file per control family (about 14, not 33). `IsSameOrNestedPath` moves unchanged and is flagged for later. Shortcut and focus decisions get characterization checks first; the moves themselves stay pure.
-- **Commits (each builds, selftest output equal):** 1 characterization checks (focus, shortcut conflict/reset/undo, folder order and failure messages, page order). 2 pictures and icons to `UI/Kit/`. 3 stateful controls plus `SettingsContext`. 4 `ISettingsPage`, registry, About first, then one page per commit. 5 `ShortcutBindings`, `FocusRestore`. 6 `NotesFolderWorkflow` (High: design review). 7 drop both size lines, fix exception and contract rows, selftest reflection, `Layers` allowances.
-- **Must not change:** page order, looks, search, scroll, focus, animation timing, notes-folder behavior, design snapshot hash.
-- **Test plan:** new `SelfTest/Settings.cs`: registry lists the eight pages in order and a dummy page registers and shows; shortcut and focus decisions; notes workflow order with disposable folders. Each fails before and passes after. Hand test in the dev copy: every page, search, Editor/Feel preview, shortcut reset and undo, move a folder on a disposable path.
-- **Gates:** gate (Scope, Tokens, Contract, Layers, Format), Codex review, design review for step 6, sorted-moved-lines check per move commit.
-- **Expected time:** several hours of Codex runs; Build starts only after A39b is merged into the umbrella.
-- **Needs from you:** Approve, then tell me when A39b is merged.
+- **After:** `SettingsWindow` keeps window, sidebar, search, rebuild, morph and focus wiring (about 450 lines). `SettingsContext` owns shared state and the entry builders. Each page implements `ISettingsPage` (Id, Name, Icon, Build); `SettingsPages` is the one registry. Base controls stay in `UI/Controls/`; nothing new goes there.
+- **Layout after:**
+```
+UI/SettingsWindow.cs            window, sidebar, search, rebuild, morph, focus wiring
+UI/SettingsEntry.cs             unchanged
+UI/Settings/ISettingsPage.cs    SettingsPages.cs    SettingsContext.cs
+UI/Settings/ShortcutBindings.cs FocusRestore.cs     NotesFolderWorkflow.cs
+UI/Settings/Pages/              Theme Ui Editor Feel System Shortcuts Storage About Experimental (Page.cs each)
+UI/Settings/Parts/ThemePickers.cs     PaletteChips, AccentDots
+UI/Settings/Parts/SettingsPictures.cs CaretPicture, MaterialPicture, PatternSwatch, ScreenPicture
+UI/Settings/Parts/SettingsIcons.cs    Fl, Drawn, DrawnIcon, Mode/Scale/Toolbar/Indent/Cursor icons
+removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size line 8
+```
+- **Decided without you (item chat, 2026-12-04):** groups stay inside page files; registry order is today's sidebar order; `IsSameOrNestedPath` moves unchanged; own scout instead of a second Codex audit.
+- **Commits (each builds, selftest output equal):** 1 characterization checks (focus, shortcut conflict/reset/undo, folder order, registry order). 2 Parts files. 3 `SettingsContext`. 4 `ISettingsPage` and registry, About first, then one page per commit. 5 `ShortcutBindings`, `FocusRestore`. 6 `NotesFolderWorkflow` (design review). 7 size line, design-exception rows, `Layers` allowance, reflection names.
+- **Must not change:** page order, looks, search, morph and fade, scroll, focus, timing, notes-folder behavior, design snapshot hash.
+- **Test plan:** new `SelfTest/Settings.cs`: nine pages in order, a dummy page registers and shows, shortcut and focus decisions, notes order with disposable folders; each fails before, passes after. Hand test in the dev copy: every page, search, Editor/Feel preview, shortcut reset and undo, Experimental toggle, folder move on a disposable path.
+- **Gates:** gate (Scope, Tokens, Contract, Layers, Format), Codex review, design review for commit 6.
+- **Needs from you:** Approve, and Codex model and effort at Build.
 
 ## Files
 - `.coord/tasks/A39c-settings-split.md`
-- `.coord/reports/A39c-settings-split-audit.md`
 - `product/AntiNotepad/UI/SettingsWindow.cs`
-- `product/AntiNotepad/UI/SettingsParts.cs`
+- `product/AntiNotepad/UI/SettingsWindow.Parts.cs`
+- `product/AntiNotepad/UI/SettingsWindow.Experimental.cs`
 - `product/AntiNotepad/UI/Settings/ISettingsPage.cs`
 - `product/AntiNotepad/UI/Settings/SettingsPages.cs`
 - `product/AntiNotepad/UI/Settings/SettingsContext.cs`
 - `product/AntiNotepad/UI/Settings/ShortcutBindings.cs`
-- `product/AntiNotepad/UI/Settings/NotesFolderWorkflow.cs`
 - `product/AntiNotepad/UI/Settings/FocusRestore.cs`
+- `product/AntiNotepad/UI/Settings/NotesFolderWorkflow.cs`
 - `product/AntiNotepad/UI/Settings/Pages/ThemePage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/UiPage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/EditorPage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/FeelPage.cs`
-- `product/AntiNotepad/UI/Settings/Pages/ShortcutsPage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/SystemPage.cs`
-- `product/AntiNotepad/UI/Settings/Pages/AboutPage.cs`
+- `product/AntiNotepad/UI/Settings/Pages/ShortcutsPage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/StoragePage.cs`
+- `product/AntiNotepad/UI/Settings/Pages/AboutPage.cs`
+- `product/AntiNotepad/UI/Settings/Pages/ExperimentalPage.cs`
+- `product/AntiNotepad/UI/Settings/Parts/ThemePickers.cs`
+- `product/AntiNotepad/UI/Settings/Parts/SettingsPictures.cs`
+- `product/AntiNotepad/UI/Settings/Parts/SettingsIcons.cs`
 - `product/AntiNotepad/SelfTest/Settings.cs`
 - `product/AntiNotepad/SelfTest/UI.cs`
 - `product/AntiNotepad/SelfTest/Design.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs`
 - `product/AntiNotepad/SelfTest/Layers.cs`
 - `tools/size-exceptions.tsv`
 - `tools/design-exceptions.tsv`
 - `docs/design-contract.md`
-- `product/AntiNotepad/UI/Kit/SettingsText.cs`
-- `product/AntiNotepad/UI/Kit/SettingsCard.cs`
-- `product/AntiNotepad/UI/Kit/SettingsRow.cs`
-- `product/AntiNotepad/UI/Kit/SettingsExpander.cs`
-- `product/AntiNotepad/UI/Kit/SettingsSearch.cs`
-- `product/AntiNotepad/UI/Kit/SegmentControl.cs`
-- `product/AntiNotepad/UI/Kit/SettingsToggle.cs`
-- `product/AntiNotepad/UI/Kit/SettingsDropdown.cs`
-- `product/AntiNotepad/UI/Kit/SettingsTextButton.cs`
-- `product/AntiNotepad/UI/Kit/ReadOnlyPath.cs`
-- `product/AntiNotepad/UI/Kit/SettingsTile.cs`
-- `product/AntiNotepad/UI/Kit/PaletteChips.cs`
-- `product/AntiNotepad/UI/Kit/AccentDots.cs`
-- `product/AntiNotepad/UI/Kit/SettingsPictures.cs`
-- `product/AntiNotepad/UI/Kit/SettingsIcons.cs`
 
 ## Contracts
 None yet; rows only if a bug surfaces.
 
 ## Approve
-User, 2026-11-24: "Approve but i want to see the exact file layout after"
+User, 2026-12-04: "approving A39c's revised plan." (r2). Earlier, 2026-11-24, old plan: "Approve but i want to see the exact file layout after".
