@@ -28,7 +28,24 @@ internal static partial class SelfTest
             var page = (StackPanel)build.Invoke(window, [ids[i], false, null])!;
             if (page.Children.FirstOrDefault() is not TextBlock heading || heading.Text != names[i]) failures.Add($"{ids[i]} heading");
         }
+        var extra = new ProbePage();
+        var registered = SettingsPages.Create(false).Append(extra).ToArray();
+        var withProbe = new SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes, pages: registered);
+        var probeSidebar = withProbe.GetLogicalDescendants().OfType<SettingsSidebar>().Single();
+        if (!probeSidebar.Labels.Any(label => label.Text == extra.Name)) failures.Add("registered page missing from sidebar");
+        build.Invoke(withProbe, [extra.Id, false, null]);
+        if (!extra.Built) failures.Add("registered page did not build");
+        if (sidebar.Labels.Any(label => label.Text == extra.Name)) failures.Add("unregistered page in sidebar");
         report = failures.Count == 0 ? "nine sidebar sections and headings" : string.Join("; ", failures);
         return failures.Count == 0;
+    }
+    /// <summary>Checks that registration alone makes a page available.</summary>
+    private sealed class ProbePage : ISettingsPage
+    {
+        internal bool Built { get; private set; }
+        public string Id => "probe";
+        public string Name => "Probe";
+        public Icon Icon => Icons.About;
+        public void Build(StackPanel page, SettingsContext context, bool withPreview) => Built = true;
     }
 }

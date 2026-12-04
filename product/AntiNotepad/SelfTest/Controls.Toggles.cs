@@ -218,8 +218,8 @@ internal static partial class SelfTest
             Expect(!ControlContrast.Strict && FieldBorder()?.Color == labBorder, "flipping back restores the lab field border");
         }
         finally { ControlContrast.Strict = false; }
-        var sections = (System.Collections.IEnumerable)typeof(AntiNotepad.UI.Settings.SettingsWindow).GetField("Sections", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
-        Expect(sections.Cast<object>().Last().ToString()!.Contains("experimental"), "Experimental is the last Settings page");
+        var sections = AntiNotepad.UI.Settings.SettingsPages.Create(false);
+        Expect(sections.Last().Id == "experimental", "Experimental is the last Settings page");
 
         Console.WriteLine($"TOGGLE strict contrast: {minimumText:F3}:1 text and {minimumMark:F3}:1 marks across palettes and accents");
         report = failures.Count == 0

@@ -35,17 +35,18 @@ internal sealed partial class SettingsWindow : Window
 {
     private readonly record struct LookState(Palette Palette, string Material, double Tint, double ChromeBox);
 
-    private static readonly (string Id, string Name, Icon Icon)[] Sections =
-    [
-        ("theme", "Theme", Icons.ThemeTab), ("ui", "UI", Icons.UiTab), ("editor", "Editor", Icons.EditorTab),
-        ("feel", "Feel", Icons.FeelTab), ("system", "System", Icons.System), ("shortcuts", "Shortcuts", Icons.Keyboard),
-        ("storage", "Storage", Icons.StorageTab), ("about", "About", Icons.About),
-        ("experimental", "Experimental", Icons.AppData),
-    ];
     // Remembered while AntiNotepad runs: the last section, and which expanders are open (these start open).
     private static string _section = "theme";
     private static readonly HashSet<string> Expanded = ["light-palette", "backing", "toolbar", "scrolling", "switching", "open-at"];
 
+    private readonly IReadOnlyList<ISettingsPage> _pages;
+    private readonly SettingsContext _context;
+    internal SettingsService Service => _settings;
+    internal ShortcutMap Shortcuts => _shortcuts;
+    internal ISettingsHost Host => _host;
+    internal NotesSession Notes => _notes;
+    internal Palette P => _p;
+    internal MotionPreview SharedPreview => _preview;
     private readonly SettingsService _settings;
     private readonly ShortcutMap _shortcuts;
     private readonly ISettingsHost _host;
@@ -74,10 +75,12 @@ internal sealed partial class SettingsWindow : Window
     private Dictionary<string, string>? _shortcutUndoOverrides;
     private Dictionary<string, string>? _shortcutResetOverrides;
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
-    private Model.Settings S => _settings.Current;
+    internal Model.Settings S => _settings.Current;
 
-    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false)
+    public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false, IReadOnlyList<ISettingsPage>? pages = null)
     {
+        _pages = pages ?? SettingsPages.Create(devControls);
+        _context = new SettingsContext(this);
         _settings = settings;
         _shortcuts = new ShortcutMap(settings.Current);
         _smoothScroll = new SmoothScroll(_scroll, Typography.PanelTitle, () => S);
@@ -169,7 +172,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Applies a change to the pad. Only <paramref name="rows"/> changes (an option that shows or hides rows) rebuild the page.</summary>
-    private void Set(System.Action change, bool rows = false)
+    internal void Set(System.Action change, bool rows = false)
     {
         _focusBeforeSet = CaptureFocus(PageControls());
         var priorMorph = _layoutMorph;
@@ -180,7 +183,7 @@ internal sealed partial class SettingsWindow : Window
         finally { _layoutMorph = priorMorph; _focusBeforeSet = null; }
     }
 
-    private void SetLanguageEnabled(string id)
+    internal void SetLanguageEnabled(string id)
     {
         _settings.SetLanguageEnabled(id, !S.DisabledLanguages.Contains(id));
         AfterSet(rows: true);
@@ -278,7 +281,7 @@ internal sealed partial class SettingsWindow : Window
         IdentifyFocus(controls, FocusManager?.GetFocusedElement() as Control);
 
     /// <summary>Rebuilds controls and restores their previous focus after attachment.</summary>
-    private void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null, Action? afterLayout = null)
+    internal void RebuildWithFocus(Action rebuild, Func<Control[]>? controls = null, FocusIdentity? identity = null, Action? afterLayout = null)
     {
         if (_closed) return;
         controls ??= PageControls;
@@ -371,13 +374,13 @@ internal sealed partial class SettingsWindow : Window
             Spacing = Space.M,
         };
         Grid.SetRow(railItems, 1);
-        _sidebar = new SettingsSidebar(_p, Sections.Select(s => s.Name).ToArray(), Sections.Select(s => s.Icon).ToArray());
-        for (var i = 0; i < Sections.Length; i++)
-            AutomationProperties.SetName(_sidebar.Buttons[i], Sections[i].Name + " settings");
+        _sidebar = new SettingsSidebar(_p, _pages.Select(s => s.Name).ToArray(), _pages.Select(s => s.Icon).ToArray());
+        for (var i = 0; i < _pages.Count; i++)
+            AutomationProperties.SetName(_sidebar.Buttons[i], _pages[i].Name + " settings");
         _sidebar.Compact = Width < SettingsTokens.CompactBelow;
         _sidebar.Changed += index =>
         {
-            var target = Sections[index].Id;
+            var target = _pages[index].Id;
             var hadSearch = _find.Text is { Length: > 0 };
             if (!hadSearch && _section == target && _pageHost.Child is not null) return;
             Control[] RailControls() => _sidebar.Buttons.Cast<Control>().ToArray();
@@ -413,7 +416,7 @@ internal sealed partial class SettingsWindow : Window
     private void Show(string section, bool animate = true, bool keepScroll = false)
     {
         _section = section;
-        _sidebar.Selected = Array.FindIndex(Sections, s => s.Id == section);
+        _sidebar.Selected = _pages.ToList().FindIndex(s => s.Id == section);
         var offset = _scroll.Offset;
         var page = BuildSection(section, withPreview: true);
         _smoothScroll.Stop();
@@ -428,24 +431,14 @@ internal sealed partial class SettingsWindow : Window
     {
         _searchQuery = query;
         var page = NewPage();
-        page.Children.Add(Heading(Sections.First(s => s.Id == section).Name));
-        switch (section)
-        {
-            case "theme": ThemePage(page); break;
-            case "ui": UiPage(page); break;
-            case "editor": EditorPage(page, withPreview); break;
-            case "feel": FeelPage(page, withPreview); break;
-            case "system": SystemPage(page); break;
-            case "shortcuts": ShortcutsPage(page); break;
-            case "storage": StoragePage(page); break;
-            case "experimental": ExperimentalPage(page); break;
-            default: AboutPage(page); break;
-        }
+        var selected = _pages.First(s => s.Id == section);
+        page.Children.Add(Heading(selected.Name));
+        selected.Build(page, _context, withPreview);
         return page;
     }
 
     /// <summary>Collects a row's search data and control content before building its shared library item.</summary>
-    private SettingsEntry? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
+    internal SettingsEntry? Row(Func<Control?>? icon, string title, string? description, Func<Control?>? control,
         Func<string?>? describe = null, Func<string, bool>? descriptionMatches = null)
     {
         // resolve -> filter -> capture
@@ -483,7 +476,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Collects a nested row, preserving its search tag and wide-control layout.</summary>
-    private SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null, string? stableKey = null)
+    internal SettingsEntry? SubRow(string? title, Func<Control> control, bool wide = false, string? searchTag = null, string? stableKey = null)
     {
         var tag = searchTag ?? "sub " + title;
         if (!SearchMatches(tag, _searchQuery)) return null;
@@ -492,7 +485,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Collects an expander header and its nested rows for one library expander.</summary>
-    private SettingsEntry?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<SettingsEntry?>?[] subs)
+    internal SettingsEntry?[] Expander(string key, Func<Control?>? icon, string title, string? description, string value, params Func<SettingsEntry?>?[] subs)
     {
         var query = _searchQuery;
         var titleMatches = query is not null && SearchMatches(title, query);
@@ -508,7 +501,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Builds a library card or records its entries while search scans a section.</summary>
-    private Border Card(params SettingsEntry?[] entries)
+    internal Border Card(params SettingsEntry?[] entries)
     {
         var recorded = entries.Where(entry => entry is not null).Cast<SettingsEntry>().ToArray();
         var tag = new SettingsEntry.CardTag(recorded);
@@ -566,7 +559,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Builds an outlined or filled text button from the shared button library.</summary>
-    private Button TextButton(string text, Action click, bool primary = false) => UiButton.Create(new ButtonSpec
+    internal Button TextButton(string text, Action click, bool primary = false) => UiButton.Create(new ButtonSpec
     {
         Kind = ButtonKind.Text,
         Style = primary ? ButtonStyle.Filled : ButtonStyle.Outlined,
@@ -600,16 +593,16 @@ internal sealed partial class SettingsWindow : Window
         var scannedSections = new List<(string Name, SettingsEntry[] Entries)>();
 
         // collect
-        foreach (var (id, name, _) in Sections)
+        foreach (var section in _pages)
         {
             StackPanel built;
             var wasRecording = _recordSettingsCards;
             _recordSettingsCards = true;
-            try { built = BuildSection(id, withPreview: false, query); }
+            try { built = BuildSection(section.Id, withPreview: false, query); }
             finally { _recordSettingsCards = wasRecording; }
             var entries = built.Children.OfType<Border>().Select(card => card.Tag).OfType<SettingsEntry.CardTag>()
                 .SelectMany(card => card.Entries).ToArray();
-            scannedSections.Add((name, entries));
+            scannedSections.Add((section.Name, entries));
         }
 
         // select -> build
@@ -627,7 +620,7 @@ internal sealed partial class SettingsWindow : Window
         return page;
     }
 
-    private void ThemePage(StackPanel page)
+    internal void ThemePage(StackPanel page)
     {
         page.Children.Add(Group("Colors"));
         page.Children.Add(Card([
@@ -659,7 +652,7 @@ internal sealed partial class SettingsWindow : Window
                 () => Dropdown([("same", "Same as main"), .. Palette.For(_p.Dark).Select(x => (x.Id, x.Name))], S.SplitPalette, v => Set(() => S.SplitPalette = v)))));
     }
 
-    private void UiPage(StackPanel page)
+    internal void UiPage(StackPanel page)
     {
         page.Children.Add(Group("Window"));
         Control Materials()
@@ -707,7 +700,7 @@ internal sealed partial class SettingsWindow : Window
         return "Acrylic and Mica use the GPU (~125 MB)\nSolid uses about 80 MB less";
     }
 
-    private void EditorPage(StackPanel page, bool withPreview)
+    internal void EditorPage(StackPanel page, bool withPreview)
     {
         if (withPreview) page.Children.Add(Preview(feel: false));
         page.Children.Add(Group("Text"));
@@ -761,7 +754,7 @@ internal sealed partial class SettingsWindow : Window
         ]));
     }
 
-    private void FeelPage(StackPanel page, bool withPreview)
+    internal void FeelPage(StackPanel page, bool withPreview)
     {
         Func<SettingsEntry?>[] scrollRows = [
             () => SubRow("Style", () => Choices([("lines", "Lines"), ("free", "Free"), ("rate", "Rate-matched"), ("wheel", "Wheel-driven")], S.Scrolling, v => Set(() => S.Scrolling = v, rows: true))),
@@ -814,7 +807,7 @@ internal sealed partial class SettingsWindow : Window
     };
 
     /// <summary>Builds the page for viewing and changing in-window shortcuts.</summary>
-    private void ShortcutsPage(StackPanel page)
+    internal void ShortcutsPage(StackPanel page)
     {
         page.Children.Add(Group("Shortcut map"));
         page.Children.Add(Card(Row(() => Fl(Icons.Keyboard), "Reset all shortcuts", "Restore every action to its default key.",
@@ -980,7 +973,7 @@ internal sealed partial class SettingsWindow : Window
         if (await dialog.ShowDialog<bool>(this)) SaveShortcut(definition.Id, text, owner.Id);
     }
 
-    private void SystemPage(StackPanel page)
+    internal void SystemPage(StackPanel page)
     {
         page.Children.Add(Group("Shortcuts"));
         page.Children.Add(Card(
@@ -1040,16 +1033,7 @@ internal sealed partial class SettingsWindow : Window
     private Control HotkeyControl(Func<string> current, Func<string, bool> apply, bool allowEmpty) =>
         new HotkeyRecorder(_p, current, apply, allowEmpty, TextButton).View;
 
-    private void AboutPage(StackPanel page)
-    {
-        page.Children.Add(Group(AppInfo.Name));
-        page.Children.Add(Card(
-            Row(() => Fl(Icons.About), AppInfo.Label.Length == 0 ? $"{AppInfo.Name} {AppInfo.Version}" : $"{AppInfo.Name} {AppInfo.Version} ({AppInfo.Label})", $"{AppInfo.Description}\n{AppInfo.Copyright}", null),
-            Row(() => Fl(Icons.Keyboard), "Keyboard shortcuts", "Every shortcut on one page", () => TextButton("Show", () => { _host.ShowResident(); _host.OpenHelp(); })),
-            Row(() => Fl(Icons.RestoreDefaults), "Restore default settings", "Undo it from the pad's notice", () => TextButton("Restore", () => _host.ResetSettings()))));
-    }
-
-    private void StoragePage(StackPanel page)
+    internal void StoragePage(StackPanel page)
     {
         page.Children.Add(Group("Notes folder"));
         Control NotesFolderDetails()

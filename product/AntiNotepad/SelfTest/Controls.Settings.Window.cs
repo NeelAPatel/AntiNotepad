@@ -48,9 +48,7 @@ internal static partial class SelfTest
         try
         {
             Anim.Reduced = true;
-            var sectionsField = typeof(UI.Settings.SettingsWindow).GetField("Sections", BindingFlags.Static | BindingFlags.NonPublic)!;
-            var ids = ((Array)sectionsField.GetValue(null)!).Cast<object>()
-                .Select(section => (string)section.GetType().GetField("Item1")!.GetValue(section)!).ToArray();
+            var ids = UI.Settings.SettingsPages.Create(false).Select(section => section.Id).ToArray();
             var palettes = new[] { Palette.All.First(palette => !palette.Dark), Palette.All.First(palette => palette.Dark) };
             foreach (var palette in palettes)
                 foreach (var box in new[] { ButtonTokens.Target, ButtonTokens.LargeTarget })
@@ -139,7 +137,7 @@ internal static partial class SelfTest
                     "obsolete settings builders removed from product");
                 var parts = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "Settings", "SettingsWindow.Parts.cs"));
                 var source = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "Settings", "SettingsWindow.cs"));
-                var start = source.IndexOf("private Button TextButton(", StringComparison.Ordinal);
+                var start = source.IndexOf("internal Button TextButton(", StringComparison.Ordinal);
                 var end = source.IndexOf("\n    private ", start + 1, StringComparison.Ordinal);
                 var body = start >= 0 && end > start ? source[start..end] : "";
                 Check(!parts.Contains("TextButton(", StringComparison.Ordinal) && body.Contains("UiButton.Create", StringComparison.Ordinal)

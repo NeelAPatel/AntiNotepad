@@ -26,7 +26,7 @@ internal sealed partial class SettingsWindow
     private Color IconInk => Color.FromArgb(Paint.IconInkAlpha, _p.Ink.R, _p.Ink.G, _p.Ink.B);
     // ---------- page structure ----------
 
-    private Control Heading(string text) => new TextBlock
+    internal Control Heading(string text) => new TextBlock
     {
         Text = text,
         FontSize = Typography.Display,
@@ -35,7 +35,7 @@ internal sealed partial class SettingsWindow
         Margin = new Thickness(Space.Nudge, 0, 0, Space.M)
     };
 
-    private Control Group(string text) => new TextBlock
+    internal Control Group(string text) => new TextBlock
     {
         Text = text,
         FontSize = Typography.Body,
@@ -60,7 +60,7 @@ internal sealed partial class SettingsWindow
             ? previous.Bounds : target;
 
     /// <summary>Maps stored values to the shared segmented face without changing setting callbacks.</summary>
-    private Control Choices(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick)
+    internal Control Choices(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick)
     {
         var signature = _controlTitle + "|" + string.Join("|", options.Select(option => option.Value));
         _segmentPositions.TryGetValue(signature, out var previous);
@@ -84,7 +84,7 @@ internal sealed partial class SettingsWindow
     }
 
     /// <summary>Builds the shared stock choice field for a Settings value.</summary>
-    private Control Dropdown(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick, double minWidth = ListTokens.ChoiceMinWidth) =>
+    internal Control Dropdown(IReadOnlyList<(string Value, string Label)> options, string current, Action<string> pick, double minWidth = ListTokens.ChoiceMinWidth) =>
         new ChoiceField(_p, new ChoiceSpec
         {
             Options = options.Select(option => new ChoiceOption(option.Value, option.Label)).ToArray(),
@@ -96,7 +96,7 @@ internal sealed partial class SettingsWindow
         });
 
     /// <summary>A palette-styled, selectable path field that cannot be edited.</summary>
-    private Control ReadOnlyPath(string path) => new TextField(_p, new TextFieldSpec
+    internal Control ReadOnlyPath(string path) => new TextField(_p, new TextFieldSpec
     {
         Text = path,
         ReadOnly = true,
@@ -106,7 +106,7 @@ internal sealed partial class SettingsWindow
     // ---------- pictures ----------
 
     /// <summary>Builds a selectable picture tile with a stable picture inset.</summary>
-    private Control Tile(Control picture, string label, bool selected, System.Action click, double width) =>
+    internal Control Tile(Control picture, string label, bool selected, System.Action click, double width) =>
         new SettingsTile(_p, new SettingsTileSpec(picture, label, selected, click, width));
 
     private Control PaletteChips(bool dark, string current, Action<string> pick)
@@ -232,7 +232,7 @@ internal sealed partial class SettingsWindow
     // ---------- icons ----------
 
     /// <summary>Draws a registered Fluent icon in the Settings row color.</summary>
-    private Control Fl(Icon icon) => new Controls.GlyphIcon(icon, IconInk, Typography.IconXLarge)
+    internal Control Fl(Icon icon) => new Controls.GlyphIcon(icon, IconInk, Typography.IconXLarge)
     {
         HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
