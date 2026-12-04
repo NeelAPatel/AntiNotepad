@@ -77,6 +77,10 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `tools/design-exceptions.tsv`
 - `docs/design-contract.md`
 - `docs/speed-baseline.md`
+- `.coord/reports/A39c-settings-split-b3b.md`
+- `.coord/tasks/A39c-settings-split-b3b.md`
+- `.coord/reports/A39c-settings-split-b3a.md`
+- `.coord/tasks/A39c-settings-split-b3a.md`
 - `product/AntiNotepad/UI/Shortcuts.cs`
 - `product/AntiNotepad/UI/PadMenu.cs`
 - `product/AntiNotepad/UI/MotionPreview.cs`
