@@ -3,9 +3,9 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · dev launcher data path and its delete guard move; icon generator fix; product tray text; legacy code removal
-State: approved
+State: merge ready
 Branch: `fix/A44-dev-copy-identity` in `.claude/worktrees/fix/A44-dev-copy-identity` (created at Approve)
-Overrides: none
+Overrides: Claude builds instead of Codex (user, 2026-12-04, "Claude builds it now"; Codex at its usage limit until 2:15 PM)
 Director: Master 8 · app+design director local_980342ca-8f99-435b-85f1-919c7df01155
 
 ## Children
@@ -61,7 +61,9 @@ Later the same day: "delete AntiPad after you migrate it to the new prod once an
 - `product/AntiNotepad/Platform/DefaultDataFolderMigration.cs` (delete)
 - `product/AntiNotepad/Platform/Native.cs`
 - `product/AntiNotepad/Model/Store.cs`
-- `product/AntiNotepad/SelfTest/App.cs`
+- `product/AntiNotepad/Model/Note.cs` (drop the v1-only `SetMigratedText`; added at build)
+- `product/AntiNotepad/SelfTest/DevIdentity.cs` (new: icon color and tray text checks; added at build)
+- `product/AntiNotepad/SelfTest/Run.cs` (drop the migration check call; added at build)
 - `product/AntiNotepad/SelfTest/Store.cs`
 - `product/AntiNotepad/SelfTest/Contracts.cs`
 
@@ -88,5 +90,7 @@ Role: terra (`docs/agents.md`), because it is a normal fix across a script, a fe
 Report `.coord/reports/A44-dev-copy-identity.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan line`); 3 Behavior changes; 4 Out-of-scope files; 5 Plan deviations; 6 Contracts; 7 Lens review; 8 Checks run; 9 Hand checks for the user.
 
 ## Check
+Claude, 2026-12-04: build 0 warnings; `SELFTEST PASS` (106 rows); `DEV-SLOTS SELFTEST PASS`; GATE PASS. Repro: old red icon failed `dev-slot-icon-matches-badge`, fixed icon passes. Report: `.coord/reports/A44-dev-copy-identity.md`. Commits e4669cb7 (launcher, icons, docs) and e431389f (tray text, Antipad removal, selftests).
 
 ## Hand test
+User, 2026-12-04: "hand test passed".
