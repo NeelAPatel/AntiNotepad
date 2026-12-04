@@ -100,6 +100,8 @@ later items: NotesSession.cs to Model/Notes/; logic half of UI/Shortcuts.cs to M
 ```
 Files added: `product/AntiNotepad/SelfTest/Settings.Pages.cs`, `product/AntiNotepad/SelfTest/Shortcuts.cs`, `product/AntiNotepad/SelfTest/Notes.cs`. Dropped: `product/AntiNotepad/SelfTest/Settings.cs`.
 
+Tree approved: user, 2026-12-04: "Tree OK".
+
 ## Contracts
 None yet; rows only if a bug surfaces.
 
