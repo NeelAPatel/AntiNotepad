@@ -27,24 +27,24 @@ internal sealed class StoragePage : ISettingsPage
             var details = new StackPanel { Spacing = Space.S };
             details.Children.Add(context.ReadOnlyPath(context.Notes.DataFolder));
 
-            if (context.PendingNotesFolder is { } target)
+            if (context.NotesFolder.Pending is { } target)
             {
                 var pending = Controls.UiText.Create($"New location: {target}", context.P.Muted, Typography.Small);
                 pending.TextWrapping = TextWrapping.Wrap;
                 details.Children.Add(pending);
             }
 
-            var error = context.NotesError ?? (context.NotesFolderRestartPending ? null : context.Notes.NotesLocationError);
+            var error = context.NotesFolder.Error ?? (context.NotesFolder.RestartPending ? null : context.Notes.NotesLocationError);
             if (!string.IsNullOrWhiteSpace(error)) details.Children.Add(InlineNote(context, error, context.P.Error));
-            if (!string.IsNullOrWhiteSpace(context.NotesSuccess)) details.Children.Add(InlineNote(context, context.NotesSuccess, context.P.Confirm));
-            if (!string.IsNullOrWhiteSpace(context.NotesNotice)) details.Children.Add(InlineNote(context, context.NotesNotice, context.P.Muted));
+            if (!string.IsNullOrWhiteSpace(context.NotesFolder.Success)) details.Children.Add(InlineNote(context, context.NotesFolder.Success, context.P.Confirm));
+            if (!string.IsNullOrWhiteSpace(context.NotesFolder.Notice)) details.Children.Add(InlineNote(context, context.NotesFolder.Notice, context.P.Muted));
 
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
-            if (context.PendingNotesFolder is { } destination)
+            if (context.NotesFolder.Pending is { } destination)
             {
                 // The pending folder action: Cancel, then the accent action button at the right edge.
                 actions.HorizontalAlignment = HorizontalAlignment.Right;
-                actions.Children.Add(context.TextButton("Cancel", () => { context.PendingNotesFolder = null; context.NotesError = null; context.NotesNotice = null; context.NotesFolderRestartPending = false; context.Refresh(); }));
+                actions.Children.Add(context.TextButton("Cancel", () => { context.NotesFolder.Cancel(); context.Refresh(); }));
                 var unavailable = context.Notes.NotesLocationError is not null;
                 actions.Children.Add(context.TextButton(unavailable ? "Use this folder" : "Migrate notes",
                     () => { if (unavailable) context.UseFolder(destination); else context.MoveNotes(destination); }, primary: true));

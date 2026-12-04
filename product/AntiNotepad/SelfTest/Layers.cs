@@ -46,6 +46,7 @@ internal static partial class SelfTest
         new("Editor", null, TargetKind: LayerTargetKind.UiFeatureNamespace),
         new("Model", "UI"),
         new("Model.Shortcuts", "Avalonia", TargetKind: LayerTargetKind.AvaloniaNamespace),
+        new("Model.Notes", "Avalonia", TargetKind: LayerTargetKind.AvaloniaNamespace),
         new("Model", "Editor"),
         new("Calc", null, AnyAntiNotepadNamespace: true),
         new("Motion", "UI"),

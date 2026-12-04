@@ -392,6 +392,7 @@ internal static partial class SelfTest
             new("settings-section-order", "Settings shows its nine sections in order with matching headings.", "A39c-settings-split", () => RunExistingCheck(SettingsPagesChecks, "settings pages: "), null),
             new("shortcut-bindings-decisions", "Shortcut binding decisions and reset snapshots remain independent of UI.", "A39c-settings-split", () => RunExistingCheck(ShortcutBindingsChecks, "shortcut bindings: "), null),
             new("settings-shortcut-decisions", "Settings saves, refuses and resets shortcut bindings.", "A39c-settings-split", () => RunExistingCheck(SettingsShortcutChecks, "settings shortcuts: "), null),
+            new("notes-folder-decisions", "Notes folder decisions preserve state and save before moving.", "A39c-settings-split", () => RunExistingCheck(NotesFolderWorkflowChecks, "notes folder: "), null),
             new("settings-notes-workflow", "Settings saves before moving notes and selects unavailable locations for next start.", "A39c-settings-split", () => RunExistingCheck(SettingsNotesWorkflowChecks, "settings notes: "), null),
             new("settings-sidebar-navigation", "The sidebar bar follows the selected row and Up/Down move focus.", "A40f-settings-kit", controlsSettings, "Use Up and Down and observe focus and the selection bar in a dev copy."),
             new("settings-page-motion", "Page changes rise 6 px in 167 ms; Reduce motion snaps the rise.", "A40f-settings-kit", controlsSettings, "Observe the page transition in a dev copy."),

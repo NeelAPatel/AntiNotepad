@@ -1,3 +1,4 @@
+using AntiNotepad.Model.Notes;
 using AntiNotepad.UI.Settings.Parts;
 // Builds the grouped Settings pages and their live controls.
 using Avalonia;
@@ -65,8 +66,7 @@ internal sealed partial class SettingsWindow : Window
     private TextBox _find = null!;
     private Border _tint = null!;
     private string? _appliedMaterial;
-    private string? _pendingNotesFolder, _notesError, _notesSuccess, _notesNotice;
-    private bool _notesFolderRestartPending;
+    private readonly NotesFolderWorkflow _notesFolder = new();
     private Palette? _stylesPalette;
     private string? _searchQuery;
     private bool _recordSettingsCards, _closed;
@@ -77,11 +77,7 @@ internal sealed partial class SettingsWindow : Window
     private readonly ShortcutBindings _bindings = new();
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
     internal string? ShortcutUndoTarget => _bindings.UndoTarget;
-    internal string? PendingNotesFolder { get => _pendingNotesFolder; set => _pendingNotesFolder = value; }
-    internal string? NotesError { get => _notesError; set => _notesError = value; }
-    internal string? NotesSuccess => _notesSuccess;
-    internal string? NotesNotice { get => _notesNotice; set => _notesNotice = value; }
-    internal bool NotesFolderRestartPending { get => _notesFolderRestartPending; set => _notesFolderRestartPending = value; }
+    internal NotesFolderWorkflow NotesFolder => _notesFolder;
     internal Model.Settings S => _settings.Current;
 
     public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false, IReadOnlyList<ISettingsPage>? pages = null)
@@ -724,80 +720,21 @@ internal sealed partial class SettingsWindow : Window
         {
             var selected = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose notes folder", AllowMultiple = false });
             var folder = selected.FirstOrDefault()?.Path.LocalPath;
-            if (string.IsNullOrWhiteSpace(folder)) return;
-            folder = Path.GetFullPath(folder);
-            if (SamePath(folder, _notes.DataFolder)) return;
-            _pendingNotesFolder = folder;
-            _notesError = null;
-            _notesSuccess = null;
-            _notesNotice = null;
-            _notesFolderRestartPending = false;
-            Refresh();
+            if (_notesFolder.Choose(folder, _notes.DataFolder)) Refresh();
         }
-        catch (Exception ex) { _notesError = "Couldn't choose a notes folder · " + ex.Message; Refresh(); }
+        catch (Exception ex) { _notesFolder.ChooseFailed(ex.Message); Refresh(); }
     }
 
     internal void MoveNotes(string target)
     {
-        _host.Save();
-        if (_notes.Store.LastError is { } saveError)
-        {
-            _notesError = "Couldn't save notes · " + saveError;
-            Refresh();
-            return;
-        }
-
-        if (!_notes.MoveNotes(target, out var message, out var result))
-        {
-            _notesError = message;
-            _notesNotice = null;
-            Refresh();
-            return;
-        }
-
-        _pendingNotesFolder = null;
-        _notesError = null;
-        _notesSuccess = result!.OldCopy!.Message(result.FileCount);
-        _notesNotice = _notes.NotesLocationError;
+        _notesFolder.Move(new NotesFolderPort(_host, _notes), target);
         Refresh();
     }
 
     internal void UseFolder(string target)
     {
-        if (_notes.UseFolderOnNextStart(target, out var message))
-        {
-            _notesError = null;
-            _notesSuccess = message;
-            _notesNotice = null;
-            _notesFolderRestartPending = true;
-        }
-        else
-        {
-            _notesError = message;
-            _notesSuccess = null;
-            _notesNotice = null;
-            _notesFolderRestartPending = false;
-        }
-
-        _pendingNotesFolder = null;
+        _notesFolder.UseFolder(new NotesFolderPort(_host, _notes), target);
         Refresh();
-    }
-
-    private static bool SamePath(string left, string right) => string.Equals(
-        Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-        Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-        StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsSameOrNestedPath(string parent, string candidate)
-    {
-        try
-        {
-            parent = Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            candidate = Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            return string.Equals(parent, candidate, StringComparison.OrdinalIgnoreCase)
-                || candidate.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-        }
-        catch { return false; }
     }
 
     internal void OpenNotesFolder() => OpenFolder(_notes.DataFolder);

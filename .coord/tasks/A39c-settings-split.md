@@ -54,6 +54,7 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `product/AntiNotepad/UI/SettingsEntry.cs`
 - `product/AntiNotepad/UI/Settings/FocusRestore.cs`
 - `product/AntiNotepad/Model/Notes/NotesFolderWorkflow.cs`
+- `product/AntiNotepad/UI/Settings/NotesFolderPort.cs`
 - `product/AntiNotepad/UI/Settings/Pages/ThemePage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/UiPage.cs`
 - `product/AntiNotepad/UI/Settings/Pages/EditorPage.cs`
@@ -81,6 +82,8 @@ removed: UI/SettingsWindow.Parts.cs, UI/SettingsWindow.Experimental.cs, size lin
 - `.coord/tasks/A39c-settings-split-b3d.md`
 - `.coord/reports/A39c-settings-split-b4.md`
 - `.coord/tasks/A39c-settings-split-b4.md`
+- `.coord/reports/A39c-settings-split-b5.md`
+- `.coord/tasks/A39c-settings-split-b5.md`
 - `.coord/reports/A39c-settings-split-b3c.md`
 - `.coord/tasks/A39c-settings-split-b3c.md`
 - `.coord/reports/A39c-settings-split-b3b.md`
