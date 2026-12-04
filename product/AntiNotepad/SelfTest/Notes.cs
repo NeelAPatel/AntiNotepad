@@ -448,4 +448,76 @@ internal static partial class SelfTest
             try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { }
         }
     }
+
+    /// <summary>Checks the Storage page's save, move and next-start decisions with temporary folders.</summary>
+    private static bool SettingsNotesWorkflowChecks(out string report)
+    {
+        using var fixture = new DataSafetyFixture();
+        var root = fixture.Folder;
+        var home = Path.Combine(root, "app-home");
+        Directory.CreateDirectory(home);
+        var source = Path.Combine(root, "source");
+        var target = Path.Combine(root, "target");
+        var occupied = Path.Combine(root, "occupied");
+        Directory.CreateDirectory(occupied);
+        File.WriteAllText(Path.Combine(occupied, "index.json"), "occupied");
+        var store = new Store(source);
+        store.Load();
+        var session = new NotesSession(store, home, source, null, _ => { });
+        var saves = 0;
+        var beforeMove = false;
+        var host = new SettingsNotesHost(fixture.Pad.CurrentPalette, () =>
+        {
+            saves++;
+            beforeMove = session.DataFolder == source && !Directory.Exists(target);
+            return store.Save();
+        });
+        var window = new UI.SettingsWindow(store.SettingsService, host, true, session);
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        void Invoke(string name, string path) => typeof(UI.SettingsWindow).GetMethod(name, flags)!.Invoke(window, [path]);
+        string? Message(string name) => (string?)DataSafetyFixture.Get(window, name);
+        var failures = new List<string>();
+        void Check(bool ok, string name) { if (!ok) failures.Add(name); }
+        Invoke("MoveNotes", Path.Combine(source, "nested"));
+        Check(session.DataFolder == source && !string.IsNullOrWhiteSpace(Message("_notesError")), "nested target refused");
+        Invoke("MoveNotes", occupied);
+        Check(session.DataFolder == source && !string.IsNullOrWhiteSpace(Message("_notesError")), "occupied target refused");
+        store.Data.Stack[0].Text = "saved before moving";
+        Invoke("MoveNotes", target);
+        Check(saves == 3 && beforeMove && session.DataFolder == target
+            && File.ReadAllText(Path.Combine(target, "notes", store.Data.Stack[0].Id + ".md")) == "saved before moving"
+            && !string.IsNullOrWhiteSpace(Message("_notesSuccess")) && Message("_notesError") is null, "save precedes successful move and message");
+
+        var missing = Path.Combine(root, "missing");
+        var unavailable = new Store(missing, createDirectories: false);
+        unavailable.Load();
+        var unavailableSession = new NotesSession(unavailable, home, missing, "unavailable", _ => { });
+        var unavailableWindow = new UI.SettingsWindow(unavailable.SettingsService, host, true, unavailableSession);
+        typeof(UI.SettingsWindow).GetMethod("UseFolder", flags)!.Invoke(unavailableWindow, [target]);
+        Check(NotesLocation.ReadPointer(home) == target && unavailableSession.DataFolder == missing
+            && !Directory.Exists(missing) && !string.IsNullOrWhiteSpace((string?)DataSafetyFixture.Get(unavailableWindow, "_notesSuccess")), "use folder applies on next start only");
+        store.Flush();
+        unavailable.Flush();
+        report = failures.Count == 0 ? "Storage save, move and next-start workflow" : string.Join("; ", failures);
+        return failures.Count == 0;
+    }
+
+    /// <summary>Provides a controlled save callback for Storage workflow checks.</summary>
+    private sealed class SettingsNotesHost(AntiNotepad.Theme.Palette palette, Func<bool> save) : UI.ISettingsHost
+    {
+        public AntiNotepad.Theme.Palette CurrentPalette => palette;
+        public Avalonia.Controls.WindowIcon? Icon => null;
+        public string HotkeyStatus => "";
+        public string NewNoteHotkeyStatus => "";
+        public bool RegisterHotkey(string? gesture) => true;
+        public bool RegisterNewNoteHotkey(string? gesture) => true;
+        public void Toast(string text, string? action = null, Action? onAction = null, bool brief = false) { }
+        public void ShowResident() { }
+        public void OpenHelp() { }
+        public void ResetSettings() { }
+        public bool Save() => save();
+        public void SettingsLostFocus() { }
+    }
+
 }
+
