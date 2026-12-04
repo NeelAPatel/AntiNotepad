@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings;
 // Captures the design values applied to real controls for later token migrations.
 using System.Globalization;
 using System.Reflection;

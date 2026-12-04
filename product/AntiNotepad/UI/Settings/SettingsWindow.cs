@@ -23,7 +23,7 @@ using AntiNotepad.UI.Controls.Buttons;
 using AntiNotepad.UI.Controls.Settings;
 using AntiNotepad.UI.Motion;
 
-namespace AntiNotepad.UI;
+namespace AntiNotepad.UI.Settings;
 
 /// <summary>
 /// Settings in a window of their own (Ctrl+,), laid out like Windows Settings but in AntiNotepad's look: a rail of sections
@@ -74,7 +74,7 @@ internal sealed partial class SettingsWindow : Window
     private Dictionary<string, string>? _shortcutUndoOverrides;
     private Dictionary<string, string>? _shortcutResetOverrides;
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
-    private Settings S => _settings.Current;
+    private Model.Settings S => _settings.Current;
 
     public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false)
     {
@@ -1021,7 +1021,7 @@ internal sealed partial class SettingsWindow : Window
         page.Children.Add(Card(Row(null, "Save after I stop typing",
             "Your note is also saved when you hide, switch notes, or quit.",
             () => Dropdown(
-                Settings.SaveDelayChoicesMs.Select(ms => (ms.ToString(), (ms / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s")).ToArray(),
+                Model.Settings.SaveDelayChoicesMs.Select(ms => (ms.ToString(), (ms / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s")).ToArray(),
                 S.SaveDelayMs.ToString(), v => Set(() => S.SaveDelayMs = int.Parse(v))))));
     }
 

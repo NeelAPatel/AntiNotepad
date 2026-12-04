@@ -406,8 +406,8 @@ internal static partial class SelfTest
         using var log = new RuntimeLog();
         var settings = fixture.Store.SettingsService;
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, log.Write);
-        var window = new UI.SettingsWindow(settings, fixture.Pad, true, notes);
-        object Invoke(string name, params object?[] args) => typeof(UI.SettingsWindow)
+        var window = new UI.Settings.SettingsWindow(settings, fixture.Pad, true, notes);
+        object Invoke(string name, params object?[] args) => typeof(UI.Settings.SettingsWindow)
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args)!;
         var options = new List<(string Value, string Label)> { ("a", "A"), ("b", "B") };
         var segment = (Control)Invoke("Choices", options, "a", (Action<string>)(_ => { }));
@@ -450,7 +450,7 @@ internal static partial class SelfTest
         using var log = new RuntimeLog();
         var settings = fixture.Store.SettingsService;
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, log.Write);
-        var window = new UI.SettingsWindow(settings, fixture.Pad, true, notes);
+        var window = new UI.Settings.SettingsWindow(settings, fixture.Pad, true, notes);
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         object? Invoke(object obj, string name, params object?[] args) => obj.GetType().GetMethod(name, flags)!.Invoke(obj, args);
         var failures = new List<string>();
@@ -550,11 +550,11 @@ internal static partial class SelfTest
         var unnamedFocus = new Button();
         Avalonia.Automation.AutomationProperties.SetName(namedFocus, "Example option");
         Control[] focusOptions = [firstFocus, namedFocus, unnamedFocus];
-        Expect(ReferenceEquals(UI.SettingsWindow.FocusTarget(focusOptions, UI.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)), namedFocus)
-            && ReferenceEquals(UI.SettingsWindow.FocusTarget(focusOptions, UI.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)), unnamedFocus)
-            && ReferenceEquals(UI.SettingsWindow.FocusTarget(focusOptions, UI.SettingsWindow.IdentifyFocus(focusOptions, null)), firstFocus)
-            && UI.SettingsWindow.FocusTarget([firstFocus], UI.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)) is null
-            && UI.SettingsWindow.FocusTarget([firstFocus], UI.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)) is null, "Settings focus name, index and empty focus");
+        Expect(ReferenceEquals(UI.Settings.SettingsWindow.FocusTarget(focusOptions, UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)), namedFocus)
+            && ReferenceEquals(UI.Settings.SettingsWindow.FocusTarget(focusOptions, UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)), unnamedFocus)
+            && ReferenceEquals(UI.Settings.SettingsWindow.FocusTarget(focusOptions, UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, null)), firstFocus)
+            && UI.Settings.SettingsWindow.FocusTarget([firstFocus], UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)) is null
+            && UI.Settings.SettingsWindow.FocusTarget([firstFocus], UI.Settings.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)) is null, "Settings focus name, index and empty focus");
         var seen = new HashSet<(UI.ShortcutScope Scope, UI.ShortcutGesture Gesture)>();
         foreach (var definition in UI.ShortcutMap.Definitions)
         {
@@ -1461,9 +1461,9 @@ internal static partial class SelfTest
 
     private static bool SettingsSearchMatchingChecks(out string report)
     {
-        var matchedCaseInsensitively = UI.SettingsWindow.SearchMatches("sub Light mode palette", "PALETTE");
-        var ignoredPrefix = !UI.SettingsWindow.SearchMatches("sub Light mode palette", "sub");
-        var nullQueryMatches = UI.SettingsWindow.SearchMatches(null, null);
+        var matchedCaseInsensitively = UI.Settings.SettingsWindow.SearchMatches("sub Light mode palette", "PALETTE");
+        var ignoredPrefix = !UI.Settings.SettingsWindow.SearchMatches("sub Light mode palette", "sub");
+        var nullQueryMatches = UI.Settings.SettingsWindow.SearchMatches(null, null);
         var passed = matchedCaseInsensitively && ignoredPrefix && nullQueryMatches;
         report = passed ? "case-insensitive match, ignored sub prefix, and null query" : "search match semantics changed";
         return passed;

@@ -75,15 +75,15 @@ internal sealed class ShortcutMap
 
     private readonly Dictionary<ShortcutGesture, ShortcutRoute> _routes = [];
     private readonly Dictionary<string, ShortcutGesture> _effective = new(StringComparer.Ordinal);
-    private Settings _settings = null!;
+    private Model.Settings _settings = null!;
 
     internal static IReadOnlyList<ShortcutDefinition> Definitions => Table;
 
     /// <summary>Builds the effective shortcuts from defaults and the saved changes.</summary>
-    internal ShortcutMap(Settings settings) => Refresh(settings);
+    internal ShortcutMap(Model.Settings settings) => Refresh(settings);
 
     /// <summary>Rebuilds routes after Settings changes; key events only read the completed dictionary.</summary>
-    internal void Refresh(Settings settings)
+    internal void Refresh(Model.Settings settings)
     {
         _settings = settings;
         _routes.Clear();
@@ -212,7 +212,7 @@ internal sealed class ShortcutMap
     }
 
     /// <summary>Returns a concise refusal reason for reserved and text-editing gestures.</summary>
-    internal static string? BlockedReason(string text, Settings settings, ShortcutDefinition? definition = null)
+    internal static string? BlockedReason(string text, Model.Settings settings, ShortcutDefinition? definition = null)
     {
         if (!TryParse(text, out var gesture)) return "That key cannot be recorded.";
         var key = Normalize(gesture.Key);

@@ -195,9 +195,9 @@ internal static partial class SelfTest
         var buttonBox = ButtonTokens.Box;
         try
         {
-            AntiNotepad.UI.SettingsWindow.ApplyExperimental(saved);
+            AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(saved);
             Expect(ControlContrast.Strict && ButtonTokens.Box == ButtonTokens.LargeTarget, "experimental settings apply Strict and the 40 px box");
-            AntiNotepad.UI.SettingsWindow.ApplyExperimental(empty);
+            AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(empty);
             Expect(!ControlContrast.Strict && ButtonTokens.Box == ButtonTokens.Target, "default experimental settings apply lab colors and the 32 px box");
         }
         finally { ControlContrast.Strict = false; ButtonTokens.Box = buttonBox; }
@@ -205,7 +205,7 @@ internal static partial class SelfTest
         try
         {
             var service = new AntiNotepad.Model.SettingsService(new AntiNotepad.Model.Settings());
-            service.Changed += _ => AntiNotepad.UI.SettingsWindow.ApplyExperimental(service.Current);
+            service.Changed += _ => AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(service.Current);
             var lightPalette = Palette.All.First(candidate => !candidate.Dark && Contrast.EnsureOn(candidate.Faint, candidate.Surface, Contrast.Mark) != candidate.Faint);
             SolidColorBrush? FieldBorder() => new AntiNotepad.UI.Controls.Inputs.TextField(lightPalette, new AntiNotepad.UI.Controls.Inputs.TextFieldSpec { Placeholder = "p" })
                 .GetLogicalDescendants().OfType<Border>().FirstOrDefault(border => border.BorderThickness == new Thickness(FieldTokens.Border))?.BorderBrush as SolidColorBrush;
@@ -218,7 +218,7 @@ internal static partial class SelfTest
             Expect(!ControlContrast.Strict && FieldBorder()?.Color == labBorder, "flipping back restores the lab field border");
         }
         finally { ControlContrast.Strict = false; }
-        var sections = (System.Collections.IEnumerable)typeof(AntiNotepad.UI.SettingsWindow).GetField("Sections", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var sections = (System.Collections.IEnumerable)typeof(AntiNotepad.UI.Settings.SettingsWindow).GetField("Sections", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         Expect(sections.Cast<object>().Last().ToString()!.Contains("experimental"), "Experimental is the last Settings page");
 
         Console.WriteLine($"TOGGLE strict contrast: {minimumText:F3}:1 text and {minimumMark:F3}:1 marks across palettes and accents");

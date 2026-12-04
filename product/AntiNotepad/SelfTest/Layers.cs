@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings;
 using AntiNotepad.Model;
 using AntiNotepad.Platform;
 using AntiNotepad.UI;

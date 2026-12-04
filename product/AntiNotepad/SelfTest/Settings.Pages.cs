@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings;
 // Checks the visible Settings section order and page headings.
 using System.Reflection;
 using Avalonia.Controls;

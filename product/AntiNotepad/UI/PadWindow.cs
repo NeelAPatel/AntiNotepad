@@ -50,7 +50,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         remove => _hotkeys.HotkeyStatusChanged -= value;
     }
     internal StoreData Data => _store.Data;
-    internal Settings Settings => _settingsService.Current;
+    internal Model.Settings Settings => _settingsService.Current;
     internal SettingsService SettingsService => _settingsService;
     internal ShortcutMap Shortcuts => _shortcuts;
 
@@ -74,7 +74,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             text => Toast(text));
         Title = AppInfo.DisplayName;
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri(AppInfo.IconUri)));
-        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
+        Anim.Reduced = Settings.ReduceMotion; AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(Settings);
         _saveTimer.Interval = SaveDelayInterval(Settings);
         _palette = ResolvePalette();
         Width = Math.Max(ChromeTokens.Size.PadWindowMinWidth, Settings.Width) * (Settings.Split ? 2 : 1); Height = Math.Max(ChromeTokens.Size.PadWindowMinHeight, Settings.Height);
@@ -423,7 +423,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     }
 
     /// <summary>Maps the selected save delay to its duration.</summary>
-    internal static TimeSpan SaveDelayInterval(Settings settings) => TimeSpan.FromMilliseconds(settings.SaveDelayMs);
+    internal static TimeSpan SaveDelayInterval(Model.Settings settings) => TimeSpan.FromMilliseconds(settings.SaveDelayMs);
 
     /// <summary>Schedules one note from its most recent edit using a monotonic clock.</summary>
     private void ScheduleNoteSave(Note note, bool blank)
@@ -645,7 +645,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     internal void ApplyAppearance()
     {
         _palette = ResolvePalette();
-        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
+        Anim.Reduced = Settings.ReduceMotion; AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(Settings);
         RequestedThemeVariant = _palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ApplyPinRing(animate: _pinRingInitialized);
         // Re-applying the material or the styles makes the window flash, so each happens only when its input changed.

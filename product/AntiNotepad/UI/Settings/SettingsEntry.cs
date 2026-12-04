@@ -2,7 +2,7 @@
 using Avalonia.Controls;
 using AntiNotepad.UI.Controls.Settings;
 
-namespace AntiNotepad.UI;
+namespace AntiNotepad.UI.Settings;
 
 /// <summary>Identifies a primary Settings row or a nested row.</summary>
 internal enum SettingsEntryKind { Row, Sub }

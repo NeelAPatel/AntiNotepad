@@ -472,9 +472,9 @@ internal static partial class SelfTest
             beforeMove = session.DataFolder == source && !Directory.Exists(target);
             return store.Save();
         });
-        var window = new UI.SettingsWindow(store.SettingsService, host, true, session);
+        var window = new UI.Settings.SettingsWindow(store.SettingsService, host, true, session);
         var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        void Invoke(string name, string path) => typeof(UI.SettingsWindow).GetMethod(name, flags)!.Invoke(window, [path]);
+        void Invoke(string name, string path) => typeof(UI.Settings.SettingsWindow).GetMethod(name, flags)!.Invoke(window, [path]);
         string? Message(string name) => (string?)DataSafetyFixture.Get(window, name);
         var failures = new List<string>();
         void Check(bool ok, string name) { if (!ok) failures.Add(name); }
@@ -492,8 +492,8 @@ internal static partial class SelfTest
         var unavailable = new Store(missing, createDirectories: false);
         unavailable.Load();
         var unavailableSession = new NotesSession(unavailable, home, missing, "unavailable", _ => { });
-        var unavailableWindow = new UI.SettingsWindow(unavailable.SettingsService, host, true, unavailableSession);
-        typeof(UI.SettingsWindow).GetMethod("UseFolder", flags)!.Invoke(unavailableWindow, [target]);
+        var unavailableWindow = new UI.Settings.SettingsWindow(unavailable.SettingsService, host, true, unavailableSession);
+        typeof(UI.Settings.SettingsWindow).GetMethod("UseFolder", flags)!.Invoke(unavailableWindow, [target]);
         Check(NotesLocation.ReadPointer(home) == target && unavailableSession.DataFolder == missing
             && !Directory.Exists(missing) && !string.IsNullOrWhiteSpace((string?)DataSafetyFixture.Get(unavailableWindow, "_notesSuccess")), "use folder applies on next start only");
         store.Flush();

@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings;
 // Checks that the Settings rail faces share one left and right edge.
 using Avalonia;
 using Avalonia.Automation;

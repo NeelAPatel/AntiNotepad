@@ -12,7 +12,7 @@ using AntiNotepad.UI.Controls.Toggles;
 using AntiNotepad.UI.Controls.Inputs;
 using AntiNotepad.UI.Controls.Settings;
 
-namespace AntiNotepad.UI;
+namespace AntiNotepad.UI.Settings;
 
 /// <summary>
 /// The Settings window's building blocks, in AntiNotepad's look on Windows Settings' bones: cards of rows

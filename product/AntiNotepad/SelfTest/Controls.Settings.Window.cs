@@ -1,3 +1,4 @@
+using AntiNotepad.UI.Settings;
 // Checks Settings-window composition and search without opening a window.
 using System.Reflection;
 using Avalonia;
@@ -32,9 +33,9 @@ internal static partial class SelfTest
         settings.Current.Scrolling = "lines";
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, log.Write);
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var window = new UI.SettingsWindow(settings, fixture.Pad, true, notes);
-        object? Invoke(string name, params object?[] args) => typeof(UI.SettingsWindow).GetMethod(name, flags)!.Invoke(window, args);
-        void SetPalette(Palette palette) => typeof(UI.SettingsWindow).GetField("_p", flags)!.SetValue(window, palette);
+        var window = new UI.Settings.SettingsWindow(settings, fixture.Pad, true, notes);
+        object? Invoke(string name, params object?[] args) => typeof(UI.Settings.SettingsWindow).GetMethod(name, flags)!.Invoke(window, args);
+        void SetPalette(Palette palette) => typeof(UI.Settings.SettingsWindow).GetField("_p", flags)!.SetValue(window, palette);
 
         static bool StartsWithLibraryControl(Border card) => card.Child is StackPanel stack && stack.Children.Count > 0
             && stack.Children[0] is SettingsItem or SettingsExpander or SettingsSubItem;
@@ -47,7 +48,7 @@ internal static partial class SelfTest
         try
         {
             Anim.Reduced = true;
-            var sectionsField = typeof(UI.SettingsWindow).GetField("Sections", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var sectionsField = typeof(UI.Settings.SettingsWindow).GetField("Sections", BindingFlags.Static | BindingFlags.NonPublic)!;
             var ids = ((Array)sectionsField.GetValue(null)!).Cast<object>()
                 .Select(section => (string)section.GetType().GetField("Item1")!.GetValue(section)!).ToArray();
             var palettes = new[] { Palette.All.First(palette => !palette.Dark), Palette.All.First(palette => palette.Dark) };
@@ -73,7 +74,7 @@ internal static partial class SelfTest
                     var close = window.GetLogicalDescendants().OfType<Button>()
                         .Single(button => AutomationProperties.GetName(button) == "Close (Esc)");
                     var closePoint = close.TranslatePoint(default, root);
-                    var searchBox = (TextBox)typeof(UI.SettingsWindow).GetField("_find", flags)!.GetValue(window)!;
+                    var searchBox = (TextBox)typeof(UI.Settings.SettingsWindow).GetField("_find", flags)!.GetValue(window)!;
                     var search = searchBox.GetLogicalAncestors().OfType<TextField>().Single();
                     var searchPoint = search.TranslatePoint(default, root);
                     var cornerGap = ButtonTokens.CornerGap;
@@ -84,10 +85,10 @@ internal static partial class SelfTest
                         && searchPoint is { } searchAt && searchAt.Y - ChromeTokens.CornerRowHeight == cornerGap,
                         $"Settings close and search vertical corner gaps are equidistant at {box}");
                 }
-            var sidebar = (SettingsSidebar)typeof(UI.SettingsWindow).GetField("_sidebar", flags)!.GetValue(window)!;
-            var scroll = (ScrollViewer)typeof(UI.SettingsWindow).GetField("_scroll", flags)!.GetValue(window)!;
-            var host = (Border)typeof(UI.SettingsWindow).GetField("_pageHost", flags)!.GetValue(window)!;
-            var morphField = typeof(UI.SettingsWindow).GetField("_layoutMorph", flags)!;
+            var sidebar = (SettingsSidebar)typeof(UI.Settings.SettingsWindow).GetField("_sidebar", flags)!.GetValue(window)!;
+            var scroll = (ScrollViewer)typeof(UI.Settings.SettingsWindow).GetField("_scroll", flags)!.GetValue(window)!;
+            var host = (Border)typeof(UI.Settings.SettingsWindow).GetField("_pageHost", flags)!.GetValue(window)!;
+            var morphField = typeof(UI.Settings.SettingsWindow).GetField("_layoutMorph", flags)!;
             Check(window.GetLogicalDescendants().OfType<SettingsSidebar>().Count() == 1, "one sidebar in window");
             Invoke("Show", ids[0], false, false);
             var firstPage = host.Child;
@@ -136,8 +137,8 @@ internal static partial class SelfTest
                 Check(!Directory.EnumerateFiles(product, "*.cs", SearchOption.AllDirectories)
                     .Any(file => forbidden.Any(term => File.ReadAllText(file).Contains(term, StringComparison.Ordinal))),
                     "obsolete settings builders removed from product");
-                var parts = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "SettingsWindow.Parts.cs"));
-                var source = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "SettingsWindow.cs"));
+                var parts = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "Settings", "SettingsWindow.Parts.cs"));
+                var source = File.ReadAllText(Path.Combine(sourceRoot, "product", "AntiNotepad", "UI", "Settings", "SettingsWindow.cs"));
                 var start = source.IndexOf("private Button TextButton(", StringComparison.Ordinal);
                 var end = source.IndexOf("\n    private ", start + 1, StringComparison.Ordinal);
                 var body = start >= 0 && end > start ? source[start..end] : "";
