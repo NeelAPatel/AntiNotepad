@@ -3,9 +3,9 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · dev launcher data path and its delete guard move; icon generator fix; product tray text; legacy code removal
-State: merge ready
+State: accepted
 Branch: `fix/A44-dev-copy-identity` in `.claude/worktrees/fix/A44-dev-copy-identity` (created at Approve)
-Overrides: Claude builds instead of Codex (user, 2026-12-04, "Claude builds it now"; Codex at its usage limit until 2:15 PM)
+Overrides: Claude builds instead of Codex (user, 2026-12-04, "Claude builds it now"; Codex at its usage limit until 2:15 PM); Codex review skipped (user, 2026-12-04, "Skip Codex review")
 Director: Master 8 · app+design director local_980342ca-8f99-435b-85f1-919c7df01155
 
 ## Children
@@ -91,6 +91,12 @@ Report `.coord/reports/A44-dev-copy-identity.md`, short: 1 Summary; 2 Change lis
 
 ## Check
 Claude, 2026-12-04: build 0 warnings; `SELFTEST PASS` (106 rows); `DEV-SLOTS SELFTEST PASS`; GATE PASS. Repro: old red icon failed `dev-slot-icon-matches-badge`, fixed icon passes. Report: `.coord/reports/A44-dev-copy-identity.md`. Commits e4669cb7 (launcher, icons, docs) and e431389f (tray text, Antipad removal, selftests).
+
+- Verdict: accepted.
+- Codex review: skipped by the user (override above).
+- Tidy-up: launcher commit rebuilt to keep the migration file, so every commit builds; card commits folded; first commit built alone (0 warnings, SELFTEST PASS); gate PASS at 2464c4c8.
+- Bounds check: WARN no successful Codex build run; WARN no successful Codex review run (both expected under the overrides).
+- Differences: Note.cs, Run.cs, DevIdentity.cs added to Files at build (justified: needed by the removal and checks); icon check stricter than planned (justified).
 
 ## Hand test
 User, 2026-12-04: "hand test passed".
