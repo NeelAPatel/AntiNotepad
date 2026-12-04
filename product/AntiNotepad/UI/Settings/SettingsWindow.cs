@@ -77,6 +77,12 @@ internal sealed partial class SettingsWindow : Window
     private Dictionary<string, string>? _shortcutUndoOverrides;
     private Dictionary<string, string>? _shortcutResetOverrides;
     private readonly Dictionary<string, SegmentPosition> _segmentPositions = new();
+    internal string? ShortcutUndoTarget => _shortcutUndoTarget;
+    internal string? PendingNotesFolder { get => _pendingNotesFolder; set => _pendingNotesFolder = value; }
+    internal string? NotesError { get => _notesError; set => _notesError = value; }
+    internal string? NotesSuccess => _notesSuccess;
+    internal string? NotesNotice { get => _notesNotice; set => _notesNotice = value; }
+    internal bool NotesFolderRestartPending { get => _notesFolderRestartPending; set => _notesFolderRestartPending = value; }
     internal Model.Settings S => _settings.Current;
 
     public SettingsWindow(SettingsService settings, ISettingsHost host, bool softwareRendering, NotesSession notes, bool devControls = false, IReadOnlyList<ISettingsPage>? pages = null)
@@ -622,51 +628,8 @@ internal sealed partial class SettingsWindow : Window
         return page;
     }
 
-    /// <summary>Builds the page for viewing and changing in-window shortcuts.</summary>
-    internal void ShortcutsPage(StackPanel page)
-    {
-        page.Children.Add(Group("Shortcut map"));
-        page.Children.Add(Card(Row(() => SettingsIcons.Fl(_p, Icons.Keyboard), "Reset all shortcuts", "Restore every action to its default key.",
-            () => ShortcutResetControl("Reset all", ResetAllShortcuts, "all"))));
-        foreach (var section in new[] { "Notes", "Search", "Window", "Slots", "Writing" })
-        {
-            var definitions = ShortcutMap.Definitions.Where(definition => definition.Section == section).ToArray();
-            page.Children.Add(Group(section));
-            var rows = definitions.Select(definition => Row(() => SettingsIcons.Fl(_p, Icons.Keyboard), definition.Name,
-                definition.DefaultKey.Length == 0 ? $"No default shortcut. {definition.Help}" : definition.Help,
-                () => ShortcutControl(definition))).ToArray();
-            page.Children.Add(Card(rows));
-        }
-    }
-
-    /// <summary>Builds the recorder and reset control for one shortcut action.</summary>
-    private Control ShortcutControl(ShortcutDefinition definition)
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
-        var recorder = new HotkeyRecorder(_p,
-            () => _shortcuts.GetRecordedValue(definition.Id),
-            text => ApplyShortcut(definition, text),
-            allowEmpty: true,
-            TextButton,
-            ShortcutMap.RecorderGestureText,
-            text => ShortcutMap.BlockedReason(text, S, definition));
-        AutomationProperties.SetName(recorder.View, definition.Id);
-        row.Children.Add(recorder.View);
-        row.Children.Add(ShortcutResetControl("Reset", () => ResetShortcut(definition.Id), definition.Id));
-        return row;
-    }
-
-    /// <summary>Places the pending Undo beside the reset that created it.</summary>
-    private Control ShortcutResetControl(string label, Action reset, string target)
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
-        row.Children.Add(TextButton(label, reset));
-        if (_shortcutUndoTarget == target) row.Children.Add(TextButton("Undo", UndoShortcutReset));
-        return row;
-    }
-
     /// <summary>Validates a recorded key and resolves any same-scope ownership conflict.</summary>
-    private bool ApplyShortcut(ShortcutDefinition definition, string text)
+    internal bool ApplyShortcut(ShortcutDefinition definition, string text)
     {
         if (text.Length == 0)
         {
@@ -712,7 +675,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Removes a saved override so one action returns to its default.</summary>
-    private void ResetShortcut(string id)
+    internal void ResetShortcut(string id)
     {
         _shortcutUndoTarget = S.ShortcutOverrides.ContainsKey(id) ? id : null;
         _shortcutUndoOverrides = _shortcutUndoTarget is null ? null : new(S.ShortcutOverrides, StringComparer.Ordinal);
@@ -723,7 +686,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Removes every saved override so all actions return to their defaults.</summary>
-    private void ResetAllShortcuts()
+    internal void ResetAllShortcuts()
     {
         var previous = new Dictionary<string, string>(S.ShortcutOverrides, StringComparer.Ordinal);
         _shortcutUndoTarget = previous.Count > 0 ? "all" : null;
@@ -735,7 +698,7 @@ internal sealed partial class SettingsWindow : Window
     }
 
     /// <summary>Restores the overrides saved by the most recent reset.</summary>
-    private void UndoShortcutReset()
+    internal void UndoShortcutReset()
     {
         var previous = _shortcutUndoOverrides;
         ClearShortcutUndo();
@@ -789,143 +752,7 @@ internal sealed partial class SettingsWindow : Window
         if (await dialog.ShowDialog<bool>(this)) SaveShortcut(definition.Id, text, owner.Id);
     }
 
-    internal void SystemPage(StackPanel page)
-    {
-        page.Children.Add(Group("Shortcuts"));
-        page.Children.Add(Card(
-            Row(() => SettingsIcons.Fl(_p, Icons.Keyboard), $"Show or hide {AppInfo.Name}", null, () => HotkeyControl(() => _host.HotkeyStatus, text => _host.RegisterHotkey(text) && Store(() => S.Hotkey = text), allowEmpty: false)),
-            Row(() => SettingsIcons.Fl(_p, Icons.NewNoteHotkey), "Open on a new note", null, () => HotkeyControl(() => _host.NewNoteHotkeyStatus, text =>
-            {
-                var value = string.IsNullOrWhiteSpace(text) ? null : text;
-                return _host.RegisterNewNoteHotkey(value) && Store(() => S.NewNoteHotkey = value);
-            }, allowEmpty: true))));
-
-        page.Children.Add(Group("Opening"));
-        Control OpenAtTiles()
-        {
-            var tiles = new WrapPanel { ItemSpacing = Space.S, LineSpacing = Space.S, HorizontalAlignment = HorizontalAlignment.Left };
-            foreach (var (id, name) in new[] { ("remember", "Where I left it"), ("center", "Center"), ("mouse", "Mouse"), ("tray", "Above the tray"), ("dropdown", "Drop down") })
-                tiles.Children.Add(Tile(new SettingsPictures.ScreenPicture(id, _p) { Height = ChromeTokens.Size.ScreenPictureHeight }, name, S.OpenAt == id, () => Set(() => S.OpenAt = id, rows: true), 104));
-            return tiles;
-        }
-        page.Children.Add(Card([
-            .. Expander("open-at", () => SettingsIcons.Fl(_p, Icons.OpenAt), "Open at", null, OpenAtName(S.OpenAt), () => SubRow(null, OpenAtTiles, wide: true, stableKey: "Open at choices")),
-            Row(() => SettingsIcons.Fl(_p, Icons.TaskbarIcon), "Taskbar icon", "The tray icon stays available while the pad is hidden",
-                () => Choices([("visible", "While visible"), ("always", "Always"), ("never", "Never")], S.Taskbar, v => Set(() => S.Taskbar = v))),
-            Row(() => SettingsIcons.Fl(_p, Icons.FreshNote), "Fresh note after", "Away this long, the hotkey opens a new page",
-                () => Dropdown([("0", "Never"), ("5", "5 minutes"), ("15", "15 minutes"), ("30", "30 minutes"), ("120", "2 hours")], S.FreshNoteAfterMinutes.ToString(), v => Set(() => S.FreshNoteAfterMinutes = int.Parse(v)))),
-        ]));
-
-        page.Children.Add(Group("Window"));
-        page.Children.Add(Card(
-            Row(() => SettingsIcons.Fl(_p, Icons.KeepOnTopSetting), "Keep on top", null, () => new UiToggle(_p, new UiToggleSpec { Value = S.Pinned, Changed = v => Set(() => S.Pinned = v), Name = "Keep on top" })),
-            Row(() => SettingsIcons.Fl(_p, Icons.HideWhenClickAway), "Hide when I click away", "Not while kept on top", () => new UiToggle(_p, new UiToggleSpec { Value = S.HideOnBlur, Changed = v => Set(() => S.HideOnBlur = v), Name = "Hide when I click away" })),
-            Row(() => SettingsIcons.Fl(_p, Icons.StartWithWindows), "Start with Windows", null, () =>
-            {
-                bool startup = false; try { startup = Startup.IsEnabled; } catch { }
-                return new UiToggle(_p, new UiToggleSpec { Value = startup, Changed = v => { try { Startup.SetEnabled(v); } catch (Exception ex) { _host.Toast(ex.Message); } }, Name = "Start with Windows" });
-            })));
-
-        page.Children.Add(Group("Saving"));
-        page.Children.Add(Card(Row(null, "Save after I stop typing",
-            "Your note is also saved when you hide, switch notes, or quit.",
-            () => Dropdown(
-                Model.Settings.SaveDelayChoicesMs.Select(ms => (ms.ToString(), (ms / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s")).ToArray(),
-                S.SaveDelayMs.ToString(), v => Set(() => S.SaveDelayMs = int.Parse(v))))));
-    }
-
-    private static string OpenAtName(string id) => id switch
-    {
-        "center" => "Center",
-        "mouse" => "Mouse",
-        "tray" => "Above the tray",
-        "dropdown" => "Drop down from the top",
-        _ => "Where I left it",
-    };
-
-    private bool Store(System.Action change) { _settings.Update(_ => change()); return true; }
-
-    /// <summary>Builds a key-press recorder with the Settings button style.</summary>
-    private Control HotkeyControl(Func<string> current, Func<string, bool> apply, bool allowEmpty) =>
-        new HotkeyRecorder(_p, current, apply, allowEmpty, TextButton).View;
-
-    internal void StoragePage(StackPanel page)
-    {
-        page.Children.Add(Group("Notes folder"));
-        Control NotesFolderDetails()
-        {
-            var details = new StackPanel { Spacing = Space.S };
-            details.Children.Add(ReadOnlyPath(_notes.DataFolder));
-
-            if (_pendingNotesFolder is { } target)
-            {
-                var pending = Controls.UiText.Create($"New location: {target}", _p.Muted, Typography.Small);
-                pending.TextWrapping = TextWrapping.Wrap;
-                details.Children.Add(pending);
-            }
-
-            var error = _notesError ?? (_notesFolderRestartPending ? null : _notes.NotesLocationError);
-            if (!string.IsNullOrWhiteSpace(error)) details.Children.Add(InlineNote(error, _p.Error));
-            if (!string.IsNullOrWhiteSpace(_notesSuccess)) details.Children.Add(InlineNote(_notesSuccess, _p.Confirm));
-            if (!string.IsNullOrWhiteSpace(_notesNotice)) details.Children.Add(InlineNote(_notesNotice, _p.Muted));
-
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.S };
-            if (_pendingNotesFolder is { } destination)
-            {
-                // The pending folder action: Cancel, then the accent action button at the right edge.
-                actions.HorizontalAlignment = HorizontalAlignment.Right;
-                actions.Children.Add(TextButton("Cancel", () => { _pendingNotesFolder = null; _notesError = null; _notesNotice = null; _notesFolderRestartPending = false; Refresh(); }));
-                var unavailable = _notes.NotesLocationError is not null;
-                actions.Children.Add(TextButton(unavailable ? "Use this folder" : "Migrate notes",
-                    () => { if (unavailable) UseFolder(destination); else MoveNotes(destination); }, primary: true));
-            }
-            else
-            {
-                if (_notes.NotesLocationError is null) actions.Children.Add(TextButton("Open", OpenNotesFolder));
-                actions.Children.Add(TextButton(_notes.NotesLocationError is null ? "Change location…" : "Choose folder", ChooseNotesFolder));
-            }
-            details.Children.Add(actions);
-            return details;
-        }
-
-        page.Children.Add(Card(Row(() => SettingsIcons.Fl(_p, Icons.NotesFolder), "Notes folder", "Your notes are plain files here, saved as you type.", null),
-            SubRow(null, NotesFolderDetails, wide: true, searchTag: "sub Notes folder location and move notes")));
-
-        page.Children.Add(Group("Other locations"));
-        NotesLocation.EnsureRecovered(_notes.DataFolder);
-        var recovered = Path.Combine(_notes.DataFolder, "recovered");
-        int? recoveredCount = null;
-        string? recoveredDescription = null;
-        string RecoveryDescription()
-        {
-            recoveredCount ??= RecoveredFileCount(recovered);
-            return recoveredDescription ??= $"{recovered}\n{(recoveredCount is null ? "Unavailable" : recoveredCount == 0 ? "Empty" : $"{recoveredCount} {(recoveredCount == 1 ? "file" : "files")}")}\nNote files the app couldn't place. Open them in any text editor.";
-        }
-        bool RecoveryDescriptionMatches(string query)
-        {
-            const string suffix = "\nNote files the app couldn't place. Open them in any text editor.";
-            if (recovered.Contains(query, StringComparison.OrdinalIgnoreCase) || suffix.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
-            if (query.Contains('\n') || query.Any(char.IsDigit)
-                || "Unavailable".Contains(query, StringComparison.OrdinalIgnoreCase)
-                || "Empty".Contains(query, StringComparison.OrdinalIgnoreCase))
-                return RecoveryDescription().Contains(query, StringComparison.OrdinalIgnoreCase);
-            return false;
-        }
-        page.Children.Add(Card(
-            Row(() => SettingsIcons.Fl(_p, Icons.RecoveredNotes), "Recovered notes", null,
-                () => TextButton("Open", () => OpenFolder(recovered)),
-                RecoveryDescription, RecoveryDescriptionMatches),
-            Row(() => SettingsIcons.Fl(_p, Icons.AppData), "App data", $"{_notes.AppHome}\nLog file and the pointer to your notes folder.",
-                () => TextButton("Open", () => OpenFolder(_notes.AppHome)))));
-    }
-
-    private Control InlineNote(string text, Color color)
-    {
-        var label = new TextBlock { Text = text, FontSize = Typography.Small, Foreground = new SolidColorBrush(color), TextWrapping = TextWrapping.Wrap };
-        return label;
-    }
-
-    private async void ChooseNotesFolder()
+    internal async void ChooseNotesFolder()
     {
         try
         {
@@ -944,7 +771,7 @@ internal sealed partial class SettingsWindow : Window
         catch (Exception ex) { _notesError = "Couldn't choose a notes folder · " + ex.Message; Refresh(); }
     }
 
-    private void MoveNotes(string target)
+    internal void MoveNotes(string target)
     {
         _host.Save();
         if (_notes.Store.LastError is { } saveError)
@@ -969,7 +796,7 @@ internal sealed partial class SettingsWindow : Window
         Refresh();
     }
 
-    private void UseFolder(string target)
+    internal void UseFolder(string target)
     {
         if (_notes.UseFolderOnNextStart(target, out var message))
         {
@@ -990,12 +817,6 @@ internal sealed partial class SettingsWindow : Window
         Refresh();
     }
 
-    private static int? RecoveredFileCount(string folder)
-    {
-        try { return Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count() : 0; }
-        catch { return null; }
-    }
-
     private static bool SamePath(string left, string right) => string.Equals(
         Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
         Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
@@ -1013,9 +834,9 @@ internal sealed partial class SettingsWindow : Window
         catch { return false; }
     }
 
-    private void OpenNotesFolder() => OpenFolder(_notes.DataFolder);
+    internal void OpenNotesFolder() => OpenFolder(_notes.DataFolder);
 
-    private void OpenFolder(string path)
+    internal void OpenFolder(string path)
     {
         try
         {

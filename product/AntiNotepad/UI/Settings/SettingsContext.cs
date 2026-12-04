@@ -8,6 +8,22 @@ namespace AntiNotepad.UI.Settings;
 internal sealed class SettingsContext(SettingsWindow window)
 {
     internal SettingsWindow Window => window;
+    internal string? ShortcutUndoTarget => window.ShortcutUndoTarget;
+    internal bool ApplyShortcut(ShortcutDefinition definition, string text) => window.ApplyShortcut(definition, text);
+    internal void ResetShortcut(string id) => window.ResetShortcut(id);
+    internal void ResetAllShortcuts() => window.ResetAllShortcuts();
+    internal void UndoShortcutReset() => window.UndoShortcutReset();
+    internal string? PendingNotesFolder { get => window.PendingNotesFolder; set => window.PendingNotesFolder = value; }
+    internal string? NotesError { get => window.NotesError; set => window.NotesError = value; }
+    internal string? NotesSuccess => window.NotesSuccess;
+    internal string? NotesNotice { get => window.NotesNotice; set => window.NotesNotice = value; }
+    internal bool NotesFolderRestartPending { get => window.NotesFolderRestartPending; set => window.NotesFolderRestartPending = value; }
+    internal void ChooseNotesFolder() => window.ChooseNotesFolder();
+    internal void MoveNotes(string target) => window.MoveNotes(target);
+    internal void UseFolder(string target) => window.UseFolder(target);
+    internal void OpenNotesFolder() => window.OpenNotesFolder();
+    internal void OpenFolder(string path) => window.OpenFolder(path);
+
     internal Palette P => window.P;
     internal Model.Settings S => window.S;
     internal SettingsService SettingsService => window.Service;

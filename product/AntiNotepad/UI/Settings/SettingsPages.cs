@@ -11,16 +11,9 @@ internal static class SettingsPages
         new UiPage(),
         new EditorPage(),
         new FeelPage(),
-        new Adapter("system", "System", Icons.System, (w,p,v) => w.SystemPage(p)),
-        new Adapter("shortcuts", "Shortcuts", Icons.Keyboard, (w,p,v) => w.ShortcutsPage(p)),
-        new Adapter("storage", "Storage", Icons.StorageTab, (w,p,v) => w.StoragePage(p)),
+        new SystemPage(),
+        new ShortcutsPage(),
+        new StoragePage(),
         new AboutPage(), new ExperimentalPage(),
     ];
-    private sealed class Adapter(string id, string name, Icon icon, Action<SettingsWindow, StackPanel, bool> build) : ISettingsPage
-    {
-        public string Id => id;
-        public string Name => name;
-        public Icon Icon => icon;
-        public void Build(StackPanel page, SettingsContext context, bool withPreview) => build(context.Window, page, withPreview);
-    }
 }
