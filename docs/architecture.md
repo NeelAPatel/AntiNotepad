@@ -8,10 +8,10 @@ Show and hide speed is the app's top priority. Anything on the show/hide path ch
 ## Areas today
 | Folder | Job | Must not use |
 |---|---|---|
-| `Model/` | Notes, `Store` (save queue, search), `Settings`, `SettingsService`, modes, timers, welcome text | UI, Editor, Platform |
+| `Model/` | Notes, `Store` (save queue, search), `Settings`, `SettingsService`, modes, timers, welcome text, `Model/Shortcuts/` and `Model/Notes/` workflows | UI, Editor, Platform |
 | `Calc/` | Math lines: `Calculator.cs` plus Lexer, Parser, Units, Dates, Values parts | UI, Editor |
-| `Editor/` | One editor pane: `PadView`, colorizers, renderers, paste, list editing, folding, motion | Platform, raw Win32 types |
-| `UI/` | `PadWindow` (partials: Layout, Bar, Keys, Navigation, TopBlur), `SettingsWindow`, menus, help, search overlay, `UI/Controls/` library (Buttons, Toggles, Inputs, Lists, Menus, Settings, Status, Dialogs, Navigation, Tooltips, Text, Styles) | raw Win32 types |
+| `Editor/` | `PadView` setup and facade; `Pane/` behavior controllers; `Parts/` visible editor parts; colorizers and renderers | Platform, raw Win32 types |
+| `UI/` | `PadWindow` (partials: Layout, Bar, Keys, Navigation, TopBlur), `UI/Settings/` (window, pages, parts, and `SettingsPages` registry), menus, help, search overlay, `UI/Controls/` library (Buttons, Toggles, Inputs, Lists, Menus, Settings, Status, Dialogs, Navigation, Tooltips, Text, Styles) | raw Win32 types |
 | `Platform/` | Win32 and OS: global hotkey, tray, taskbar, OCR, single instance, session end, notes location | UI |
 | `Theme/`, `Motion/` | Design tokens, palettes, animation | none |
 | `SelfTest/` | `--selftest` checks by area, including layer rules (`SelfTest/Layers.cs`) | n/a |
@@ -39,7 +39,7 @@ Order: guardrails and baseline first, Settings, then the editor and window, save
 ## Today: add or remove a feature
 1. Add a setting property in `Model/Settings.cs` (off by default only if it changes startup).
 2. Read it where the feature runs; guard the feature, not the whole file.
-3. Add its Settings row in `UI/SettingsWindow.cs`.
+3. Add its Settings row in the relevant `UI/Settings/Pages/` page file. For a new page, implement one `ISettingsPage` and register it in `SettingsPages`.
 4. Add a `--selftest` check in `SelfTest/` for the on and off cases.
 5. Add its row to `docs/feature-register.md`.
 Design values go in `Theme/` or `Motion/` tokens (`.claude/rules/coding.md`).

@@ -261,7 +261,7 @@ internal sealed class ResultRenderer(PadView pad) : IBackgroundRenderer
         {
             if (visual.FirstDocumentLine != visual.LastDocumentLine) continue; // folded: its answers are hidden with it
             var n = visual.LastDocumentLine.LineNumber;
-            if (pad.ChipFor(n) is not { } chip) continue;
+            if (pad.Chips.ChipFor(n) is not { } chip) continue;
             var ft = FormatChip(chip.Text, chip.Color, font, culture, typeface, size, scale);
             // The editor's own baseline for the line's last row: line spacing makes row arithmetic drift.
             var baseline = visual.GetVisualPosition(visual.VisualLength, VisualYPosition.Baseline).Y - view.VerticalOffset;
@@ -351,7 +351,7 @@ internal sealed class DividerRenderer(PadView pad) : IBackgroundRenderer
         foreach (var visual in view.VisualLines)
         {
             var line = visual.FirstDocumentLine;
-            if (pad.InFence(line.LineNumber) || !NoteColorizer.Divider.IsMatch(view.Document.GetText(line))) continue;
+            if (pad.Chips.InFence(line.LineNumber) || !NoteColorizer.Divider.IsMatch(view.Document.GetText(line))) continue;
             if (pen is null)
             {
                 var key = new PenKey(pad.Palette.Marker, TopLevel.GetTopLevel(view)?.RenderScaling ?? 1);

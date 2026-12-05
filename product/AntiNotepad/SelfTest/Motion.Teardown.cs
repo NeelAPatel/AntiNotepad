@@ -100,7 +100,7 @@ internal static partial class SelfTest
     {
         using var fixture = new DataSafetyFixture(reducedMotion: true);
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, _ => { });
-        var window = new UI.SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes) { ShowActivated = false, ShowInTaskbar = false };
+        var window = new UI.Settings.SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes) { ShowActivated = false, ShowInTaskbar = false };
         var pageHost = (Border)DataSafetyFixture.Get(window, "_pageHost")!;
         var page = pageHost.Child!;
         var previousReduced = Anim.Reduced;
@@ -224,14 +224,14 @@ internal static partial class SelfTest
     {
         using var fixture = new DataSafetyFixture(reducedMotion: true);
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, _ => { });
-        var window = new UI.SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes) { ShowActivated = false, ShowInTaskbar = false };
+        var window = new UI.Settings.SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes) { ShowActivated = false, ShowInTaskbar = false };
         var pageHost = (Border)DataSafetyFixture.Get(window, "_pageHost")!;
-        var identity = new UI.SettingsWindow.FocusIdentity(true, "focus", 0);
+        var identity = new UI.Settings.FocusRestore.FocusIdentity(true, "focus", 0);
         var focusQueries = 0;
         var morphStarts = 0;
         try
         {
-            var rebuild = typeof(UI.SettingsWindow).GetMethod("RebuildWithFocus", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var rebuild = typeof(UI.Settings.SettingsWindow).GetMethod("RebuildWithFocus", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             void Queue()
             {
                 var focus = MotionTestFocus("focus");

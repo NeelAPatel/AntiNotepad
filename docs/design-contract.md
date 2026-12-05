@@ -40,13 +40,11 @@ The shared selection and field controls follow these lab decisions: selection ti
 <!-- design-size-exceptions:start -->
 | File | Max lines | Reason |
 | --- | ---: | --- |
-| `product/AntiNotepad/Editor/PadView.cs` | 1075 | Holds the editor view, its setup, and input handling. |
 | `product/AntiNotepad/SelfTest/Editor.cs` | 635 | Groups editor behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/Store.cs` | 697 | Groups store behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/UI.cs` | 1471 | Groups UI behavior checks and their shared test helpers. |
 | `product/AntiNotepad/UI/PadWindow.Layout.cs` | 820 | Builds and wires the pad window layout and its controls. |
 | `product/AntiNotepad/UI/PadWindow.cs` | 687 | Owns pad window behavior and coordinates its partial implementations. |
-| `product/AntiNotepad/UI/SettingsWindow.cs` | 1243 | Owns settings navigation, page construction, and row/look morph wiring; A39c will split it. |
 <!-- design-size-exceptions:end -->
 
 ## Custom controls
@@ -570,7 +568,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | File | Category | Count | Reason |
 | --- | --- | --- | --- |
 | `product/AntiNotepad/Editor/Motion.cs` | `radius` | 2 | Caret artwork uses a small radius proportional to block or bar geometry. |
-| `product/AntiNotepad/Editor/PadView.cs` | `color` | 1 | Black RGB is the alpha mask for the editor edge gradient. |
+| `product/AntiNotepad/Editor/Pane/EdgeFade.cs` | `color` | 1 | Black RGB is the alpha mask for the editor edge gradient. |
 | `product/AntiNotepad/Editor/Renderers.cs` | `radius` | 4 | Drawn pause glyph uses small rounded bars; badge uses the shape token. |
 | `product/AntiNotepad/Editor/Renderers.cs` | `stroke` | 1 | Drawn editor artwork uses a proportional 1.6 px pen. |
 | `product/AntiNotepad/UI/Controls/Settings/SettingsPaint.cs` | `color` | 2 | Clear preserves RGB at alpha 0, and Mix interpolates palette colors for tile fades. |
@@ -582,10 +580,11 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `product/AntiNotepad/UI/PadWindow.Navigation.cs` | `spacing` | 1 | Window width is calculated from screen bounds and scale. |
 | `product/AntiNotepad/UI/PadWindow.cs` | `opacity` | 1 | Content reveal animation interpolates its starting opacity. |
 | `product/AntiNotepad/UI/PadWindow.cs` | `spacing` | 1 | Split window width is derived from the current width. |
-| `product/AntiNotepad/UI/SettingsWindow.Parts.cs` | `color` | 1 | Black RGB is the popup shadow color; alpha uses the shadow tokens. |
-| `product/AntiNotepad/UI/SettingsWindow.Parts.cs` | `font-size` | 1 | Scanner matches thickness after tokenized icon size, not a font size. |
-| `product/AntiNotepad/UI/SettingsWindow.Parts.cs` | `radius` | 9 | Round swatch and drawn sample artwork use geometry-specific radii. |
-| `product/AntiNotepad/UI/SettingsWindow.cs` | `font-size` | 1 | Scanner matches thickness after tokenized icon size, not a font size. |
+| `product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs` | `color` | 1 | Black RGB is the popup shadow color; alpha uses the shadow tokens. |
+| `product/AntiNotepad/UI/Settings/SettingsWindow.Parts.cs` | `font-size` | 1 | Scanner matches thickness after tokenized icon size, not a font size. |
+| `product/AntiNotepad/UI/Settings/Parts/SettingsIcons.cs` | `radius` | 7 | Round swatch and drawn sample artwork use geometry-specific radii. |
+| `product/AntiNotepad/UI/Settings/Parts/SettingsPictures.cs` | `radius` | 2 | Round swatch and drawn sample artwork use geometry-specific radii. |
+| `product/AntiNotepad/UI/Settings/SettingsWindow.cs` | `font-size` | 1 | Scanner matches thickness after tokenized icon size, not a font size. |
 | `*` | `timer` | 12 | Timing and motion durations are outside the visual token ratchet. |
 | `*` | `tween` | 0 | Timing and motion durations are outside the visual token ratchet. |
 <!-- design-exceptions:end -->

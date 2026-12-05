@@ -50,7 +50,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         remove => _hotkeys.HotkeyStatusChanged -= value;
     }
     internal StoreData Data => _store.Data;
-    internal Settings Settings => _settingsService.Current;
+    internal Model.Settings Settings => _settingsService.Current;
     internal SettingsService SettingsService => _settingsService;
     internal ShortcutMap Shortcuts => _shortcuts;
 
@@ -74,7 +74,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             text => Toast(text));
         Title = AppInfo.DisplayName;
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri(AppInfo.IconUri)));
-        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
+        Anim.Reduced = Settings.ReduceMotion; AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(Settings);
         _saveTimer.Interval = SaveDelayInterval(Settings);
         _palette = ResolvePalette();
         Width = Math.Max(ChromeTokens.Size.PadWindowMinWidth, Settings.Width) * (Settings.Split ? 2 : 1); Height = Math.Max(ChromeTokens.Size.PadWindowMinHeight, Settings.Height);
@@ -423,7 +423,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     }
 
     /// <summary>Maps the selected save delay to its duration.</summary>
-    internal static TimeSpan SaveDelayInterval(Settings settings) => TimeSpan.FromMilliseconds(settings.SaveDelayMs);
+    internal static TimeSpan SaveDelayInterval(Model.Settings settings) => TimeSpan.FromMilliseconds(settings.SaveDelayMs);
 
     /// <summary>Schedules one note from its most recent edit using a monotonic clock.</summary>
     private void ScheduleNoteSave(Note note, bool blank)
@@ -556,7 +556,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             var saved = await _store.QueueSave();
             if (SessionEnd.IsEnding || _quitting) return;
             if (!saved && showFailureToast && allowUi && CanTouchPadUi) Toast("Couldn't save · " + _store.LastError);
-            else if (saved && allowUi && CanTouchPadUi) PadView.Evict(KeepDocuments, [_left.Note, _right.Note]);
+            else if (saved && allowUi && CanTouchPadUi) Documents.Evict(KeepDocuments, [_left.Note, _right.Note]);
         }
         catch (Exception ex)
         {
@@ -577,7 +577,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             return false;
         }
         // Keep editor documents (and undo) for the few notes you swipe between; older ones go back to disk.
-        PadView.Evict(KeepDocuments, [_left.Note, _right.Note]);
+        Documents.Evict(KeepDocuments, [_left.Note, _right.Note]);
         return true;
     }
 
@@ -594,13 +594,13 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     {
         _trim.Stop();
         if (IsVisible) return;
-        PadView.Evict(0, [_left.Note, _right.Note]);
+        Documents.Evict(0, [_left.Note, _right.Note]);
         _store.RemoveOrphans();
         System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
         GC.WaitForPendingFinalizers();
         DesktopPlatform.TrimWorkingSet();
-        if (_isDev) _log.Write($"trimmed docs={PadView.CachedDocuments} managed={GC.GetTotalMemory(false) / 1048576.0:F1}MB");
+        if (_isDev) _log.Write($"trimmed docs={Documents.CachedDocuments} managed={GC.GetTotalMemory(false) / 1048576.0:F1}MB");
     }
 
     private void RememberBounds()
@@ -645,7 +645,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     internal void ApplyAppearance()
     {
         _palette = ResolvePalette();
-        Anim.Reduced = Settings.ReduceMotion; SettingsWindow.ApplyExperimental(Settings);
+        Anim.Reduced = Settings.ReduceMotion; AntiNotepad.UI.Settings.SettingsWindow.ApplyExperimental(Settings);
         RequestedThemeVariant = _palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ApplyPinRing(animate: _pinRingInitialized);
         // Re-applying the material or the styles makes the window flash, so each happens only when its input changed.

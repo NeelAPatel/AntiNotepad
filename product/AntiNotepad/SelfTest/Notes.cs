@@ -448,4 +448,153 @@ internal static partial class SelfTest
             try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { }
         }
     }
+
+    /// <summary>Checks the Storage page's save, move and next-start decisions with temporary folders.</summary>
+    private static bool SettingsNotesWorkflowChecks(out string report)
+    {
+        using var fixture = new DataSafetyFixture();
+        var root = fixture.Folder;
+        var home = Path.Combine(root, "app-home");
+        Directory.CreateDirectory(home);
+        var source = Path.Combine(root, "source");
+        var target = Path.Combine(root, "target");
+        var occupied = Path.Combine(root, "occupied");
+        Directory.CreateDirectory(occupied);
+        File.WriteAllText(Path.Combine(occupied, "index.json"), "occupied");
+        var store = new Store(source);
+        store.Load();
+        var session = new NotesSession(store, home, source, null, _ => { });
+        var saves = 0;
+        var beforeMove = false;
+        var host = new SettingsNotesHost(fixture.Pad.CurrentPalette, () =>
+        {
+            saves++;
+            beforeMove = session.DataFolder == source && !Directory.Exists(target);
+            return store.Save();
+        });
+        var window = new UI.Settings.SettingsWindow(store.SettingsService, host, true, session);
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        void Invoke(string name, string path) => typeof(UI.Settings.SettingsWindow).GetMethod(name, flags)!.Invoke(window, [path]);
+        var workflow = window.NotesFolder;
+        var failures = new List<string>();
+        void Check(bool ok, string name) { if (!ok) failures.Add(name); }
+        Invoke("MoveNotes", Path.Combine(source, "nested"));
+        Check(session.DataFolder == source && !string.IsNullOrWhiteSpace(workflow.Error), "nested target refused");
+        Invoke("MoveNotes", occupied);
+        Check(session.DataFolder == source && !string.IsNullOrWhiteSpace(workflow.Error), "occupied target refused");
+        store.Data.Stack[0].Text = "saved before moving";
+        Invoke("MoveNotes", target);
+        Check(saves == 3 && beforeMove && session.DataFolder == target
+            && File.ReadAllText(Path.Combine(target, "notes", store.Data.Stack[0].Id + ".md")) == "saved before moving"
+            && !string.IsNullOrWhiteSpace(workflow.Success) && workflow.Error is null, "save precedes successful move and message");
+
+        var missing = Path.Combine(root, "missing");
+        var unavailable = new Store(missing, createDirectories: false);
+        unavailable.Load();
+        var unavailableSession = new NotesSession(unavailable, home, missing, "unavailable", _ => { });
+        var unavailableWindow = new UI.Settings.SettingsWindow(unavailable.SettingsService, host, true, unavailableSession);
+        typeof(UI.Settings.SettingsWindow).GetMethod("UseFolder", flags)!.Invoke(unavailableWindow, [target]);
+        Check(NotesLocation.ReadPointer(home) == target && unavailableSession.DataFolder == missing
+            && !Directory.Exists(missing) && !string.IsNullOrWhiteSpace(unavailableWindow.NotesFolder.Success), "use folder applies on next start only");
+        store.Flush();
+        unavailable.Flush();
+        report = failures.Count == 0 ? "Storage save, move and next-start workflow" : string.Join("; ", failures);
+        return failures.Count == 0;
+    }
+
+    /// <summary>Checks folder decisions without a window or filesystem operations.</summary>
+    private static bool NotesFolderWorkflowChecks(out string report)
+    {
+        var failures = new List<string>();
+        void Check(bool ok, string name) { if (!ok) failures.Add(name); }
+        var workflow = new Model.Notes.NotesFolderWorkflow();
+        var port = new FakeNotesFolderPort();
+        var current = Path.GetFullPath("current");
+        var target = Path.GetFullPath("target");
+        workflow.Choose(target, current);
+        port.LocationError = "notice";
+        workflow.Move(port, target);
+        Check(string.Join(",", port.Calls) == "save,move" && workflow.Pending is null && workflow.Error is null
+            && workflow.Success == "moved" && workflow.Notice == "notice", "successful move and order");
+        port.Calls.Clear();
+        port.SaveError = "save failed";
+        workflow.Move(port, target);
+        Check(string.Join(",", port.Calls) == "save" && workflow.Error == "Couldn't save notes · save failed"
+            && workflow.Success == "moved" && workflow.Notice == "notice", "save failure stops move");
+        port.SaveError = null;
+        port.MoveSucceeds = false;
+        workflow.Move(port, target);
+        Check(workflow.Error == "move failed" && workflow.Notice is null && workflow.Success == "moved" && workflow.Pending is null, "move failure preserves success");
+        workflow.Choose(target, current);
+        workflow.Move(port, target);
+        Check(workflow.Pending == target && workflow.Error == "move failed" && workflow.Success is null && workflow.Notice is null, "move failure preserves pending");
+        port.UseSucceeds = true;
+        workflow.UseFolder(port, target);
+        Check(workflow.Pending is null && workflow.Error is null && workflow.Success == "next start" && workflow.Notice is null && workflow.RestartPending, "next-start success");
+        port.MoveSucceeds = true; workflow.Move(port, target);
+        Check(workflow.RestartPending, "move preserves restart pending");
+        var state = (workflow.Pending, workflow.Error, workflow.Success, workflow.Notice, workflow.RestartPending);
+        Check(!workflow.Choose(null, current) && !workflow.Choose("  ", current)
+            && !workflow.Choose(current.ToUpperInvariant() + Path.DirectorySeparatorChar, current)
+            && state == (workflow.Pending, workflow.Error, workflow.Success, workflow.Notice, workflow.RestartPending), "empty and same choices preserve state");
+        Check(workflow.Choose(target, current) && workflow.Pending == target && workflow.Error is null
+            && workflow.Success is null && workflow.Notice is null && !workflow.RestartPending, "new choice clears state");
+        workflow.ChooseFailed("picker failed");
+        Check(workflow.Error == "Couldn't choose a notes folder · picker failed" && workflow.Pending == target, "picker failure");
+        port.UseSucceeds = false;
+        workflow.UseFolder(port, target);
+        Check(workflow.Pending is null && workflow.Error == "use failed" && workflow.Success is null
+            && workflow.Notice is null && !workflow.RestartPending, "next-start failure");
+        port.UseSucceeds = true;
+        workflow.UseFolder(port, target);
+        workflow.Choose(target, current);
+        workflow.ChooseFailed("picker failed");
+        workflow.Cancel();
+        Check(workflow.Pending is null && workflow.Error is null && workflow.Success is null
+            && workflow.Notice is null && !workflow.RestartPending, "cancel clears pending and error");
+        report = failures.Count == 0 ? "folder workflow decisions" : string.Join("; ", failures);
+        return failures.Count == 0;
+    }
+
+    /// <summary>Records workflow operations and supplies controlled outcomes.</summary>
+    private sealed class FakeNotesFolderPort : Model.Notes.INotesFolderPort
+    {
+        internal readonly List<string> Calls = [];
+        internal string? SaveError;
+        internal bool MoveSucceeds = true;
+        internal bool UseSucceeds;
+        public string? LocationError { get; set; }
+        public string? SaveNotes() { Calls.Add("save"); return SaveError; }
+        public bool TryMove(string target, out string message)
+        {
+            Calls.Add("move");
+            message = MoveSucceeds ? "moved" : "move failed";
+            return MoveSucceeds;
+        }
+        public bool TryUseOnNextStart(string target, out string message)
+        {
+            Calls.Add("use");
+            message = UseSucceeds ? "next start" : "use failed";
+            return UseSucceeds;
+        }
+    }
+
+    /// <summary>Provides a controlled save callback for Storage workflow checks.</summary>
+    private sealed class SettingsNotesHost(AntiNotepad.Theme.Palette palette, Func<bool> save) : UI.ISettingsHost
+    {
+        public AntiNotepad.Theme.Palette CurrentPalette => palette;
+        public Avalonia.Controls.WindowIcon? Icon => null;
+        public string HotkeyStatus => "";
+        public string NewNoteHotkeyStatus => "";
+        public bool RegisterHotkey(string? gesture) => true;
+        public bool RegisterNewNoteHotkey(string? gesture) => true;
+        public void Toast(string text, string? action = null, Action? onAction = null, bool brief = false) { }
+        public void ShowResident() { }
+        public void OpenHelp() { }
+        public void ResetSettings() { }
+        public bool Save() => save();
+        public void SettingsLostFocus() { }
+    }
+
 }
+

@@ -1,12 +1,13 @@
 // Routes pad commands, overlays, and settings changes from keyboard and chrome actions.
-using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Media;
-using Avalonia.Threading;
 using AntiNotepad;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Platform;
+using AntiNotepad.UI.Settings;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace AntiNotepad.UI;
 
@@ -67,7 +68,7 @@ internal sealed partial class PadWindow
         {
             // Dev-only memory probe: managed heap vs what the GC has committed.
             var info = GC.GetGCMemoryInfo();
-            _log.Write($"mem managed={GC.GetTotalMemory(false) / 1048576.0:F1}MB heap={info.HeapSizeBytes / 1048576.0:F1}MB committed={info.TotalCommittedBytes / 1048576.0:F1}MB docs={Editor.PadView.CachedDocuments} gen2={GC.CollectionCount(2)}");
+            _log.Write($"mem managed={GC.GetTotalMemory(false) / 1048576.0:F1}MB heap={info.HeapSizeBytes / 1048576.0:F1}MB committed={info.TotalCommittedBytes / 1048576.0:F1}MB docs={Documents.CachedDocuments} gen2={GC.CollectionCount(2)}");
             e.Handled = true;
             return;
         }
@@ -105,8 +106,8 @@ internal sealed partial class PadWindow
             case ShortcutAction.Ocr: _ = RunOcr(_active); break;
             case ShortcutAction.Quit: Quit(); break;
             case ShortcutAction.ToggleCheckbox: _active.ToggleCheckboxAtCaret(); break;
-            case ShortcutAction.Fold: _active.FoldAtCaretShortcut(collapse: true); break;
-            case ShortcutAction.Unfold: _active.FoldAtCaretShortcut(collapse: false); break;
+            case ShortcutAction.Fold: _active.FoldAtCaret(fold: true); break;
+            case ShortcutAction.Unfold: _active.FoldAtCaret(fold: false); break;
         }
     }
 

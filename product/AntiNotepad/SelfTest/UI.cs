@@ -190,24 +190,24 @@ internal static partial class SelfTest
     {
         using var fixture = new DataSafetyFixture(reducedMotion: false);
         var slot = fixture.Store.Data.Slots[0];
-        Editor.PadView.DocumentFor(slot).Text = "old slot text";
+        fixture.Pad.Documents.DocumentFor(slot).Text = "old slot text";
         fixture.Pad.OpenSlot(1);
         fixture.Pad.DeleteCurrent();
         fixture.ClickToastAction();
-        var restored = Editor.PadView.DocumentFor(slot).Text == "old slot text";
+        var restored = fixture.Pad.Documents.DocumentFor(slot).Text == "old slot text";
 
         fixture.Pad.DeleteCurrent();
         var toastHost = (Panel)DataSafetyFixture.Get(fixture.Pad, "_toastHost")!;
         var toastHandle = (ToastHandle)DataSafetyFixture.Get(fixture.Pad, "_toastHandle")!;
         var button = toastHost.GetLogicalDescendants().OfType<Button>()
             .FirstOrDefault(candidate => candidate.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Undo"));
-        Editor.PadView.DocumentFor(slot).Text = "new slot text";
+        fixture.Pad.Documents.DocumentFor(slot).Text = "new slot text";
         var action = DataSafetyFixture.Get(fixture.Pad, "_toastAction");
         var undoArmed = (bool)DataSafetyFixture.Get(fixture.Pad, "_undoArmed")!;
         var normalMotion = !Anim.Reduced;
         button?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var safe = normalMotion && button is not null && action is null && !undoArmed && !toastHandle.IsOpen && Editor.PadView.DocumentFor(slot).Text == "new slot text";
-        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={Editor.PadView.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast open={toastHandle.IsOpen}";
+        var safe = normalMotion && button is not null && action is null && !undoArmed && !toastHandle.IsOpen && fixture.Pad.Documents.DocumentFor(slot).Text == "new slot text";
+        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={fixture.Pad.Documents.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast open={toastHandle.IsOpen}";
         return restored && safe;
     }
 
@@ -406,15 +406,15 @@ internal static partial class SelfTest
         using var log = new RuntimeLog();
         var settings = fixture.Store.SettingsService;
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, log.Write);
-        var window = new UI.SettingsWindow(settings, fixture.Pad, true, notes);
-        object Invoke(string name, params object?[] args) => typeof(UI.SettingsWindow)
+        var window = new UI.Settings.SettingsWindow(settings, fixture.Pad, true, notes);
+        object Invoke(string name, params object?[] args) => typeof(UI.Settings.SettingsWindow)
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args)!;
         var options = new List<(string Value, string Label)> { ("a", "A"), ("b", "B") };
         var segment = (Control)Invoke("Choices", options, "a", (Action<string>)(_ => { }));
         var segments = segment.GetLogicalDescendants().OfType<Button>().ToArray();
         var text = (Button)Invoke("TextButton", "Test", (Action)(() => { }), false);
-        var chips = (Control)Invoke("PaletteChips", false, Palette.For(false).First().Id, (Action<string>)(_ => { }));
-        var swatches = (Control)Invoke("AccentDots");
+        var chips = UI.Settings.Parts.ThemePickers.PaletteChips(new UI.Settings.SettingsContext(window), false, Palette.For(false).First().Id, (Action<string>)(_ => { }));
+        var swatches = UI.Settings.Parts.ThemePickers.AccentDots(new UI.Settings.SettingsContext(window));
         var chipButtons = chips.GetLogicalDescendants().OfType<Button>().ToArray();
         var swatchButtons = swatches.GetLogicalDescendants().OfType<Button>().ToArray();
         var actions = new UI.BarActions(() => { }, () => { }, () => { }, () => { }, () => { }, _ => { });
@@ -450,7 +450,7 @@ internal static partial class SelfTest
         using var log = new RuntimeLog();
         var settings = fixture.Store.SettingsService;
         var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, log.Write);
-        var window = new UI.SettingsWindow(settings, fixture.Pad, true, notes);
+        var window = new UI.Settings.SettingsWindow(settings, fixture.Pad, true, notes);
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         object? Invoke(object obj, string name, params object?[] args) => obj.GetType().GetMethod(name, flags)!.Invoke(obj, args);
         var failures = new List<string>();
@@ -550,11 +550,11 @@ internal static partial class SelfTest
         var unnamedFocus = new Button();
         Avalonia.Automation.AutomationProperties.SetName(namedFocus, "Example option");
         Control[] focusOptions = [firstFocus, namedFocus, unnamedFocus];
-        Expect(ReferenceEquals(UI.SettingsWindow.FocusTarget(focusOptions, UI.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)), namedFocus)
-            && ReferenceEquals(UI.SettingsWindow.FocusTarget(focusOptions, UI.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)), unnamedFocus)
-            && ReferenceEquals(UI.SettingsWindow.FocusTarget(focusOptions, UI.SettingsWindow.IdentifyFocus(focusOptions, null)), firstFocus)
-            && UI.SettingsWindow.FocusTarget([firstFocus], UI.SettingsWindow.IdentifyFocus(focusOptions, unnamedFocus)) is null
-            && UI.SettingsWindow.FocusTarget([firstFocus], UI.SettingsWindow.IdentifyFocus(focusOptions, namedFocus)) is null, "Settings focus name, index and empty focus");
+        Expect(ReferenceEquals(UI.Settings.FocusRestore.FocusTarget(focusOptions, UI.Settings.FocusRestore.IdentifyFocus(focusOptions, namedFocus)), namedFocus)
+            && ReferenceEquals(UI.Settings.FocusRestore.FocusTarget(focusOptions, UI.Settings.FocusRestore.IdentifyFocus(focusOptions, unnamedFocus)), unnamedFocus)
+            && ReferenceEquals(UI.Settings.FocusRestore.FocusTarget(focusOptions, UI.Settings.FocusRestore.IdentifyFocus(focusOptions, null)), firstFocus)
+            && UI.Settings.FocusRestore.FocusTarget([firstFocus], UI.Settings.FocusRestore.IdentifyFocus(focusOptions, unnamedFocus)) is null
+            && UI.Settings.FocusRestore.FocusTarget([firstFocus], UI.Settings.FocusRestore.IdentifyFocus(focusOptions, namedFocus)) is null, "Settings focus name, index and empty focus");
         var seen = new HashSet<(UI.ShortcutScope Scope, UI.ShortcutGesture Gesture)>();
         foreach (var definition in UI.ShortcutMap.Definitions)
         {
@@ -1195,7 +1195,7 @@ internal static partial class SelfTest
             var searchTrashNote = left.Note!;
             Edit(left, "search trash keeps unsaved text");
             pad.Data.Stack.Remove(searchTrashNote);
-            PadView.Forget(searchTrashNote);
+            pad.Documents.Forget(searchTrashNote);
             searchTrashNote.Deleted = DateTime.Now;
             pad.Data.Trash.Insert(0, searchTrashNote);
             if (pad.Data.Stack.Count == 0) pad.Data.Stack.Add(new Note());
@@ -1392,78 +1392,11 @@ internal static partial class SelfTest
         }
     }
 
-    /// <summary>Exercises the real transition cleanup without creating or displaying a window.</summary>
-    private static bool NoteSwitchChecks(out string report)
-    {
-        var failures = new List<string>();
-        void Expect(bool ok, string name) { if (!ok) failures.Add(name); }
-        var settings = new Settings();
-        var folder = Path.Combine(Path.GetTempPath(), "AntiNotepad-swipe-" + Guid.NewGuid().ToString("N"));
-        var store = new Store(folder, createDirectories: false);
-        var notes = new NotesSession(store, folder, folder, null, _ => { });
-        var timers = new Timers();
-        var pad = new PadView(Palette.All[0], settings, timers, notes) { Private = true };
-        pad.PrepareSwipe(0, 1, 0);
-        pad.SwitchTo(new Note(), 1);
-        var content = (Grid)pad.Children.Single();
-        var first = new Note { Text = "first" };
-        var second = new Note { Text = "second" };
-        var reduced = Anim.Reduced;
-        bool Restored() => pad.RenderTransform is null && pad.Opacity == 1
-            && content.RenderTransform is null && content.Opacity == 1 && pad.Children.Count == 1;
-        try
-        {
-            foreach (var reduce in new[] { false, true })
-            {
-                Anim.Reduced = reduce;
-                pad.Bind(first);
-                pad.PrepareSwipe(-80, 0.6, 0);
-                pad.SwitchTo(second, 1);
-                Expect(ReferenceEquals(pad.Note, second) && pad.Editor.Text == "second" && Restored(),
-                    $"reduced {reduce}: no-frame switch settles");
-            }
-
-            // Seed an in-flight departure, then send the next real gesture. No test seam in product code is needed.
-            var departure = new Anim.Handle();
-            var image = new Image { RenderTransform = new TranslateTransform(-80, 0), Opacity = 0.6 };
-            pad.Children.Add(image);
-            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
-            typeof(PadView).GetField("_departure", fields)!.SetValue(pad, departure);
-            typeof(PadView).GetField("_departureImage", fields)!.SetValue(pad, image);
-            content.Opacity = 0;
-            var calls = 0;
-            var swipe = new UI.NoteSwipe(pad, () => pad, _ => true, direction =>
-            {
-                calls++;
-                pad.SwitchTo(first, direction);
-            });
-            swipe.Input(-1);
-            Expect(calls == 1 && departure.Cancelled && ReferenceEquals(pad.Note, first) && Restored(),
-                "second fire during departure preserves the bound selection and navigates once");
-            swipe.Input(-1);
-            Expect(calls == 1, "inertia does not double navigation");
-            pad.RenderTransform = new TranslateTransform(80, 0);
-            pad.Opacity = 0.6;
-            content.RenderTransform = new TranslateTransform(20, 0);
-            content.Opacity = 0.5;
-            swipe.Cancel();
-            Expect(Restored() && !swipe.HasRunningTimer, "cancel restores pane and content even when detached");
-            report = failures.Count == 0 ? "no-frame and reduced-motion switches, repeat-fire and detached cleanup" : string.Join("; ", failures);
-            return failures.Count == 0;
-        }
-        finally
-        {
-            Anim.Reduced = reduced;
-            pad.Release();
-            timers.Stop();
-        }
-    }
-
     private static bool SettingsSearchMatchingChecks(out string report)
     {
-        var matchedCaseInsensitively = UI.SettingsWindow.SearchMatches("sub Light mode palette", "PALETTE");
-        var ignoredPrefix = !UI.SettingsWindow.SearchMatches("sub Light mode palette", "sub");
-        var nullQueryMatches = UI.SettingsWindow.SearchMatches(null, null);
+        var matchedCaseInsensitively = UI.Settings.SettingsWindow.SearchMatches("sub Light mode palette", "PALETTE");
+        var ignoredPrefix = !UI.Settings.SettingsWindow.SearchMatches("sub Light mode palette", "sub");
+        var nullQueryMatches = UI.Settings.SettingsWindow.SearchMatches(null, null);
         var passed = matchedCaseInsensitively && ignoredPrefix && nullQueryMatches;
         report = passed ? "case-insensitive match, ignored sub prefix, and null query" : "search match semantics changed";
         return passed;

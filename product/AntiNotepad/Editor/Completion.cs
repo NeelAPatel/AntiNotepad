@@ -92,19 +92,7 @@ internal static class Completion
 
     private static void Show(PadView pad, int start, IEnumerable<ICompletionData> items)
     {
-        var p = pad.Palette;
-        var window = new CompletionWindow(pad.Editor.TextArea)
-        {
-            StartOffset = start,
-            CloseWhenCaretAtBeginning = true,
-            CloseAutomatically = true,
-
-            MinWidth = ChromeTokens.Size.CompletionWindowMinWidth,
-            Width = ChromeTokens.Size.CompletionWindowWidth,
-        };
-        window.CompletionList.Foreground = new SolidColorBrush(p.Ink);
-        window.CompletionList.Background = new SolidColorBrush(p.Surface);
-        foreach (var item in items) window.CompletionList.CompletionData.Add(item);
+        var window = CompletionPopup.Create(pad.Editor.TextArea, pad.Palette, start, items);
         window.Closed += (_, _) => _open = null;
         _open = window;
         window.Show();
@@ -115,16 +103,7 @@ internal static class Completion
     {
         public Avalonia.Media.IImage? Image => null;
         public string Text => word;
-        public object Content => new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = Space.M,
-            Children =
-            {
-                new TextBlock { Text = word, FontWeight = Typography.Strong, Foreground = new SolidColorBrush(pad.Palette.Keyword), MinWidth = Space.CompletionModeColumnWidth },
-                new TextBlock { Text = name, Foreground = new SolidColorBrush(pad.Palette.Muted), FontSize = Typography.Small, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
-            }
-        };
+        public object Content => CompletionPopup.Row(word, name, pad.Palette, Space.CompletionModeColumnWidth);
         public object Description => name;
         public double Priority => 0;
 
@@ -143,16 +122,7 @@ internal static class Completion
     {
         public Avalonia.Media.IImage? Image => null;
         public string Text => text;
-        public object Content => new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = Space.M,
-            Children =
-            {
-                new TextBlock { Text = text, FontWeight = Typography.Strong, Foreground = new SolidColorBrush(pad.Palette.Keyword), MinWidth = Space.CompletionCommandColumnWidth },
-                new TextBlock { Text = summary, Foreground = new SolidColorBrush(pad.Palette.Muted), FontSize = Typography.Small, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
-            }
-        };
+        public object Content => CompletionPopup.Row(text, summary, pad.Palette, Space.CompletionCommandColumnWidth);
         public object Description => summary;
         public double Priority => 0;
 

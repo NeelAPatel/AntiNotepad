@@ -254,7 +254,7 @@ internal sealed partial class PadWindow
 
     private PadView NewPane()
     {
-        var pane = new PadView(_palette, Settings, _timers, _notes);
+        var pane = new PadView(_palette, Settings, _timers, _notes, Documents);
         pane.Edited += () => OnPaneEdited(pane);
         pane.ModeChanged += UpdateChrome;
         pane.Toast += t => Toast(t);

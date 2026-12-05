@@ -90,7 +90,7 @@ internal sealed class MotionPreview : StackPanel
     private long _movedAt;       // when scroll or note position last changed (ms, high-resolution clock)
     private double _lastV = double.NaN, _lastH = double.NaN;
     private Palette _p;
-    private Settings _s;
+    private Model.Settings _s;
     private bool _feel;
     private double _pull;        // how far the note is pulled right now, as a share of its width
 
@@ -102,14 +102,14 @@ internal sealed class MotionPreview : StackPanel
 
     private static string Clean(string text) => text.Replace("\r\n", "\n");
 
-    public MotionPreview(Palette palette, Settings settings, INotesLocation notesLocation)
+    public MotionPreview(Palette palette, Model.Settings settings, INotesLocation notesLocation)
     {
         _p = palette; _s = settings;
         Spacing = Space.S;
         Margin = new Thickness(0, 0, 0, Space.Xs);
         // Same size and place on both pages, so switching tabs never moves it.
         _timers = new Timers();
-        _pad = new PadView(palette, settings, _timers, notesLocation) { Height = ChromeTokens.Size.MotionPreviewPadHeight, ClipToBounds = true, Private = true };
+        _pad = new PadView(palette, settings, _timers, notesLocation, new DocumentCache()) { Height = ChromeTokens.Size.MotionPreviewPadHeight, ClipToBounds = true, Private = true };
         _frame = new Border { Child = _pad, CornerRadius = new CornerRadius(Shape.Card), ClipToBounds = true, BorderThickness = new Thickness(Shape.Thin) };
         Children.Add(_frame);
 
@@ -202,7 +202,7 @@ internal sealed class MotionPreview : StackPanel
     }
 
     /// <summary>Restyles in place after a change (no new editor, so the trace and scroll position carry on).</summary>
-    public void ApplyLook(Palette palette, Settings settings)
+    public void ApplyLook(Palette palette, Model.Settings settings)
     {
         _p = palette; _s = settings;
         _pad.ApplyLook(palette, settings);

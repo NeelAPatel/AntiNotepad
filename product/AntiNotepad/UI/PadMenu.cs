@@ -17,7 +17,7 @@ internal static class PadMenu
     internal static readonly string[] ActionLabels = ["Delete", "Cut", "Copy", "Paste"];
 
     /// <summary>Shows the mapped editor commands from the pointer location.</summary>
-    public static void Show(Control anchor, IReadOnlyList<MenuEntry> entries, Palette palette, Settings settings)
+    public static void Show(Control anchor, IReadOnlyList<MenuEntry> entries, Palette palette, Model.Settings settings)
     {
         var flyout = MenuStyle.CreateFlyout(palette, Map(entries), settings.MenuActionRow, settings.MenuColorIcons, ConfigurePopup);
         TextOptions.SetTextRenderingMode(anchor, TextRenderingMode.Antialias);
@@ -25,7 +25,7 @@ internal static class PadMenu
     }
 
     /// <summary>Builds the shared presenter for deterministic menu design capture.</summary>
-    private static Control BuildMenu(IReadOnlyList<MenuEntry> entries, Palette palette, Settings settings, Action close) =>
+    private static Control BuildMenu(IReadOnlyList<MenuEntry> entries, Palette palette, Model.Settings settings, Action close) =>
         MenuStyle.CreatePreview(palette, Map(entries), settings.MenuActionRow, settings.MenuColorIcons);
 
     /// <summary>Copies editor entries into records that do not expose the Editor namespace to Controls.</summary>
