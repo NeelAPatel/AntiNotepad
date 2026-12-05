@@ -1,6 +1,5 @@
 // One note editor, its cached document, decorations, and interruptible note transitions.
 using Avalonia.Input.Platform;
-using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -9,7 +8,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -22,15 +20,14 @@ using AntiNotepad.Calc;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
 using AntiNotepad.Theme;
-using AntiNotepad.UI.Controls.Tooltips;
 
 namespace AntiNotepad.Editor;
 
 /// <summary>One editing pane bound to one note. Documents are cached per note so each note keeps its own undo history.</summary>
 internal sealed class PadView : Grid
 {
-    private static readonly Dictionary<string, TextDocument> Documents = [];
 
+    private readonly DocumentCache _cache;
     private readonly PastePipeline _paste;
     private readonly PadKeyActions _keys;
     private readonly Timers _timers;
@@ -74,9 +71,9 @@ internal sealed class PadView : Grid
     public Func<IEnumerable<MenuEntry>>? AppMenu { get; set; }
     public Action<Control, IReadOnlyList<MenuEntry>>? ShowMenu { get; set; }
 
-    public PadView(Palette palette, Settings settings, Timers timers, INotesLocation notesLocation)
+    public PadView(Palette palette, Settings settings, Timers timers, INotesLocation notesLocation, DocumentCache cache)
     {
-        Palette = palette; Settings = settings; _timers = timers; _notesLocation = notesLocation;
+        Palette = palette; Settings = settings; _timers = timers; _notesLocation = notesLocation; _cache = cache;
         Chips = new AnalysisChips(_analysis, () => Mode, () => Palette, () => Structure, _timers);
         Editor = new ScrollableTopInsetTextEditor
         {
@@ -188,58 +185,6 @@ internal sealed class PadView : Grid
         Redraw();
     }
 
-    /// <summary>Most recently used first; only these notes keep an editor document (and undo history) in memory.</summary>
-    private static readonly LinkedList<string> Recent = new();
-    private static readonly Dictionary<string, Note> Owners = [];
-
-    public static TextDocument DocumentFor(Note note)
-    {
-        if (!Documents.TryGetValue(note.Id, out var doc))
-        {
-            doc = new TextDocument(note.Text);
-            doc.UndoStack.SizeLimit = 400;
-            // The note reads the live document instead of copying it on every keystroke.
-            note.Attach(() => doc.Text);
-            doc.TextChanged += (_, _) => note.Touched(IsBlank(doc), Modes.Detect(FirstLine(doc)).Mode);
-            Documents[note.Id] = doc;
-            Owners[note.Id] = note;
-        }
-        Recent.Remove(note.Id);
-        Recent.AddFirst(note.Id);
-        return doc;
-    }
-
-    private static bool IsBlank(TextDocument doc) => doc.TextLength == 0 || doc.TextLength < 256 && string.IsNullOrWhiteSpace(doc.Text);
-
-    private static string FirstLine(TextDocument doc) => doc.GetText(doc.GetLineByNumber(1));
-
-    public static void Forget(Note note)
-    {
-        Documents.Remove(note.Id); Owners.Remove(note.Id); Recent.Remove(note.Id);
-        note.Detach();
-    }
-
-    /// <summary>
-    /// Drops editor documents beyond the <paramref name="keep"/> most recent, except notes on screen.
-    /// Call after a save, so released notes leave nothing in memory (their text reloads from disk on demand).
-    /// </summary>
-    public static int Evict(int keep, IReadOnlyCollection<Note?> onScreen)
-    {
-        var released = 0;
-        var index = 0;
-        foreach (var id in Recent.ToList())
-        {
-            index++;
-            if (index <= keep || onScreen.Any(n => n?.Id == id) || !Owners.TryGetValue(id, out var note) || note.Dirty) continue;
-            Documents.Remove(id); Owners.Remove(id); Recent.Remove(id);
-            note.Detach();
-            released++;
-        }
-        return released;
-    }
-
-    public static int CachedDocuments => Documents.Count;
-
     /// <summary>
     /// A preview editor (Settings) keeps its sample documents to itself: out of the shared cache, so samples never push
     /// real notes' documents (and their undo history) out, and nothing static holds on to the preview once it's gone.
@@ -278,7 +223,7 @@ internal sealed class PadView : Grid
         Editor.IsReadOnly = unavailable;
         var doc = unavailable ? new TextDocument() : Private
             ? _private.TryGetValue(note, out var own) ? own : _private[note] = new TextDocument(note.PeekText())
-            : DocumentFor(note);
+            : _cache.DocumentFor(note);
         // Folding state belongs to a document: the old manager must go before the swap (its generator rejects other documents).
         _folding.Uninstall();
         Editor.Document = doc;
@@ -342,9 +287,6 @@ internal sealed class PadView : Grid
 
     private void Redraw() => Editor.TextArea.TextView.Redraw();
 
-    public bool InFence(int line) => Chips.InFence(line);
-    public LineEval? MathLine(int line) => Chips.MathLine(line);
-    public CalcResult? InlineResult(int line) => Chips.InlineResult(line);
 
     private void OnCaretMoved()
     {
@@ -357,7 +299,6 @@ internal sealed class PadView : Grid
         => DocumentCommands.ToggleCheckbox(Editor.Document, lineNumber);
 
     internal void ToggleCheckboxAtCaret() => _keys.ToggleCheckboxAtCaret();
-    internal bool FoldAtCaretShortcut(bool collapse) => FoldAtCaret(collapse);
 
     /// <summary>
     /// Text sits 36 px from the left (the fold gutter takes 16 of those) and 30 px from the right. With a text width set,

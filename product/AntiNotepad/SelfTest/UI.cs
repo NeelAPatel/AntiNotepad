@@ -190,24 +190,24 @@ internal static partial class SelfTest
     {
         using var fixture = new DataSafetyFixture(reducedMotion: false);
         var slot = fixture.Store.Data.Slots[0];
-        Editor.PadView.DocumentFor(slot).Text = "old slot text";
+        fixture.Pad.Documents.DocumentFor(slot).Text = "old slot text";
         fixture.Pad.OpenSlot(1);
         fixture.Pad.DeleteCurrent();
         fixture.ClickToastAction();
-        var restored = Editor.PadView.DocumentFor(slot).Text == "old slot text";
+        var restored = fixture.Pad.Documents.DocumentFor(slot).Text == "old slot text";
 
         fixture.Pad.DeleteCurrent();
         var toastHost = (Panel)DataSafetyFixture.Get(fixture.Pad, "_toastHost")!;
         var toastHandle = (ToastHandle)DataSafetyFixture.Get(fixture.Pad, "_toastHandle")!;
         var button = toastHost.GetLogicalDescendants().OfType<Button>()
             .FirstOrDefault(candidate => candidate.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Undo"));
-        Editor.PadView.DocumentFor(slot).Text = "new slot text";
+        fixture.Pad.Documents.DocumentFor(slot).Text = "new slot text";
         var action = DataSafetyFixture.Get(fixture.Pad, "_toastAction");
         var undoArmed = (bool)DataSafetyFixture.Get(fixture.Pad, "_undoArmed")!;
         var normalMotion = !Anim.Reduced;
         button?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var safe = normalMotion && button is not null && action is null && !undoArmed && !toastHandle.IsOpen && Editor.PadView.DocumentFor(slot).Text == "new slot text";
-        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={Editor.PadView.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast open={toastHandle.IsOpen}";
+        var safe = normalMotion && button is not null && action is null && !undoArmed && !toastHandle.IsOpen && fixture.Pad.Documents.DocumentFor(slot).Text == "new slot text";
+        report = restored && safe ? "slot clear Undo restores before edit and a withdrawn button cannot overwrite later text" : $"restore={restored}; normal motion={normalMotion}; edited text kept={fixture.Pad.Documents.DocumentFor(slot).Text == "new slot text"}; action withdrawn={action is null}; undo disarmed={!undoArmed}; stale button present={button is not null}; toast open={toastHandle.IsOpen}";
         return restored && safe;
     }
 
@@ -1195,7 +1195,7 @@ internal static partial class SelfTest
             var searchTrashNote = left.Note!;
             Edit(left, "search trash keeps unsaved text");
             pad.Data.Stack.Remove(searchTrashNote);
-            PadView.Forget(searchTrashNote);
+            pad.Documents.Forget(searchTrashNote);
             searchTrashNote.Deleted = DateTime.Now;
             pad.Data.Trash.Insert(0, searchTrashNote);
             if (pad.Data.Stack.Count == 0) pad.Data.Stack.Add(new Note());

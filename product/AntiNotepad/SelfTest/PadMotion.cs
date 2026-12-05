@@ -22,7 +22,7 @@ internal static partial class SelfTest
         var store = new Store(folder, createDirectories: false);
         var notes = new NotesSession(store, folder, folder, null, _ => { });
         var timers = new Timers();
-        var pad = new PadView(Palette.All[0], settings, timers, notes) { Private = true };
+        var pad = new PadView(Palette.All[0], settings, timers, notes, new DocumentCache()) { Private = true };
         var reduced = Anim.Reduced;
         const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
         var motion = (NoteMotion)typeof(PadView).GetField("_motion", fields)!.GetValue(pad)!;

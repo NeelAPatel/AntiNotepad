@@ -351,7 +351,7 @@ internal sealed class DividerRenderer(PadView pad) : IBackgroundRenderer
         foreach (var visual in view.VisualLines)
         {
             var line = visual.FirstDocumentLine;
-            if (pad.InFence(line.LineNumber) || !NoteColorizer.Divider.IsMatch(view.Document.GetText(line))) continue;
+            if (pad.Chips.InFence(line.LineNumber) || !NoteColorizer.Divider.IsMatch(view.Document.GetText(line))) continue;
             if (pen is null)
             {
                 var key = new PenKey(pad.Palette.Marker, TopLevel.GetTopLevel(view)?.RenderScaling ?? 1);

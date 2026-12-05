@@ -18,7 +18,7 @@ internal static partial class SelfTest
     }
 
     private static PadView TestPad(Timers timers, PadTestLocation location) =>
-        new(Palette.All[0], new Settings(), timers, location) { Private = true };
+        new(Palette.All[0], new Settings(), timers, location, new DocumentCache()) { Private = true };
 
     private static bool PadPartsChecks(out string report)
     {

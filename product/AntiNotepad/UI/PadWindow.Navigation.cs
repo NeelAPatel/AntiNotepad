@@ -12,6 +12,8 @@ namespace AntiNotepad.UI;
 
 internal sealed partial class PadWindow
 {
+    internal DocumentCache Documents { get; } = new();
+
     private NoteSwipe? _noteSwipe;
     private bool _sizingForSplit;
 
@@ -64,7 +66,7 @@ internal sealed partial class PadWindow
         Data.Stack.RemoveAt(index);
         CancelNoteSave(leaving);
         leaving.DiscardUnpersistedEmptyEdit(leaving.IsEmpty);
-        PadView.Forget(leaving);
+        Documents.Forget(leaving);
         if (Data.Current > index) Data.Current--;
         Data.Current = Math.Clamp(Data.Current, 0, Data.Stack.Count - 1);
         return true;
@@ -170,7 +172,7 @@ internal sealed partial class PadWindow
         var old = Data.Slots[slot - 1];
         note.Slot = slot;
         Data.Slots[slot - 1] = note;
-        if (old.IsEmpty) { Data.Stack.RemoveAt(Data.Current); PadView.Forget(old); if (Data.Stack.Count == 0) Data.Stack.Add(new Note()); }
+        if (old.IsEmpty) { Data.Stack.RemoveAt(Data.Current); Documents.Forget(old); if (Data.Stack.Count == 0) Data.Stack.Add(new Note()); }
         else { old.Slot = 0; Data.Stack[Data.Current] = old; }
         Data.Current = Math.Clamp(Data.Current, 0, Data.Stack.Count - 1);
         Data.ViewSlot = slot;
@@ -246,16 +248,16 @@ internal sealed partial class PadWindow
             if (note.IsEmpty) return;
             var copy = new Note { Text = note.Text, Created = note.Created, Modified = note.Modified, Deleted = DateTime.Now };
             Data.Trash.Insert(0, copy);
-            PadView.DocumentFor(note).Text = "";
+            Documents.DocumentFor(note).Text = "";
             CancelNoteSave(note);
-            Toast($"Slot {note.Slot} cleared", "Undo", () => { Data.Trash.Remove(copy); PadView.DocumentFor(note).Text = copy.Text; Edited(note); }, withdrawUndoOnEdit: note);
+            Toast($"Slot {note.Slot} cleared", "Undo", () => { Data.Trash.Remove(copy); Documents.DocumentFor(note).Text = copy.Text; Edited(note); }, withdrawUndoOnEdit: note);
             SaveImmediately();
             return;
         }
         CancelNoteSave(note);
         var index = Data.Stack.IndexOf(note);
         Data.Stack.RemoveAt(index);
-        PadView.Forget(note);
+        Documents.Forget(note);
         note.DiscardUnpersistedEmptyEdit(note.IsEmpty);
         if (!note.IsEmpty) { note.Deleted = DateTime.Now; Data.Trash.Insert(0, note); }
         if (Data.Stack.Count == 0) Data.Stack.Add(new Note());
@@ -378,7 +380,7 @@ internal sealed partial class PadWindow
         if (_clipboardPolicy.CheckText(text) != ClipboardCapturePolicy.TextCheck.Eligible) return;
         // Copies out of the clipboard note itself would echo back in; skip anything already in it.
         if (!_clipboardPolicy.Decide(text!, target.PeekText())) return;
-        var doc = PadView.DocumentFor(target);
+        var doc = Documents.DocumentFor(target);
         doc.Insert(doc.TextLength, ClipboardCapturePolicy.FormatAppend(text!, doc.Text.EndsWith('\n')));
         if (!IsVisible) _hiddenAt = DateTime.Now;
         Edited(target);
@@ -450,7 +452,7 @@ internal sealed partial class PadWindow
             var current = note.Text;
             var separator = current.Length == 0 || current.EndsWith('\n') ? "" : "\n";
             // Keep any cached document in sync, then snapshot the appended text through the note model.
-            var document = PadView.DocumentFor(note);
+            var document = Documents.DocumentFor(note);
             document.Insert(document.TextLength, separator + recognized);
             note.Text = document.Text;
             note.Attach(() => document.Text);

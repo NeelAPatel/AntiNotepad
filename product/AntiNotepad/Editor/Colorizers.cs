@@ -51,7 +51,7 @@ internal sealed class NoteColorizer(PadView pad) : DocumentColorizingTransformer
             return;
         }
         if (pad.Mode is NoteMode.Code or NoteMode.Math) return; // their own colourizers own these notes
-        if (pad.InFence(line.LineNumber))
+        if (pad.Chips.InFence(line.LineNumber))
         {
             // Fence markers recede (muted, still readable on the darker panel); the body is ink, and FenceColorizer adds
             // syntax colours when the language is known.
@@ -103,7 +103,7 @@ internal sealed class NoteColorizer(PadView pad) : DocumentColorizingTransformer
         });
         var comment = text.IndexOf(" //", StringComparison.Ordinal);
         if (comment >= 0 && !text.Contains("://")) Paint(o + comment + 1, line.EndOffset, p.Comment, style: FontStyle.Italic);
-        if (pad.InlineResult(line.LineNumber) is not null)
+        if (pad.Chips.InlineResult(line.LineNumber) is not null)
         {
             var eq = text.LastIndexOf('=');
             if (eq >= 0) Paint(o + eq, o + eq + 1, p.Result);
@@ -184,7 +184,7 @@ internal sealed class MathColorizer(PadView pad) : DocumentColorizingTransformer
     protected override void ColorizeLine(DocumentLine line)
     {
         if (pad.Mode != NoteMode.Math || line.LineNumber == 1) return;
-        var eval = pad.MathLine(line.LineNumber);
+        var eval = pad.Chips.MathLine(line.LineNumber);
         if (eval is null) return;
         var p = pad.Palette;
         foreach (var token in eval.Tokens)

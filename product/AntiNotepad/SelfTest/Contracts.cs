@@ -390,6 +390,7 @@ internal static partial class SelfTest
                 "A40f-settings-kit-r4", barInteraction, "Dev copy: switch between the stack and a slotted note; check the accent state, tooltip and accessible name."),
             new("settings-expander-motion", "The expander body animates open and is instant under Reduce motion.", "A40f-settings-kit", controlsSettings, "Check open and close animation in a dev copy."),
             new("pad-paste-pipeline", "Clipboard reads preserve paste ordering and stale selection checks.", "A39d-padview-split", () => RunExistingCheck(PadPasteChecks, "pad paste: "), null),
+            new("document-cache", "Window-owned documents retain undo history and evict safely.", "A39d-padview-split", () => RunExistingCheck(DocumentCacheChecks, "document cache: "), null),
             new("pad-boundaries", "Pad jobs have separate homes.", "A39d-padview-split", () => RunExistingCheck(PadBoundariesChecks, "pad boundaries: "), null),
             new("pad-folding", "Fold selection and note switching preserve folding state.", "A39d-padview-split", () => RunExistingCheck(PadFoldingChecks, "pad folding: "), null),
             new("pad-link-edges", "URL hit boundaries remain exclusive.", "A39d-padview-split", () => RunExistingCheck(PadLinksChecks, "pad links: "), null),

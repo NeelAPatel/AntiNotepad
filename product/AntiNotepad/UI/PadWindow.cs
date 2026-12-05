@@ -556,7 +556,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             var saved = await _store.QueueSave();
             if (SessionEnd.IsEnding || _quitting) return;
             if (!saved && showFailureToast && allowUi && CanTouchPadUi) Toast("Couldn't save · " + _store.LastError);
-            else if (saved && allowUi && CanTouchPadUi) PadView.Evict(KeepDocuments, [_left.Note, _right.Note]);
+            else if (saved && allowUi && CanTouchPadUi) Documents.Evict(KeepDocuments, [_left.Note, _right.Note]);
         }
         catch (Exception ex)
         {
@@ -577,7 +577,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
             return false;
         }
         // Keep editor documents (and undo) for the few notes you swipe between; older ones go back to disk.
-        PadView.Evict(KeepDocuments, [_left.Note, _right.Note]);
+        Documents.Evict(KeepDocuments, [_left.Note, _right.Note]);
         return true;
     }
 
@@ -594,13 +594,13 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     {
         _trim.Stop();
         if (IsVisible) return;
-        PadView.Evict(0, [_left.Note, _right.Note]);
+        Documents.Evict(0, [_left.Note, _right.Note]);
         _store.RemoveOrphans();
         System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
         GC.WaitForPendingFinalizers();
         DesktopPlatform.TrimWorkingSet();
-        if (_isDev) _log.Write($"trimmed docs={PadView.CachedDocuments} managed={GC.GetTotalMemory(false) / 1048576.0:F1}MB");
+        if (_isDev) _log.Write($"trimmed docs={Documents.CachedDocuments} managed={GC.GetTotalMemory(false) / 1048576.0:F1}MB");
     }
 
     private void RememberBounds()
