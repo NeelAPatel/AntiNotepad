@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Side task (T fast lane).
 
 Tier: Medium · docs-tools (confirmed at Findings: two processes start, stop and restart each other; restart timing and port handover)
-State: hand test
+State: ready to merge
 Branch: `chore/T29-atlas-retry-builds` in `.claude/worktrees/chore/T29-atlas-retry-builds` (created at Approve)
 Overrides: none
 Director: Roadmap Hub 2 · LPv6.0.0 · roadmap
@@ -112,3 +112,5 @@ Round 2 (terra medium, user 2026-12-04 "Run terra medium"):
 - Bounds: within plan. Misses: restart order and proxy isolation found at Codex review; cause: brief named close-before-spawn only in the Plan, not in Done means; caught by review; lesson: put ordering promises in Done means.
 
 ## Hand test
+- Fresh worktree copy on spare ports 47825/47826 (no graph, no live.json), opened at http://localhost:47825/atlas/. User, 2026-12-04: "Looks good".
+- After merge: the live atlas on 47813 still runs pre-T29 code, so restart once (Roadmap `-Stop`, then `/roadmap`); later code changes restart it by themselves.
