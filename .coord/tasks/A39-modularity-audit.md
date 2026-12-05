@@ -68,6 +68,7 @@ Era 0 already ran an "A39-A44 modularity reorg" (release 0.6.0 r7, 2026-10-28; g
 - `.coord/tasks/A39-modularity-audit.md`
 - `.coord/reports/A39-modularity-audit.md`
 - Files changed by the children (each owned by its child card):
+  - `.coord/reports/A39c-settings-split-audit.md`
   - `AGENTS.md`
   - `docs/architecture.md`
   - `docs/design-contract.md`
