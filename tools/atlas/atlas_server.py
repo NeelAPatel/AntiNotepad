@@ -1,6 +1,7 @@
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -20,6 +21,18 @@ LIVE_FILE = HERE / "cache" / "live.json"
 POLL = 1.5
 QUIET = 2.0
 KEEPALIVE = 15
+CODE_FILES = (HERE / "atlas_server.py", HERE / "model.py", HERE / "rebuild.py")
+
+
+def code_stamp():
+    result = []
+    for path in CODE_FILES:
+        try:
+            st = path.stat()
+            result.append((st.st_size, st.st_mtime_ns))
+        except OSError:
+            result.append(None)
+    return tuple(result)
 
 
 def log(*parts):
@@ -69,10 +82,14 @@ class Atlas:
         self.last_built = mtime or None
         self.live = self.load_live()
         self.stopping = False
+        self.server = None
+        self.code_stamp = code_stamp()
 
     def load_live(self):
         try:
             return bool(json.loads(LIVE_FILE.read_text("utf-8")).get("on"))
+        except FileNotFoundError:
+            return True
         except (OSError, ValueError, AttributeError):
             return False
 
@@ -93,6 +110,7 @@ class Atlas:
         return {
             "app": "antinotepad-atlas",
             "port": self.port,
+            "pid": os.getpid(),
             "version": self.version,
             "building": self.building or self.pending,
             "lastBuilt": self.last_built,
@@ -120,6 +138,8 @@ class Atlas:
 
     def request_build(self, reason):
         with self.lock:
+            if self.stopping:
+                return
             if self.building:
                 self.pending = True
                 return
@@ -169,6 +189,9 @@ class Atlas:
         changed_at = None
         while not self.stopping:
             time.sleep(POLL)
+            if code_stamp() != self.code_stamp:
+                self.shutdown(restart=True)
+                return
             if not self.live:
                 last = None
                 changed_at = None
@@ -184,6 +207,24 @@ class Atlas:
             if changed_at is not None and time.monotonic() - changed_at >= QUIET:
                 changed_at = None
                 self.request_build("files changed")
+
+    def shutdown(self, restart=False):
+        with self.lock:
+            if self.stopping:
+                return
+            self.stopping = True
+        if restart:
+            while True:
+                with self.lock:
+                    if not self.building:
+                        break
+                time.sleep(0.1)
+            try:
+                subprocess.Popen([sys.executable, "-I", str(HERE / "atlas_server.py"), str(self.port)],
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError as error:
+                log("restart failed:", error)
+        self.server.shutdown()
 
 
 atlas = Atlas()
@@ -265,6 +306,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.route()
+        if path == "/api/stop":
+            self.send_json({"stopping": True})
+            threading.Thread(target=atlas.shutdown, daemon=True).start()
+            return
         if path == "/api/refresh":
             atlas.request_build("refresh button")
             return self.send_json(atlas.status())
@@ -316,7 +361,16 @@ class Server(ThreadingHTTPServer):
 
 def selftest():
     import tempfile
+    global LIVE_FILE
     with tempfile.TemporaryDirectory() as folder:
+        saved_live_file = LIVE_FILE
+        try:
+            LIVE_FILE = Path(folder) / "live.json"
+            assert Atlas().live is True
+            LIVE_FILE.write_text('{"on": false}', encoding="utf-8")
+            assert Atlas().live is False
+        finally:
+            LIVE_FILE = saved_live_file
         out = Path(folder) / "map.json"
         rebuilder.rebuild(out, transcripts=False)
         data = json.loads(out.read_text(encoding="utf-8"))
@@ -334,7 +388,16 @@ def main():
         return
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 47813
     atlas.port = port
-    server = Server(("127.0.0.1", port), Handler)
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            server = Server(("127.0.0.1", port), Handler)
+            break
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.25)
+    atlas.server = server
     if not MAP.exists():
         atlas.request_build("first start")
     threading.Thread(target=atlas.watch, daemon=True).start()
