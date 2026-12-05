@@ -6,7 +6,7 @@ description: Open the AntiNotepad project overview served live from STATUS and G
 # /roadmap
 
 The roadmap is served live from the main checkout at `http://localhost:47811`.
-Roadmap runs on port 47811, with Work Atlas at `/atlas/`. Stop the Atlas Python process separately, as Roadmap `-Stop` leaves it running.
+Roadmap runs on port 47811, with Work Atlas at `/atlas/`. Roadmap `-Stop` stops both servers.
 
 1. From the main checkout, run `pwsh -NoProfile -File tools/roadmap-serve.ps1 -Background -Open` (starts or reuses the
    server, then opens `http://localhost:47811`).

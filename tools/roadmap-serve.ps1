@@ -191,46 +191,54 @@ if ($Stop -and ($Open -or $Background)) {
 }
 
 $httpClient = New-RoadmapHttpClient
+$manageAtlas = $Port -eq 47811 -or $PSBoundParameters.ContainsKey('AtlasPort')
 if ($Stop) {
+    $failed = $false
     $health = Get-RoadmapHealth -Client $httpClient -Url $healthUrl
     if ($null -eq $health -or $health.app -ne 'antinotepad-roadmap' -or [int]$health.port -ne $Port) {
         Write-Output ('No roadmap server is running on port {0}.' -f $Port)
-        exit 0
-    }
-
-    $stopResponse = $null
-    $stopRequestFailed = $false
-    try {
-        $stopResponse = $httpClient.GetAsync($stopUrl).GetAwaiter().GetResult()
-    }
-    catch {
-        Write-Output ('Could not ask the roadmap server on port {0} to stop.' -f $Port)
-        $stopRequestFailed = $true
-    }
-    finally {
-        if ($null -ne $stopResponse) {
-            $stopResponse.Dispose()
-        }
-    }
-    if ($stopRequestFailed) {
-        exit 1
-    }
-
-    $serverProcessId = [int]$health.pid
-    for ($attempt = 0; $attempt -lt 40; $attempt++) {
-        if ($null -eq (Get-Process -Id $serverProcessId -ErrorAction SilentlyContinue)) {
+    } else {
+        try {
+            $response = $httpClient.GetAsync($stopUrl).GetAwaiter().GetResult()
+            try { $response.EnsureSuccessStatusCode() | Out-Null } finally { $response.Dispose() }
+            $serverProcessId = [int]$health.pid
+            for ($attempt = 0; $attempt -lt 40 -and $null -ne (Get-Process -Id $serverProcessId -ErrorAction SilentlyContinue); $attempt++) {
+                Start-Sleep -Milliseconds 250
+            }
+            if ($null -ne (Get-Process -Id $serverProcessId -ErrorAction SilentlyContinue)) { throw 'Stop timed out.' }
             Write-Output ('Roadmap server stopped on port {0}.' -f $Port)
-            exit 0
+        } catch {
+            Write-Output ('Could not stop the roadmap server on port {0}.' -f $Port)
+            $failed = $true
         }
-        Start-Sleep -Milliseconds 250
     }
-
-    Write-Output ('Roadmap server did not stop on port {0}.' -f $Port)
-    exit 1
+    if ($manageAtlas) {
+        $atlasBase = 'http://127.0.0.1:{0}/api/' -f $AtlasPort
+        $atlasHealth = Get-RoadmapHealth -Client $httpClient -Url ($atlasBase + 'status')
+        if ($null -eq $atlasHealth -or $atlasHealth.app -ne 'antinotepad-atlas' -or [int]$atlasHealth.port -ne $AtlasPort) {
+            Write-Output ('No Work Atlas server is running on port {0}.' -f $AtlasPort)
+        } else {
+            try {
+                $response = $httpClient.PostAsync(($atlasBase + 'stop'), $null).GetAwaiter().GetResult()
+                try { $response.EnsureSuccessStatusCode() | Out-Null } finally { $response.Dispose() }
+                $serverProcessId = [int]$atlasHealth.pid
+                for ($attempt = 0; $attempt -lt 40 -and $null -ne (Get-Process -Id $serverProcessId -ErrorAction SilentlyContinue); $attempt++) {
+                    Start-Sleep -Milliseconds 250
+                }
+                if ($null -ne (Get-Process -Id $serverProcessId -ErrorAction SilentlyContinue)) { throw 'Stop timed out.' }
+                Write-Output ('Work Atlas server stopped on port {0}.' -f $AtlasPort)
+            } catch {
+                Write-Output ('Could not stop the Work Atlas server on port {0}.' -f $AtlasPort)
+                $failed = $true
+            }
+        }
+    }
+    if ($failed) { exit 1 }
+    exit 0
 }
 
 $existingHealth = Get-RoadmapHealth -Client $httpClient -Url $healthUrl
-if ($Port -eq 47811 -and (-not $Background -or ($null -ne $existingHealth -and $existingHealth.app -eq 'antinotepad-roadmap' -and [int]$existingHealth.port -eq $Port))) {
+if ($manageAtlas -and (-not $Background -or ($null -ne $existingHealth -and $existingHealth.app -eq 'antinotepad-roadmap' -and [int]$existingHealth.port -eq $Port))) {
     $atlasHealth = Get-RoadmapHealth -Client $httpClient -Url ('http://127.0.0.1:{0}/api/status' -f $AtlasPort)
     if ($null -eq $atlasHealth -or $atlasHealth.app -ne 'antinotepad-atlas' -or [int]$atlasHealth.port -ne $AtlasPort) {
         try {
@@ -258,7 +266,8 @@ if ($Background) {
     $hostProcess = Get-Process -Id $PID -ErrorAction Stop
     $powerShell = $hostProcess.Path
     $scriptPath = Join-Path $PSScriptRoot 'roadmap-serve.ps1'
-    $arguments = '-NoProfile -File "{0}" -Port {1} -AtlasPort {2}' -f $scriptPath, $Port, $AtlasPort
+    $arguments = '-NoProfile -File "{0}" -Port {1}' -f $scriptPath, $Port
+    if ($manageAtlas) { $arguments += ' -AtlasPort {0}' -f $AtlasPort }
     if (-not [string]::IsNullOrWhiteSpace($Root)) {
         $arguments += ' -Root "{0}"' -f $Root
     }
@@ -424,7 +433,8 @@ try {
                 Write-RoadmapServerLog -RepositoryRoot $repository -Message 'serve script changed; restarting'
                 $listener.Stop()
                 $hostProcess = Get-Process -Id $PID -ErrorAction Stop
-                $arguments = '-NoProfile -File "{0}" -Port {1} -AtlasPort {2}' -f $serveScript, $Port, $AtlasPort
+                $arguments = '-NoProfile -File "{0}" -Port {1}' -f $serveScript, $Port
+                if ($manageAtlas) { $arguments += ' -AtlasPort {0}' -f $AtlasPort }
                 if (-not [string]::IsNullOrWhiteSpace($Root)) {
                     $arguments += ' -Root "{0}"' -f $Root
                 }
@@ -453,6 +463,11 @@ try {
             $lastRequest = [DateTimeOffset]::UtcNow
             if (-not (Get-RoadmapClientIsLocal -Context $context)) {
                 Send-RoadmapResponse -Response $context.Response -StatusCode 403 -ContentType 'text/plain; charset=utf-8' -Body 'Localhost only.'
+                continue
+            }
+
+            if (-not $manageAtlas -and ($context.Request.Url.AbsolutePath -eq '/atlas' -or $context.Request.Url.AbsolutePath.StartsWith('/atlas/', [System.StringComparison]::Ordinal))) {
+                Send-RoadmapResponse -Response $context.Response -StatusCode 503 -ContentType 'text/plain; charset=utf-8' -Body 'Work Atlas is not managed by this Roadmap port; pass -AtlasPort.'
                 continue
             }
 
