@@ -36,6 +36,11 @@ Rows moved out of `.coord/lessons.md` by Loop9-loop-slim (2026-11-12); same colu
 | 2026-11-08 | L2-lv4-worktree-rules, L5-lv4-status-line | Approve | judgment | - | - | override: both passed Approve with L3, L4 and L7 holding the 3 slots (one-off cap bypass, cap stays 3) on the user's go, given in the "Agentic Levels 4+5 · native features" chat and relayed by it (rule: cap 3 past Approve, docs/loop.md) | - |
 | 2026-11-09 | A10-hotkey-recorder | Build r1 (Codex lens review) | plan | codex-review | brief | the brief limited SettingsWindow.cs edits to the editor block while the window's Esc handler was unknown (Esc blocker); for key-capturing controls, Findings list every ancestor key handler | - |
 | 2026-11-09 | A10-hotkey-recorder | Build r3 (online gate) | env | gate | gate | Format whitespace failed online; the offline gate does not run the online Format step | - |
+| 2026-11-28 | Loop24-loop-check-fixes | Check | code | codex-review | codex-review | Stop-hook pre-scan trusted raw text (escaped isMeta/tool_result); stale-version flagged history lines; fixed r2 | - |
+| 2026-11-28 | Loop24-loop-check-fixes | Merge | plan | merge review (director) | codex-review | item said READY with the Medium Codex review skipped; preflight does not test tier gates | Loop27-one-ready-check (planned) |
+| 2026-11-28 | Loop24-loop-check-fixes | Rework r2 | env | item chat | brief | r2 Codex run had no work folder and edited the main checkout; reverted; every brief names its work folder | Loop27-one-ready-check brief rule |
+| 2026-11-28 | Loop27-one-ready-check | Build | plan | codex (stopped) | plan | Plan assumed Loop15 unmerged, STATUS on the branch, a design review file; read base archive and STATUS rules before planning | - |
+| 2026-12-02 | A40-ui-library | Hand test (A40i) | code | user side-by-side vs lab | lab match table | hover lingered then snapped on leave; Settings rail edges off; both passed per-child checks and only showed side by side with the lab | - |
 
 ## Scores
 
@@ -66,6 +71,13 @@ Rows moved out of `.coord/lessons.md` by Loop9-loop-slim (2026-11-12); same colu
 | 2026-11-06 | A6-note-switch-instant-swap | Medium | 1 (-r2 lab removal) | 1 | 0 | - | - (merged before hand test) | - |
 | 2026-11-06 | A7-version-rc2 | Low | 0 | 0 | - | - | - (no visible change) | - |
 | 2026-11-06 | T11-roadmap-hide-rows | Low | 0 | 0 | - | - | 0 | - |
+| 2026-11-28 | Loop23-dev-loop-neostack | Medium | 0 (umbrella; children below) | 0 | - | - | 0 (live check after dev) | - |
+| 2026-11-28 | Loop23h-approve-cap-by-activity | Low | 0 | 1 (selftest tmp-file lock, env, rerun pass) | - | - | 0 (not visible) | - |
+| 2026-11-28 | Loop24-loop-check-fixes | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
+| 2026-11-28 | Loop25-doc-budgets | Low | 0 | 0 | - | - | 0 (not visible) | - |
+| 2026-11-28 | Loop27-one-ready-check | Medium | 1 | 0 | 2 | - | 0 (not visible) | - |
+| 2026-11-28 | T23-ci-gate-warn | Low | 0 | 0 (preflight failed twice on missing card sections) | - | - | 0 (not visible) | - |
+| 2026-12-03 | A40-ui-library | Medium | 0 at umbrella (fix children A40j, A40k, A40l) | 0 | accepted | - | 0 (final pass) | - |
 
 ## Moved by Loop25-doc-budgets (2026-11-28)
 Rows moved unchanged out of `.coord/lessons.md`, newest first.
@@ -166,3 +178,6 @@ Rows moved unchanged out of `.coord/lessons.md`, newest first.
 | 2026-11-18 | A21b-save-scheduler-extract | High | 0 | 0 | 0 | 0 | 0 | -
 | 2026-11-18 | A27-recovered-folder-always-open | Medium | 0 | 1 | 0 | - | 0 | -
 | 2026-11-18 | A26-tab-at-text-start | Medium | 2 | 0 | 1 | - | 0 | -
+
+## 2026-11-24 A39-modularity-audit rule override
+Umbrella item whose children merge into the umbrella branch before the director merges it to dev, ahead of Loop21 landing. User approved in chat 2026-11-24. (A39 merged to dev 2026-12-05; moved here by Loop Hub 5.)
