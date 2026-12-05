@@ -93,3 +93,17 @@ User, 2026-12-04: "approve. start work" (layout with `Editor/Pane/` and `Editor/
 ## Hand test
 - Stage 1, user, 2026-12-05: "All pass" (Red dev copy at 61c86bbe). Speed baseline run deferred to after Stage 2, covering both stages.
 - Stage 2, user, 2026-12-05: "Everything else works" (Red dev copy at 1efcb2b1). One unrelated defect: the toast Undo hover region covers only the label, not the whole segment; the toast is A40g code that A39d does not touch, logged as `bug: toast-action-hit-area` in pending.
+
+## Speed
+A39b rerun after both stages, 2026-12-05, Red dev copy at 5ea5e789, `open-at=remember`, three fresh launches, 20 presses each with the first dropped:
+
+| run | runs | min ms | median ms | p95 ms | max ms | sync median ms | not focused |
+|---|---|---|---|---|---|---|---|
+| 1 | 19 | 23.8 | 28.7 | 32.5 | 32.5 | 11.2 | 0 |
+| 2 | 19 | 22.9 | 27.1 | 34.4 | 34.4 | 10.9 | 0 |
+| 3 | 19 | 21.9 | 28.4 | 35.1 | 35.1 | 11.1 | 0 |
+
+Median of medians 28.4 ms (baseline 28.5), worst p95 35.1 ms (baseline 39.7): no regression.
+
+## Ready
+All done-checks met: both stages hand-tested, gate PASS, Codex and design reviews accept, speed holds, size-exception line removed. Branch is level with `refactor/A39-modularity-audit` (no rebase needed).
