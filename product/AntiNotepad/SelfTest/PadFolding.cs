@@ -16,7 +16,8 @@ internal static partial class SelfTest
         {
             pad.Settings.Folding = true;
             pad.Bind(new Note { Text = "# outer\nouter text\n## inner\ninside\nend\n\n\noutside" });
-            var manager = (FoldingManager)typeof(PadView).GetField("_folding", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pad)!;
+            var folding = (Folding)typeof(PadView).GetField("_folding", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pad)!;
+            var manager = (FoldingManager)typeof(Folding).GetField("_folding", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(folding)!;
             pad.Editor.CaretOffset = pad.Editor.Text!.IndexOf("inside", StringComparison.Ordinal);
             var ranges = manager.AllFoldings.Where(f => f.StartOffset <= pad.Editor.CaretOffset && f.EndOffset >= pad.Editor.CaretOffset).OrderByDescending(f => f.StartOffset).ToArray();
             var inner = ranges.Length >= 2 && pad.FoldAtCaret(true) && ranges[0].IsFolded && !ranges[1].IsFolded;

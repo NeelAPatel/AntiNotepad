@@ -569,7 +569,7 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | File | Category | Count | Reason |
 | --- | --- | --- | --- |
 | `product/AntiNotepad/Editor/Motion.cs` | `radius` | 2 | Caret artwork uses a small radius proportional to block or bar geometry. |
-| `product/AntiNotepad/Editor/PadView.cs` | `color` | 1 | Black RGB is the alpha mask for the editor edge gradient. |
+| `product/AntiNotepad/Editor/Pane/EdgeFade.cs` | `color` | 1 | Black RGB is the alpha mask for the editor edge gradient. |
 | `product/AntiNotepad/Editor/Renderers.cs` | `radius` | 4 | Drawn pause glyph uses small rounded bars; badge uses the shape token. |
 | `product/AntiNotepad/Editor/Renderers.cs` | `stroke` | 1 | Drawn editor artwork uses a proportional 1.6 px pen. |
 | `product/AntiNotepad/UI/Controls/Settings/SettingsPaint.cs` | `color` | 2 | Clear preserves RGB at alpha 0, and Mix interpolates palette colors for tile fades. |

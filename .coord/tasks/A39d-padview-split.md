@@ -33,10 +33,54 @@ Source: Codex director audit, `.coord/reports/A39d-padview-split-audit.md` (read
 - **Baseline:** A39b is in the umbrella (`docs/speed-baseline.md`, `tools/speed-baseline.ps1`).
 
 ## Files
-- `.coord/tasks/A39d-padview-split.md`, `.coord/reports/A39d-padview-split-audit.md`
-- `product/AntiNotepad/Editor/PadView.cs`, `Editor/DocumentCache.cs`, `Editor/Pane/{EdgeFade,NoteMotion,AnalysisScheduler,AnalysisChips,LinkHitTesting,PadPointer,PadKeyActions,Folding,PadContextMenu,PastePipeline}.cs`, `Editor/Parts/{CompletionPopup,LoadHint,ChevronGutter}.cs`, `Editor/Completion.cs`, `Editor/ChevronGutter.cs` (removed)
-- Stage 2 only: `UI/PadWindow.cs`, `UI/PadWindow.Layout.cs`, `UI/PadWindow.Navigation.cs`, `UI/PadWindow.Keys.cs`, `UI/SearchOverlay.cs`
-- `SelfTest/{Run,Editor,UI,Lists,Layers}.cs`, new `SelfTest/Pad*.cs`, `tools/size-exceptions.tsv`, `AGENTS.md`
+Exact paths (the gate reads this list). Stage 2 only: the `UI/` files and `DocumentCache`.
+- `.coord/tasks/A39d-padview-split.md`
+- `product/AntiNotepad/Editor/PadView.cs`
+- `product/AntiNotepad/Editor/DocumentCache.cs`
+- `product/AntiNotepad/Editor/Completion.cs`
+- `product/AntiNotepad/Editor/ChevronGutter.cs`
+- `product/AntiNotepad/Editor/Elements.cs`
+- `product/AntiNotepad/Editor/Pane/EdgeFade.cs`
+- `product/AntiNotepad/Editor/Pane/NoteMotion.cs`
+- `product/AntiNotepad/Editor/Pane/AnalysisScheduler.cs`
+- `product/AntiNotepad/Editor/Pane/AnalysisChips.cs`
+- `product/AntiNotepad/Editor/Pane/LinkHitTesting.cs`
+- `product/AntiNotepad/Editor/Pane/PadPointer.cs`
+- `product/AntiNotepad/Editor/Pane/PadKeyActions.cs`
+- `product/AntiNotepad/Editor/Pane/Folding.cs`
+- `product/AntiNotepad/Editor/Pane/PadContextMenu.cs`
+- `product/AntiNotepad/Editor/Pane/PastePipeline.cs`
+- `product/AntiNotepad/Editor/Parts/CompletionPopup.cs`
+- `product/AntiNotepad/Editor/Parts/LoadHint.cs`
+- `product/AntiNotepad/Editor/Parts/ChevronGutter.cs`
+- `product/AntiNotepad/UI/PadWindow.cs`
+- `product/AntiNotepad/UI/PadWindow.Layout.cs`
+- `product/AntiNotepad/UI/PadWindow.Navigation.cs`
+- `product/AntiNotepad/UI/PadWindow.Keys.cs`
+- `product/AntiNotepad/UI/PadWindow.TopBlur.cs`
+- `product/AntiNotepad/UI/SearchOverlay.cs`
+- `product/AntiNotepad/UI/MotionPreview.cs`
+- `product/AntiNotepad/SelfTest/Run.cs`
+- `product/AntiNotepad/SelfTest/Editor.cs`
+- `product/AntiNotepad/SelfTest/UI.cs`
+- `product/AntiNotepad/SelfTest/Lists.cs`
+- `product/AntiNotepad/SelfTest/Layers.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/PadAnalysis.cs`
+- `product/AntiNotepad/SelfTest/PadKeys.cs`
+- `product/AntiNotepad/SelfTest/PadMenus.cs`
+- `product/AntiNotepad/SelfTest/PadParts.cs`
+- `product/AntiNotepad/SelfTest/PadFolding.cs`
+- `product/AntiNotepad/SelfTest/PadLinks.cs`
+- `product/AntiNotepad/SelfTest/PadPaste.cs`
+- `product/AntiNotepad/SelfTest/PadBoundaries.cs`
+- `product/AntiNotepad/SelfTest/PadMotion.cs`
+- `product/AntiNotepad/SelfTest/DocumentCache.cs`
+- `tools/size-exceptions.tsv`
+- `tools/design-exceptions.tsv`
+- `docs/design-contract.md`
+- `docs/architecture.md`
+- `AGENTS.md`
 
 ## Contracts
 None yet.

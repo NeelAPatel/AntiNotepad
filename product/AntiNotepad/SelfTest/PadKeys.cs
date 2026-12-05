@@ -17,7 +17,8 @@ internal static partial class SelfTest
             KeyEventArgs Key(Key key, KeyModifiers modifiers = KeyModifiers.None)
             {
                 var e = new KeyEventArgs { Key = key, KeyModifiers = modifiers };
-                typeof(PadView).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)!.Invoke(pad, [null, e]);
+                var keys = (PadKeyActions)typeof(PadView).GetField("_keys", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pad)!;
+                keys.OnKeyDown(null, e);
                 return e;
             }
             pad.Bind(new Note { Text = "plain" });

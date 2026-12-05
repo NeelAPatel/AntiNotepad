@@ -50,10 +50,15 @@ internal static partial class SelfTest
             var noMask = pad.Editor.OpacityMask is null;
             pad.SetTopBackdropMask(0, 0.5);
             var mask = pad.Editor.OpacityMask;
-            typeof(PadView).GetMethod("UpdateEdgeFade", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(pad, null);
+            var fade = (EdgeFade)typeof(PadView).GetField("_edgeFade", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pad)!;
+            fade.UpdateEdgeFade();
+            var fadePure = EdgeFade.EdgeFadeAlphaAt(0, 100, 20, 0, 128) == 0
+                && EdgeFade.EdgeFadeAlphaAt(50, 100, 20, 0, 128) == 1
+                && Math.Abs(EdgeFade.EdgeFadeAlphaAt(100, 100, 20, 0, 128) - 128 / 255.0) < 0.000001
+                && !EdgeFade.EdgeFadeVaries(0, 100, 20, 255, 255, 100);
             var reuse = mask is not null && ReferenceEquals(mask, pad.Editor.OpacityMask);
-            report = $"no mask={noMask}; mask reused={reuse}; plain={plain}; slot={slot}; hidden={hidden}; load error={error}";
-            return pure && plain && slot && hidden && error && noMask && reuse;
+            report = $"fade pure={fadePure}; no mask={noMask}; mask reused={reuse}; plain={plain}; slot={slot}; hidden={hidden}; load error={error}";
+            return fadePure && pure && plain && slot && hidden && error && noMask && reuse;
         }
         finally { pad.Release(); timers.Stop(); }
     }
