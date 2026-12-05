@@ -3,6 +3,7 @@ using System.Reflection;
 using AntiNotepad.Editor;
 using AntiNotepad.Model;
 using AntiNotepad.Theme;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 
@@ -37,8 +38,17 @@ internal static partial class SelfTest
             pad.Bind(new Note { Text = "" });
             var error = hint.IsVisible && hint.Text!.StartsWith("Error: Notes folder not found")
                 && hint.Foreground is SolidColorBrush brush && brush.Color == pad.Palette.Error;
-            report = $"plain={plain}; slot={slot}; hidden={hidden}; load error={error}";
-            return plain && slot && hidden && error;
+            pad.Settings.EdgeFade = false;
+            pad.Editor.Measure(new Size(400, 200));
+            pad.Editor.Arrange(new Rect(0, 0, 400, 200));
+            pad.SetTopBackdropMask(0, 0);
+            var noMask = pad.Editor.OpacityMask is null;
+            pad.SetTopBackdropMask(0, 0.5);
+            var mask = pad.Editor.OpacityMask;
+            typeof(PadView).GetMethod("UpdateEdgeFade", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(pad, null);
+            var reuse = mask is not null && ReferenceEquals(mask, pad.Editor.OpacityMask);
+            report = $"no mask={noMask}; mask reused={reuse}; plain={plain}; slot={slot}; hidden={hidden}; load error={error}";
+            return plain && slot && hidden && error && noMask && reuse;
         }
         finally { pad.Release(); timers.Stop(); }
     }

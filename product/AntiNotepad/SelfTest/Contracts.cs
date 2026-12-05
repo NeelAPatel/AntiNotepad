@@ -389,6 +389,8 @@ internal static partial class SelfTest
             new("swap-view-toggle", "The swap button is off for the note stack and toggles on for slotted notes, with one Slots glyph and matching destination names.",
                 "A40f-settings-kit-r4", barInteraction, "Dev copy: switch between the stack and a slotted note; check the accent state, tooltip and accessible name."),
             new("settings-expander-motion", "The expander body animates open and is instant under Reduce motion.", "A40f-settings-kit", controlsSettings, "Check open and close animation in a dev copy."),
+            new("pad-folding", "Fold selection and note switching preserve folding state.", "A39d-padview-split", () => RunExistingCheck(PadFoldingChecks, "pad folding: "), null),
+            new("pad-link-edges", "URL hit boundaries remain exclusive.", "A39d-padview-split", () => RunExistingCheck(PadLinksChecks, "pad links: "), null),
             new("pad-analysis-boundary", "Long-note analysis preserves the scheduling boundary and bind reset.", "A39d-padview-split", () => RunExistingCheck(PadAnalysisChecks, "pad analysis: "), null),
             new("pad-menu-description", "Pad context menus reflect selection and undo state.", "A39d-padview-split", () => RunExistingCheck(PadMenusChecks, "pad menus: "), null),
             new("pad-key-routing", "Pad list and plain keys preserve their decisions.", "A39d-padview-split", () => RunExistingCheck(PadKeysChecks, "pad keys: "), null),
