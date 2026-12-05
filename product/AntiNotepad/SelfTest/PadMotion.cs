@@ -82,8 +82,16 @@ internal static partial class SelfTest
             pad.StopNoteMotion();
             var stopped = stoppedArrive.Cancelled && stoppedDeparture.Cancelled && NoHandles() && Restored() && !swipe.HasRunningTimer;
             Expect(stopped, "StopNoteMotion cancels and clears handles");
+            var cancelArrive = new Anim.Handle();
+            var cancelDeparture = new Anim.Handle();
+            SeedHandle("_arrive", cancelArrive);
+            SeedHandle("_departure", cancelDeparture);
+            pad.RenderTransform = new TranslateTransform(80, 0);
+            pad.Opacity = 0.6;
+            content.RenderTransform = new TranslateTransform(20, 0);
+            content.Opacity = 0.5;
             swipe.Cancel();
-            Expect(Restored() && !swipe.HasRunningTimer, "cancel restores pane and content even when detached");
+            Expect(cancelArrive.Cancelled && cancelDeparture.Cancelled && NoHandles() && Restored() && !swipe.HasRunningTimer, "cancel restores pane and content even when detached");
 
             var releasedArrive = new Anim.Handle();
             var releasedDeparture = new Anim.Handle();

@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using AvaloniaEdit.CodeCompletion;
+using AvaloniaEdit.Editing;
 using AntiNotepad.Theme;
 
 namespace AntiNotepad.Editor;
@@ -9,10 +10,10 @@ namespace AntiNotepad.Editor;
 /// <summary>Builds completion presentation while completion commands remain in the editor.</summary>
 internal static class CompletionPopup
 {
-    public static CompletionWindow Create(PadView pad, int start, IEnumerable<ICompletionData> items)
+    public static CompletionWindow Create(TextArea textArea, Palette palette, int start, IEnumerable<ICompletionData> items)
     {
-        var p = pad.Palette;
-        var window = new CompletionWindow(pad.Editor.TextArea)
+        var p = palette;
+        var window = new CompletionWindow(textArea)
         {
             StartOffset = start,
             CloseWhenCaretAtBeginning = true,

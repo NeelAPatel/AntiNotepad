@@ -92,7 +92,7 @@ internal sealed class PadView : Grid
         _folding = new Folding(this, ApplyMargins);
         _edgeFade = new EdgeFade(Editor, () => Settings);
         _paste = new PastePipeline(Editor, () => PastePipeline.ReadClipboardAsync(this), Editor.Paste, RaiseToast);
-        _keys = new PadKeyActions(this, _paste, _timers, _analysis);
+        _keys = new PadKeyActions(Editor, () => Mode, () => Settings, () => Note, ToggleCheckbox, RaiseToast, _paste, _timers, _analysis);
         Editor.Options.EnableHyperlinks = false;
         Editor.Options.EnableEmailHyperlinks = false;
         Editor.Options.HighlightCurrentLine = false;
@@ -140,7 +140,7 @@ internal sealed class PadView : Grid
         Editor.TextArea.TextEntered += OnTextEntered;
         Editor.TextArea.Caret.PositionChanged += (_, _) => OnCaretMoved();
         Editor.TextArea.GotFocus += (_, _) => FocusedPane?.Invoke();
-        var pointer = new PadPointer(this, _results, _timers, _keys.ResetDoneTimer, value => Copy?.Invoke(value), RaiseToast);
+        var pointer = new PadPointer(view, () => Mode, () => Palette, _results, _timers, _keys.ResetDoneTimer, value => Copy?.Invoke(value), RaiseToast);
         view.AddHandler(PointerPressedEvent, pointer.OnViewPressed, RoutingStrategies.Tunnel);
         Editor.TextArea.ContextRequested += (_, e) => { var items = PadContextMenu.Build(Editor, AppMenu, () => _ = _paste.PasteAsync()); ShowMenu?.Invoke(Editor, items); e.Handled = true; };
         view.PointerMoved += pointer.OnViewMoved;

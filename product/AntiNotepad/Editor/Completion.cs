@@ -92,7 +92,7 @@ internal static class Completion
 
     private static void Show(PadView pad, int start, IEnumerable<ICompletionData> items)
     {
-        var window = CompletionPopup.Create(pad, start, items);
+        var window = CompletionPopup.Create(pad.Editor.TextArea, pad.Palette, start, items);
         window.Closed += (_, _) => _open = null;
         _open = window;
         window.Show();
