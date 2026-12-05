@@ -31,10 +31,11 @@ internal sealed class PadView : Grid
 {
     private static readonly Dictionary<string, TextDocument> Documents = [];
 
+    private readonly PastePipeline _paste;
     private readonly Timers _timers;
     private readonly INotesLocation _notesLocation;
     private Action? _timerTick;
-    private readonly TextBlock _hint;
+    private readonly LoadHint _hint;
     private readonly ResultRenderer _results;
     private readonly SmoothCaret _caret;
     private readonly SmoothScroll _smoothScroll;
@@ -99,6 +100,7 @@ internal sealed class PadView : Grid
             Background = Brushes.Transparent,
             Margin = new Thickness(Space.EditorTextInsetLeft, Space.Xs, Space.EditorTextInsetRight, ChromeTokens.PagerStripHeight),
         };
+        _paste = new PastePipeline(Editor, () => PastePipeline.ReadClipboardAsync(this), Editor.Paste, RaiseToast);
         Editor.Options.EnableHyperlinks = false;
         Editor.Options.EnableEmailHyperlinks = false;
         Editor.Options.HighlightCurrentLine = false;
@@ -126,20 +128,13 @@ internal sealed class PadView : Grid
         view.ElementGenerators.Add(new BulletGenerator(this));
         view.ElementGenerators.Add(new LinkGenerator(this));
         view.ElementGenerators.Add(new MarkerGenerator(this));
-        _hint = new TextBlock
-        {
-            IsHitTestVisible = false,
-            Margin = new Thickness(Space.EditorHintLeftInset, Space.EditorHintTopInset, Space.EditorTextInsetRight, 0),
-            TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Top,
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
+        _hint = new LoadHint();
         _paper = new PaperLayer(this).Init();
         Children.Add(_paper);
         Children.Add(Editor);
         ((ScrollableTopInsetTextEditor)Editor).InsetTextArea.ScrollOffsetChanged += (_, _) => _paper.InvalidateVisual();
         view.VisualLinesChanged += (_, _) => _paper.InvalidateVisual();
-        Children.Add(_hint);
+        Children.Add(_hint.View);
         DetachedFromVisualTree += (_, _) => StopNoteMotion();
         ((ScrollableTopInsetTextEditor)Editor).InsetTextArea.ScrollOffsetChanged += (_, _) => UpdateEdgeFade();
         view.DocumentChanged += (_, _) => UpdateEdgeFade();
@@ -151,9 +146,10 @@ internal sealed class PadView : Grid
         Editor.TextArea.TextEntered += OnTextEntered;
         Editor.TextArea.Caret.PositionChanged += (_, _) => OnCaretMoved();
         Editor.TextArea.GotFocus += (_, _) => FocusedPane?.Invoke();
-        view.AddHandler(PointerPressedEvent, OnViewPressed, RoutingStrategies.Tunnel);
-        Editor.TextArea.ContextRequested += (_, e) => { RequestMenu(); e.Handled = true; };
-        view.PointerMoved += OnViewMoved;
+        var pointer = new PadPointer(this, _results, _timers, ResetDoneTimer, value => Copy?.Invoke(value), RaiseToast);
+        view.AddHandler(PointerPressedEvent, pointer.OnViewPressed, RoutingStrategies.Tunnel);
+        Editor.TextArea.ContextRequested += (_, e) => { var items = PadContextMenu.Build(Editor, AppMenu, () => _ = _paste.PasteAsync()); ShowMenu?.Invoke(Editor, items); e.Handled = true; };
+        view.PointerMoved += pointer.OnViewMoved;
         // Fold chevrons show while the pointer is over the note.
         PointerEntered += (_, _) => { if (_gutter is not null) _gutter.ShowAll = true; };
         PointerExited += (_, _) => { if (_gutter is not null) _gutter.ShowAll = false; };
@@ -200,8 +196,7 @@ internal sealed class PadView : Grid
         Editor.TextArea.SelectionCornerRadius = 3;
         // SmoothCaret draws the caret; the built-in one stays (for IME placement) but invisible.
         Editor.TextArea.Caret.CaretBrush = Brushes.Transparent;
-        _hint.FontFamily = Editor.FontFamily; _hint.FontSize = settings.FontSize;
-        _hint.Foreground = _loadHintError ? new SolidColorBrush(palette.Error, Paint.ErrorHint) : new SolidColorBrush(palette.Faint);
+        _hint.ApplyLook(Editor.FontFamily, settings.FontSize, palette, _loadHintError);
         if (Math.Abs(Editor.Options.LineHeightFactor - settings.LineSpacing) > 0.001) Editor.Options.LineHeightFactor = settings.LineSpacing;
         ApplyMargins();
         ApplyCodeHighlighting();
@@ -296,7 +291,7 @@ internal sealed class PadView : Grid
         _loadHint = locationError is not null
             ? $"Error: Notes folder not found\n\n{_notesLocation.DataFolder}\n\nChoose a folder in Settings › Storage"
             : note.BodyUnavailable ? "Error: Note not found\n\nCheck recovered folder in Settings › Storage" : null;
-        _hint.Foreground = _loadHintError ? new SolidColorBrush(Palette.Error, Paint.ErrorHint) : new SolidColorBrush(Palette.Faint);
+        _hint.ApplyLook(Editor.FontFamily, Settings.FontSize, Palette, _loadHintError);
         Editor.IsReadOnly = unavailable;
         var doc = unavailable ? new TextDocument() : Private
             ? _private.TryGetValue(note, out var own) ? own : _private[note] = new TextDocument(note.PeekText())
@@ -689,10 +684,7 @@ internal sealed class PadView : Grid
         var changed = previousMode != Mode || previousLanguage != CodeLanguage;
         _fences.UpdateStructure(Structure);
         UpdateFolds(lines);
-        _hint.IsVisible = _loadHint is not null || doc.TextLength == 0;
-        _hint.Text = _loadHint ?? (Note is { Slot: > 0 } slot
-            ? $"Slot {slot.Slot} is empty.\n\nType here, or press Ctrl+Shift+{slot.Slot}\non any note to keep it in this slot."
-            : "Start typing.\n\nLine 1 can switch modes:\nmath · list · timer · code py · clipboard");
+        _hint.Update(_loadHint, _loadHintError, doc.TextLength == 0, Note?.Slot ?? 0);
         if (changed) { ApplyCodeHighlighting(); ModeChanged?.Invoke(); }
         Redraw();
     }
@@ -733,95 +725,6 @@ internal sealed class PadView : Grid
         return null;
     }
 
-    private void OnViewPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var view = Editor.TextArea.TextView;
-        var point = e.GetPosition(view);
-        if (TryPressLink(GlyphAt(view, point), e)) return;
-        if (TryPressUrl(PlainUrlAt(view, point), e, Platform.DesktopPlatform.OpenUrl)) return;
-        var chip = _results.Chips.FirstOrDefault(c => c.Kind != "error" && c.Bounds.Contains(point));
-        if (chip.Bounds.Width <= 0) return;
-        e.Handled = true;
-        if (chip.Kind.StartsWith("timer"))
-        {
-            if (_timers.Get(chip.Value) is { } t) _timers.Toggle(t);
-            else ResetDoneTimer(chip.Value);
-        }
-        else { Copy?.Invoke(chip.Value); Toast?.Invoke($"Copied {chip.Value}"); }
-        view.InvalidateLayer(KnownLayer.Selection);
-    }
-
-    private void OnViewMoved(object? sender, PointerEventArgs e)
-    {
-        var view = Editor.TextArea.TextView;
-        var point = e.GetPosition(view);
-        var over = _results.Chips.Any(c => c.Kind != "error" && c.Bounds.Contains(point));
-        view.Cursor = over || GlyphAt(view, point) is { Hand: true }
-            || (e.KeyModifiers.HasFlag(KeyModifiers.Control) && PlainUrlAt(view, point) is not null)
-            ? new Cursor(StandardCursorType.Hand) : new Cursor(StandardCursorType.Ibeam);
-        Tip.Set(view, over ? (Mode == NoteMode.Timer ? "Start / pause" : "Click to copy") : null, palette: Palette);
-    }
-
-    internal static GlyphElement? GlyphAt(TextView view, Point point)
-    {
-        if (!view.VisualLinesValid || !new Rect(view.Bounds.Size).Contains(point)) return null;
-        var position = point + view.ScrollOffset;
-        var line = view.GetVisualLineFromVisualTop(position.Y);
-        if (line is null) return null;
-        foreach (var glyph in line.Elements.OfType<GlyphElement>())
-        {
-            // A replacement glyph is indivisible, including when the surrounding text wraps.
-            var textLine = line.GetTextLine(glyph.VisualColumn);
-            var left = line.GetTextLineVisualXPosition(textLine, glyph.VisualColumn);
-            var right = line.GetTextLineVisualXPosition(textLine, glyph.VisualColumn + glyph.VisualLength);
-            var top = line.GetTextLineVisualYPosition(textLine, VisualYPosition.LineTop);
-            var bottom = line.GetTextLineVisualYPosition(textLine, VisualYPosition.LineBottom);
-            if (position.X >= left && position.X < right && position.Y >= top && position.Y < bottom) return glyph;
-        }
-        return null;
-    }
-
-    internal static string? PlainUrlAt(TextView view, Point point)
-    {
-        if (!view.VisualLinesValid || !new Rect(view.Bounds.Size).Contains(point)
-            || GlyphAt(view, point) is not null) return null;
-        var position = point + view.ScrollOffset;
-        var line = view.GetVisualLineFromVisualTop(position.Y);
-        if (line is null || position.Y < line.VisualTop || position.Y >= line.VisualTop + line.Height) return null;
-        var hit = view.GetPositionFloor(position);
-        if (hit is null) return null;
-        var textLine = line.GetTextLine(hit.Value.VisualColumn);
-        var left = line.GetTextLineVisualXPosition(textLine, textLine.FirstTextSourceIndex);
-        var right = line.GetTextLineVisualXPosition(textLine, textLine.FirstTextSourceIndex + textLine.Length);
-        if (position.X < left || position.X >= right) return null;
-        var doc = view.Document;
-        var offset = doc.GetOffset(hit.Value.Location);
-        var documentLine = doc.GetLineByOffset(offset);
-        foreach (Match match in LinkGenerator.Url.Matches(doc.GetText(documentLine)))
-            if (offset >= documentLine.Offset + match.Index && offset < documentLine.Offset + match.Index + match.Length)
-                return match.Value;
-        return null;
-    }
-
-    internal static bool TryPressUrl(string? url, PointerPressedEventArgs e, Action<string> open)
-    {
-        if (e.Handled || url is null || !e.KeyModifiers.HasFlag(KeyModifiers.Control)
-            || !e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return false;
-        e.Handled = true;
-        open(url);
-        return true;
-    }
-
-    internal static bool TryPressLink(GlyphElement? glyph, PointerPressedEventArgs e)
-    {
-        if (e.Handled || glyph is not { IsLink: true, Pressed: not null }
-            || !e.KeyModifiers.HasFlag(KeyModifiers.Control)
-            || !e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return false;
-        e.Handled = true;
-        glyph.Pressed(e);
-        return true;
-    }
-
     private void OnCaretMoved()
     {
         // Links expand on the caret line; re-render the lines the caret left and entered.
@@ -840,7 +743,7 @@ internal sealed class PadView : Grid
         if (e.Key == Key.V && e.KeyModifiers == KeyModifiers.Control)
         {
             e.Handled = true;
-            _ = PasteAsync();
+            _ = _paste.PasteAsync();
             return;
         }
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
@@ -850,7 +753,7 @@ internal sealed class PadView : Grid
             bool continued;
             using (Editor.Document.RunUpdate())
             {
-                continued = DocumentCommands.ContinueList(Editor.Document, CaretLine, Mode, Insert, Settings.ListDefault);
+                continued = DocumentCommands.ContinueList(Editor.Document, CaretLine, Mode, _paste.Insert, Settings.ListDefault);
                 if (continued) DocumentCommands.Renumber(Editor.Document, CaretLine);
             }
             if (continued) { e.Handled = true; return; }
@@ -871,7 +774,7 @@ internal sealed class PadView : Grid
                 shift, ctrl, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
             if (action == ListEditing.TabAction.Default) return;
             e.Handled = true;
-            if (action == ListEditing.TabAction.InsertSpaces) Insert("  ");
+            if (action == ListEditing.TabAction.InsertSpaces) _paste.Insert("  ");
             else if (action is ListEditing.TabAction.Indent or ListEditing.TabAction.Outdent)
                 DocumentCommands.IndentListLines(Editor.Document, CaretLine, CaretLine, action == ListEditing.TabAction.Indent);
         }
@@ -910,101 +813,6 @@ internal sealed class PadView : Grid
         }
     }
 
-    /// <summary>Right-click: the standard editing commands, then the pad's own.</summary>
-    private void RequestMenu()
-    {
-        var area = Editor.TextArea;
-        var hasSelection = !area.Selection.IsEmpty;
-        var items = new List<MenuEntry>
-        {
-            new("Undo", "Ctrl+Z", Icons.Undo, () => Editor.Undo(), Editor.CanUndo),
-            new("Redo", "Ctrl+Y", Icons.Redo, () => Editor.Redo(), Editor.CanRedo),
-            new("Select all", "Ctrl+A", Icons.SelectAll, () => Editor.SelectAll()),
-            MenuEntry.Separator,
-            new("Cut", "Ctrl+X", Icons.Cut, () => Editor.Cut(), hasSelection),
-            new("Copy", "Ctrl+C", Icons.Copy, () => Editor.Copy(), hasSelection),
-            new("Paste", "Ctrl+V", Icons.Paste, () => _ = PasteAsync()),
-            new("Delete", "Delete", Icons.Delete, () => area.Selection.ReplaceSelectionWithText(string.Empty), hasSelection),
-        };
-        if (hasSelection)
-        {
-            var start = Editor.SelectionStart;
-            var end = start + Editor.SelectionLength;
-            var first = Editor.Document.GetLineByOffset(start).LineNumber;
-            var last = Editor.Document.GetLineByOffset(end - 1).LineNumber;
-            void Convert(ListEditing.ListKind kind) => DocumentCommands.ConvertToList(Editor.Document, first, last, kind);
-            items.Add(ConvertMenu(true, Convert)!);
-        }
-        if (AppMenu?.Invoke() is { } extra)
-        {
-            items.Add(MenuEntry.Separator);
-            items.AddRange(extra);
-        }
-        ShowMenu?.Invoke(Editor, items);
-    }
-
-    /// <summary>Creates the selection conversion submenu.</summary>
-    internal static MenuEntry? ConvertMenu(bool hasSelection, Action<ListEditing.ListKind> convert) => !hasSelection ? null : new("Convert to list", Children:
-    [
-        new("Checklist", Click: () => convert(ListEditing.ListKind.Checklist)),
-        new("Bullet list", Click: () => convert(ListEditing.ListKind.Bullet)),
-        new("Numbered list", Click: () => convert(ListEditing.ListKind.Numbered)),
-    ]);
-
-    private const string PasteFormattingFound = "Paste Formatting Found";
-    private const string PasteFormattingFallback = "Paste Formatting Fallback";
-
-    private readonly SemaphoreSlim _pasteLock = new(1, 1);
-
-    private async Task PasteAsync()
-    {
-        await _pasteLock.WaitAsync();
-        try { await PasteCoreAsync(); }
-        finally { _pasteLock.Release(); }
-    }
-
-    private async Task PasteCoreAsync()
-    {
-        var document = Editor.Document;
-        var selection = Editor.TextArea.Selection;
-        var caret = Editor.CaretOffset;
-        var outcome = new PasteOutcome(null, false);
-        var preformatted = false;
-        try
-        {
-            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-            {
-                var formats = (await clipboard.GetDataFormatsAsync()).ToArray();
-                var plain = await clipboard.TryGetTextAsync();
-                var htmlBytes = await clipboard.TryGetValueAsync(DataFormat.CreateBytesPlatformFormat("HTML Format"));
-                var html = htmlBytes is null ? null : System.Text.Encoding.UTF8.GetString(htmlBytes).TrimEnd('\0');
-                var files = await clipboard.TryGetFilesAsync();
-                var snapshot = new ClipSnapshot(plain, html, formats.Select(f => f.Identifier).ToArray(),
-                    formats.Contains(DataFormat.Bitmap), files?.Select(f => f.Path.LocalPath).ToArray() ?? []);
-                outcome = PasteEngine.Analyze(snapshot);
-                preformatted = PasteEngine.IsPreformatted(snapshot);
-            }
-        }
-        catch (Exception) { }
-        if (Editor.Document != document || Editor.TextArea.Selection != selection || Editor.CaretOffset != caret) return;
-        if (outcome.Text is null)
-        {
-            Editor.Paste();
-            if (outcome.StructureSeen && !preformatted) RaiseToast(PasteFormattingFallback);
-        }
-        else
-        {
-            Editor.TextArea.Selection.ReplaceSelectionWithText(outcome.Text);
-            RaiseToast(PasteFormattingFound);
-        }
-    }
-
-    private void Insert(string text)
-    {
-        Editor.Document.Insert(Editor.CaretOffset, text);
-        Editor.TextArea.Caret.BringCaretToView();
-    }
-
     private void UpdateFolds(string[] lines)
     {
         if (_folding is null || Structure is null) return;
@@ -1041,7 +849,7 @@ internal sealed class PadView : Grid
         Editor.Margin = new Thickness(_gutter is not null ? left - Space.L : left, Space.Xs, right, bottom);
         if (Editor is ScrollableTopInsetTextEditor insetEditor) UpdateTopInset(insetEditor);
         UpdateEdgeFade();
-        _hint.Margin = new Thickness(left + Space.EditorHintOffset, Space.EditorHintTopInset, right, 0);
+        _hint.ApplyMargin(left, right);
     }
 
     private void UpdateTopInset(ScrollableTopInsetTextEditor editor) =>

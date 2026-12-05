@@ -48,15 +48,15 @@ internal static partial class SelfTest
         typeof(Editor.GlyphElement).GetProperty("IsLink")!.SetValue(glyph, true);
         calls = 0;
         var tunnel = Press(true, Avalonia.Input.KeyModifiers.Control);
-        var tunnelPass = Editor.PadView.TryPressLink(glyph, tunnel) && tunnel.Handled && calls == 1;
+        var tunnelPass = Editor.LinkHitTesting.TryPressLink(glyph, tunnel) && tunnel.Handled && calls == 1;
         hook.Invoke(glyph, [tunnel]);
-        var oncePass = calls == 1 && !Editor.PadView.TryPressLink(glyph, tunnel);
+        var oncePass = calls == 1 && !Editor.LinkHitTesting.TryPressLink(glyph, tunnel);
         var plainTunnel = Press(true, Avalonia.Input.KeyModifiers.None);
-        var tunnelPlainPass = !Editor.PadView.TryPressLink(glyph, plainTunnel) && !plainTunnel.Handled && calls == 1;
-        var tunnelRightPass = !Editor.PadView.TryPressLink(glyph, Press(false, Avalonia.Input.KeyModifiers.Control)) && calls == 1;
-        var missingPass = !Editor.PadView.TryPressLink(null, Press(true, Avalonia.Input.KeyModifiers.Control));
+        var tunnelPlainPass = !Editor.LinkHitTesting.TryPressLink(glyph, plainTunnel) && !plainTunnel.Handled && calls == 1;
+        var tunnelRightPass = !Editor.LinkHitTesting.TryPressLink(glyph, Press(false, Avalonia.Input.KeyModifiers.Control)) && calls == 1;
+        var missingPass = !Editor.LinkHitTesting.TryPressLink(null, Press(true, Avalonia.Input.KeyModifiers.Control));
         typeof(Editor.GlyphElement).GetProperty("IsLink")!.SetValue(glyph, false);
-        var nonLinkPass = !Editor.PadView.TryPressLink(glyph, Press(true, Avalonia.Input.KeyModifiers.Control)) && calls == 1;
+        var nonLinkPass = !Editor.LinkHitTesting.TryPressLink(glyph, Press(true, Avalonia.Input.KeyModifiers.Control)) && calls == 1;
 
         // Initialize only windowless layout services; no app lifetime, window, or shell opener.
         AppBuilder.Configure<Application>().UsePlatformDetect().SetupWithoutStarting();
@@ -100,29 +100,29 @@ internal static partial class SelfTest
             - view.ScrollOffset + new Vector(1, 0);
         Layout();
         var shortPoint = Inside(1, 10);
-        var shortHit = Editor.PadView.PlainUrlAt(view, shortPoint) == shortUrl;
-        var outside = Editor.PadView.PlainUrlAt(view, Inside(1, 1)) is null
-            && Editor.PadView.PlainUrlAt(view, new Point(799, shortPoint.Y)) is null
-            && Editor.PadView.PlainUrlAt(view, new Point(1, 199)) is null
-            && Editor.PadView.PlainUrlAt(view, new Point(-1, 1)) is null;
+        var shortHit = Editor.LinkHitTesting.PlainUrlAt(view, shortPoint) == shortUrl;
+        var outside = Editor.LinkHitTesting.PlainUrlAt(view, Inside(1, 1)) is null
+            && Editor.LinkHitTesting.PlainUrlAt(view, new Point(799, shortPoint.Y)) is null
+            && Editor.LinkHitTesting.PlainUrlAt(view, new Point(1, 199)) is null
+            && Editor.LinkHitTesting.PlainUrlAt(view, new Point(-1, 1)) is null;
         editor.TextArea.Caret.Line = 2;
         Layout();
-        var expandedHit = Editor.PadView.PlainUrlAt(view, Inside(2, 10)) == longUrl;
+        var expandedHit = Editor.LinkHitTesting.PlainUrlAt(view, Inside(2, 10)) == longUrl;
         editor.TextArea.Caret.Line = 3;
         settings.ShortenLinks = false;
         Layout();
-        var disabledHit = Editor.PadView.PlainUrlAt(view, Inside(2, 10)) == longUrl;
+        var disabledHit = Editor.LinkHitTesting.PlainUrlAt(view, Inside(2, 10)) == longUrl;
         calls = 0;
         string? opened = null;
         void Open(string url) { calls++; opened = url; }
         var urlPress = Press(true, Avalonia.Input.KeyModifiers.Control);
-        var urlTunnel = Editor.PadView.TryPressUrl(Editor.PadView.PlainUrlAt(view, shortPoint), urlPress, Open)
+        var urlTunnel = Editor.LinkHitTesting.TryPressUrl(Editor.LinkHitTesting.PlainUrlAt(view, shortPoint), urlPress, Open)
             && urlPress.Handled && calls == 1 && opened == shortUrl
-            && !Editor.PadView.TryPressUrl(shortUrl, urlPress, Open) && calls == 1;
+            && !Editor.LinkHitTesting.TryPressUrl(shortUrl, urlPress, Open) && calls == 1;
         var urlPlain = Press(true, Avalonia.Input.KeyModifiers.None);
-        var urlRejected = !Editor.PadView.TryPressUrl(shortUrl, urlPlain, Open) && !urlPlain.Handled
-            && !Editor.PadView.TryPressUrl(shortUrl, Press(false, Avalonia.Input.KeyModifiers.Control), Open)
-            && !Editor.PadView.TryPressUrl(null, Press(true, Avalonia.Input.KeyModifiers.Control), Open) && calls == 1;
+        var urlRejected = !Editor.LinkHitTesting.TryPressUrl(shortUrl, urlPlain, Open) && !urlPlain.Handled
+            && !Editor.LinkHitTesting.TryPressUrl(shortUrl, Press(false, Avalonia.Input.KeyModifiers.Control), Open)
+            && !Editor.LinkHitTesting.TryPressUrl(null, Press(true, Avalonia.Input.KeyModifiers.Control), Open) && calls == 1;
         var plainUrlsPass = shortHit && expandedHit && disabledHit && outside && urlTunnel && urlRejected;
 
         var errors = new List<string>();
@@ -144,12 +144,12 @@ internal static partial class SelfTest
         var query = typeof(Editor.GlyphElement).GetMethod("OnQueryCursor", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var cursorPass = Calls(query, typeof(Avalonia.Input.InputElement), "set_Cursor")
             && Calls(query, typeof(Avalonia.Interactivity.RoutedEventArgs), "set_Handled");
-        var moved = typeof(Editor.PadView).GetMethod("OnViewMoved", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var pressed = typeof(Editor.PadView).GetMethod("OnViewPressed", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var routePass = Calls(moved, typeof(Editor.PadView), "GlyphAt")
-            && Calls(pressed, typeof(Editor.PadView), "GlyphAt") && Calls(pressed, typeof(Editor.PadView), "TryPressLink")
-            && Calls(moved, typeof(Editor.PadView), "PlainUrlAt") && Calls(pressed, typeof(Editor.PadView), "PlainUrlAt")
-            && Calls(pressed, typeof(Editor.PadView), "TryPressUrl");
+        var moved = typeof(Editor.PadPointer).GetMethod("OnViewMoved", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var pressed = typeof(Editor.PadPointer).GetMethod("OnViewPressed", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var routePass = Calls(moved, typeof(Editor.LinkHitTesting), "GlyphAt")
+            && Calls(pressed, typeof(Editor.LinkHitTesting), "GlyphAt") && Calls(pressed, typeof(Editor.LinkHitTesting), "TryPressLink")
+            && Calls(moved, typeof(Editor.LinkHitTesting), "PlainUrlAt") && Calls(pressed, typeof(Editor.LinkHitTesting), "PlainUrlAt")
+            && Calls(pressed, typeof(Editor.LinkHitTesting), "TryPressUrl");
         report = $"glyph Ctrl+left={controlPass}; plain unhandled={plainPass}; right ignored={rightPass}; generator wiring={generatorPass}; cursor handled={cursorPass}; tunnel={tunnelPass}; once={oncePass}; tunnel plain/right/missing/nonlink={tunnelPlainPass && tunnelRightPass && missingPass && nonLinkPass}; hit-test wiring={routePass}";
         Console.WriteLine("SHORTENED LINK " + report);
         report += $"; plain URL short/expanded/off={shortHit}/{expandedHit}/{disabledHit}; outside={outside}; plain URL once/rejected={urlTunnel}/{urlRejected}";

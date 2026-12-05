@@ -15,8 +15,7 @@ internal static partial class SelfTest
         {
             pad.Bind(new Note { Text = "one\ntwo" });
             IReadOnlyList<MenuEntry> entries = [];
-            pad.ShowMenu = (_, items) => entries = items;
-            void Open() => typeof(PadView).GetMethod("RequestMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(pad, null);
+            void Open() => entries = PadContextMenu.Build(pad.Editor, pad.AppMenu, () => { });
             Open();
             var order = entries.Select(x => x.Header).SequenceEqual(new string?[] { "Undo", "Redo", "Select all", null, "Cut", "Copy", "Paste", "Delete" });
             var disabled = !entries[0].Enabled && !entries[1].Enabled && !entries[4].Enabled && !entries[5].Enabled && !entries[7].Enabled;

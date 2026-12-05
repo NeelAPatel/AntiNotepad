@@ -25,14 +25,14 @@ internal static partial class SelfTest
         var top = line.GetTextLineVisualYPosition(textLine, VisualYPosition.LineTop);
         var bottom = line.GetTextLineVisualYPosition(textLine, VisualYPosition.LineBottom);
         var middle = (top + bottom) / 2;
-        var start = PadView.PlainUrlAt(view, new Point(left + 1, middle)) == url;
+        var start = LinkHitTesting.PlainUrlAt(view, new Point(left + 1, middle)) == url;
         var lastX = line.GetTextLineVisualXPosition(textLine, url.Length - 1);
         var endX = line.GetTextLineVisualXPosition(textLine, url.Length);
-        var end = PadView.PlainUrlAt(view, new Point((lastX + endX) / 2, middle)) == url
-            && PadView.PlainUrlAt(view, new Point(endX + 1, middle)) is null;
-        var edges = PadView.PlainUrlAt(view, new Point(right, middle)) is null
-            && PadView.PlainUrlAt(view, new Point(left + 1, bottom)) is null
-            && PadView.PlainUrlAt(view, new Point(left + 1, bottom - 1)) == url;
+        var end = LinkHitTesting.PlainUrlAt(view, new Point((lastX + endX) / 2, middle)) == url
+            && LinkHitTesting.PlainUrlAt(view, new Point(endX + 1, middle)) is null;
+        var edges = LinkHitTesting.PlainUrlAt(view, new Point(right, middle)) is null
+            && LinkHitTesting.PlainUrlAt(view, new Point(left + 1, bottom)) is null
+            && LinkHitTesting.PlainUrlAt(view, new Point(left + 1, bottom - 1)) == url;
         report = $"start={start}; URL end={end}; edges={edges}";
         return start && end && edges;
     }

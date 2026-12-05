@@ -27,8 +27,13 @@ internal static partial class SelfTest
         var pad = TestPad(timers, location);
         try
         {
-            var hint = (TextBlock)typeof(PadView).GetField("_hint", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pad)!;
+            var hint = ((LoadHint)typeof(PadView).GetField("_hint", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pad)!).View;
             pad.Bind(new Note { Text = "" });
+            var pure = LoadHint.HintText("loading", false, false, 0) == "loading"
+                && LoadHint.HintText("error", true, false, 0) == "error"
+                && LoadHint.HintText(null, false, true, 0)!.StartsWith("Start typing.")
+                && LoadHint.HintText(null, false, true, 2)!.StartsWith("Slot 2 is empty.")
+                && LoadHint.HintText(null, false, false, 0) is null;
             var plain = hint.IsVisible && hint.Text!.StartsWith("Start typing.");
             pad.Bind(new Note { Text = "", Slot = 2 });
             var slot = hint.IsVisible && hint.Text!.StartsWith("Slot 2 is empty.");
@@ -48,7 +53,7 @@ internal static partial class SelfTest
             typeof(PadView).GetMethod("UpdateEdgeFade", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(pad, null);
             var reuse = mask is not null && ReferenceEquals(mask, pad.Editor.OpacityMask);
             report = $"no mask={noMask}; mask reused={reuse}; plain={plain}; slot={slot}; hidden={hidden}; load error={error}";
-            return plain && slot && hidden && error && noMask && reuse;
+            return pure && plain && slot && hidden && error && noMask && reuse;
         }
         finally { pad.Release(); timers.Stop(); }
     }
