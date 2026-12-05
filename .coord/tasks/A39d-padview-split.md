@@ -40,6 +40,7 @@ Exact paths (the gate reads this list). Stage 2 only: the `UI/` files and `Docum
 - `product/AntiNotepad/Editor/Completion.cs`
 - `product/AntiNotepad/Editor/ChevronGutter.cs`
 - `product/AntiNotepad/Editor/Elements.cs`
+- `product/AntiNotepad/Editor/Colorizers.cs`
 - `product/AntiNotepad/Editor/Renderers.cs`
 - `product/AntiNotepad/Editor/Pane/EdgeFade.cs`
 - `product/AntiNotepad/Editor/Pane/NoteMotion.cs`
@@ -88,3 +89,6 @@ None yet.
 
 ## Approve
 User, 2026-12-04: "approve. start work" (layout with `Editor/Pane/` and `Editor/Parts/`; SOLID, DRY, KISS; cache as Stage 2).
+
+## Hand test
+- Stage 1, user, 2026-12-05: "All pass" (Red dev copy at 61c86bbe). Speed baseline run deferred to after Stage 2, covering both stages.
