@@ -1,7 +1,7 @@
 # A39-modularity-audit: umbrella for the codebase foundation (modularity, legibility, switchable features)
 
 Tier: Medium (umbrella; each code child sets its own, save work is High) · docs-tools umbrella
-State: approved
+State: accepted
 Branch: refactor/A39-modularity-audit (umbrella; children branch from it and merge back into it)
 
 ## Request
@@ -57,6 +57,13 @@ Era 0 already ran an "A39-A44 modularity reorg" (release 0.6.0 r7, 2026-10-28; g
 | A39d-padview-split | valid, shrunk | `NoteAnalysis`, `MathNotes`, `ListEditing` are already out; do not re-extract them. Still to do: `DocumentCache`, EdgeFade, NoteMotion, scheduler, links, keys, folding, menu, paste. |
 | Feature switches | valid, unchanged | No Era 0 work. |
 
+## Children
+- `A39a-chrome-button`: one ChromeButton with states, variants and tokens (in umbrella 2026-11-24)
+- `A39b-speed-baseline-arch-doc`: speed baseline, architecture doc, feature register (reached dev with the A40-ui-library merge)
+- `A39c-settings-split`: Settings one file per page behind ISettingsPage (in umbrella 2026-12-04)
+- `A39d-padview-split`: PadView split into Editor/Pane and Editor/Parts, owned DocumentCache (in umbrella 2026-12-05)
+- Not started, left as later ideas (user, 2026-12-05, "land now rest later"): PadWindow split by region; save and navigation extraction; feature switches; test restructure.
+
 ## Files
 - `.coord/tasks/A39-modularity-audit.md`
 - `.coord/reports/A39-modularity-audit.md`
@@ -66,3 +73,13 @@ None at umbrella level; children add rows for fixed bugs.
 
 ## Approve
 User, 2026-11-24: "okay make a worktree for this task ... Use advisor to ensure this is the right plan, we'll follow your steps 1-5. ... that worktree will be responsible for spawning branches and merging back into its worktree before merging all of it back to dev."
+
+## Check
+- Children: A39a Codex review accept (r2); A39b Low tier, gate and hand test; A39c Codex review waived by the user ("Yes, merge without it", 2026-12-04), design review accept with nits fixed; A39d Codex reviews accept (s1, s2), design reviews accept (both stages).
+- No separate umbrella-level Codex review ran; `.coord/reports/A39-modularity-audit.review.md` points at the child reviews.
+- Umbrella caught up with dev (catch-up -RebaseMerges, 2026-12-05); gate at the tip recorded in `.coord/reports/A39-modularity-audit.gate.md`.
+- Speed: A39d rerun holds (28.4 ms median, 35.1 ms p95; A39c baseline 28.5 ms).
+- Verdict: accepted.
+
+## Hand test
+Per child, each passed by the user in its own dev copy: A39a "Passed" (2026-11-24), A39c "All passed" (2026-12-04), A39d Stage 1 and Stage 2 passed (2026-12-05). No combined hand test of the umbrella build.
