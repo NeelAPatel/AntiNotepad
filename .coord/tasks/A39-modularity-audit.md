@@ -68,6 +68,52 @@ Era 0 already ran an "A39-A44 modularity reorg" (release 0.6.0 r7, 2026-10-28; g
 - `.coord/tasks/A39-modularity-audit.md`
 - `.coord/reports/A39-modularity-audit.md`
 - Files changed by the children (each owned by its child card):
+  - `.coord/reports/A39c-settings-split-b1.md`
+  - `.coord/reports/A39c-settings-split-b2.md`
+  - `.coord/reports/A39c-settings-split-b3a.md`
+  - `.coord/reports/A39c-settings-split-b3b.md`
+  - `.coord/reports/A39c-settings-split-b3c.md`
+  - `.coord/reports/A39c-settings-split-b3d.md`
+  - `.coord/reports/A39c-settings-split-b4.md`
+  - `.coord/reports/A39c-settings-split-b5.md`
+  - `.coord/reports/A39c-settings-split-b6.md`
+  - `.coord/reports/A39d-padview-split-audit.md`
+  - `.coord/reports/A39d-padview-split-b1-r2.md`
+  - `.coord/reports/A39d-padview-split-b1.md`
+  - `.coord/reports/A39d-padview-split-b2-r2.md`
+  - `.coord/reports/A39d-padview-split-b2.md`
+  - `.coord/reports/A39d-padview-split-b3.md`
+  - `.coord/reports/A39d-padview-split-b4.md`
+  - `.coord/reports/A39d-padview-split-r2.md`
+  - `.coord/reports/A39d-padview-split-r2.review.md`
+  - `.coord/reports/A39d-padview-split-s1.design.md`
+  - `.coord/reports/A39d-padview-split-s1.review.md`
+  - `.coord/reports/A39d-padview-split-s2.design.md`
+  - `.coord/reports/A39d-padview-split-s2.md`
+  - `.coord/reports/A39d-padview-split-s2.review.md`
+  - `.coord/tasks/A39c-settings-split-audit.md`
+  - `.coord/tasks/A39c-settings-split-b1.md`
+  - `.coord/tasks/A39c-settings-split-b2.md`
+  - `.coord/tasks/A39c-settings-split-b3a.md`
+  - `.coord/tasks/A39c-settings-split-b3b.md`
+  - `.coord/tasks/A39c-settings-split-b3c.md`
+  - `.coord/tasks/A39c-settings-split-b3d.md`
+  - `.coord/tasks/A39c-settings-split-b4.md`
+  - `.coord/tasks/A39c-settings-split-b5.md`
+  - `.coord/tasks/A39c-settings-split-b6.md`
+  - `.coord/tasks/A39c-settings-split.md`
+  - `.coord/tasks/A39d-padview-split-audit.md`
+  - `.coord/tasks/A39d-padview-split-b1-r2.md`
+  - `.coord/tasks/A39d-padview-split-b1.md`
+  - `.coord/tasks/A39d-padview-split-b2-r2.md`
+  - `.coord/tasks/A39d-padview-split-b2.md`
+  - `.coord/tasks/A39d-padview-split-b3.md`
+  - `.coord/tasks/A39d-padview-split-b4.md`
+  - `.coord/tasks/A39d-padview-split-r2.md`
+  - `.coord/tasks/A39d-padview-split-s1-review.md`
+  - `.coord/tasks/A39d-padview-split-s2-review.md`
+  - `.coord/tasks/A39d-padview-split-s2.md`
+  - `.coord/tasks/A39d-padview-split.md`
   - `.coord/reports/A39c-settings-split-audit.md`
   - `AGENTS.md`
   - `docs/architecture.md`
