@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Side task (T fast lane).
 
 Tier: Medium · docs-tools (confirmed at Findings: two processes start, stop and restart each other; restart timing and port handover)
-State: ready to merge
+State: accepted
 Branch: `chore/T29-atlas-retry-builds` in `.claude/worktrees/chore/T29-atlas-retry-builds` (created at Approve)
 Overrides: none
 Director: Roadmap Hub 2 · LPv6.0.0 · roadmap
@@ -109,6 +109,7 @@ Round 2 (terra medium, user 2026-12-04 "Run terra medium"):
 - Spare ports: touching model.py restarted 47826 with one listener (new pid, old pid gone). Roadmap on 47827 without -AtlasPort: GET /atlas/api/status, /atlas/ and POST /atlas/api/refresh and /atlas/api/live all 503; live 47813 still Live on. `-Stop` on 47825/47826 and 47827 stopped only those. Live 47811 (pid 65680) and 47813 (pid 36152) unchanged.
 - Stop during a restart's build wait: covered by Codex's thread-controlled offline probe (r2 report); builds take ~1.5 s here, so not raced live.
 - No second Codex review: the fix stays inside the three findings.
+- Verdict: accepted.
 - Bounds: within plan. Misses: restart order and proxy isolation found at Codex review; cause: brief named close-before-spawn only in the Plan, not in Done means; caught by review; lesson: put ordering promises in Done means.
 
 ## Hand test
