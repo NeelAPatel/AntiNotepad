@@ -41,6 +41,8 @@ internal sealed class PadView : Grid
     private readonly SmoothCaret _caret;
     private readonly SmoothScroll _smoothScroll;
     private readonly NoteAnalysis _analysis = new();
+    private readonly AnalysisScheduler _analysisScheduler;
+    private readonly NoteMotion _motion;
     private readonly Folding _folding;
     private PaperLayer _paper = null!;
     private readonly FenceColorizer _fences;
@@ -49,22 +51,10 @@ internal sealed class PadView : Grid
     private bool _binding;
     private string? _loadHint;
     private bool _loadHintError;
-    private Anim.Handle? _arrive;
-    private Grid? _motionContent;
-    private Grid MotionContent => _motionContent ?? this;
-    private Anim.Handle? _departure;
-    private Image? _departureImage;
-    private RenderTargetBitmap? _departureBitmap;
-    private (double X, double Opacity, double Velocity)? _swipeStart;
-    private int _bindToken;
     private int _lastCaretLine;
-    private int _observedLineCount;
-    private int? _pendingFirstChanged;
-    private int _pendingLastChanged;
-    private int _pendingChangeCount;
-    private bool _pendingFullAnalysis;
 
     public TextEditor Editor { get; }
+    public AnalysisChips Chips { get; }
     public Note? Note { get; private set; }
     public Palette Palette { get; private set; }
     public Settings Settings { get; private set; }
@@ -87,6 +77,7 @@ internal sealed class PadView : Grid
     public PadView(Palette palette, Settings settings, Timers timers, INotesLocation notesLocation)
     {
         Palette = palette; Settings = settings; _timers = timers; _notesLocation = notesLocation;
+        Chips = new AnalysisChips(_analysis, () => Mode, () => Palette, () => Structure, _timers);
         Editor = new ScrollableTopInsetTextEditor
         {
             WordWrap = true,
@@ -97,6 +88,7 @@ internal sealed class PadView : Grid
             Background = Brushes.Transparent,
             Margin = new Thickness(Space.EditorTextInsetLeft, Space.Xs, Space.EditorTextInsetRight, ChromeTokens.PagerStripHeight),
         };
+        _motion = new NoteMotion(this, Bind);
         _folding = new Folding(this, ApplyMargins);
         _edgeFade = new EdgeFade(Editor, () => Settings);
         _paste = new PastePipeline(Editor, () => PastePipeline.ReadClipboardAsync(this), Editor.Paste, RaiseToast);
@@ -129,13 +121,15 @@ internal sealed class PadView : Grid
         view.ElementGenerators.Add(new LinkGenerator(this));
         view.ElementGenerators.Add(new MarkerGenerator(this));
         _hint = new LoadHint();
+        _analysisScheduler = new AnalysisScheduler(Editor, _analysis, _timers, () => Note, () => _binding,
+            () => Settings.InlineMath, () => (Mode, CodeLanguage), PublishAnalysis, () => Edited?.Invoke());
         _paper = new PaperLayer(this).Init();
         Children.Add(_paper);
         Children.Add(Editor);
         ((ScrollableTopInsetTextEditor)Editor).InsetTextArea.ScrollOffsetChanged += (_, _) => _paper.InvalidateVisual();
         view.VisualLinesChanged += (_, _) => _paper.InvalidateVisual();
         Children.Add(_hint.View);
-        DetachedFromVisualTree += (_, _) => StopNoteMotion();
+        DetachedFromVisualTree += (_, _) => _motion.StopNoteMotion();
         ((ScrollableTopInsetTextEditor)Editor).InsetTextArea.ScrollOffsetChanged += (_, _) => _edgeFade.UpdateEdgeFade();
         view.DocumentChanged += (_, _) => _edgeFade.UpdateEdgeFade();
         // After a note loads or text reflows, the amount left to scroll changes without a scroll.
@@ -155,15 +149,6 @@ internal sealed class PadView : Grid
         PointerExited += (_, _) => { _folding.SetHover(false); };
         Editor.TemplateApplied += (_, _) => Dispatcher.UIThread.Post(ClearBackgrounds, DispatcherPriority.Loaded);
         Editor.Loaded += (_, _) => ClearBackgrounds();
-        _analyse.Tick += (_, _) =>
-        {
-            _analyse.Stop();
-            var first = _pendingFirstChanged ?? 0;
-            var last = _pendingFirstChanged is null ? Editor.Document.LineCount - 1 : _pendingLastChanged;
-            var forceFull = _pendingFullAnalysis;
-            ClearPendingAnalysis();
-            Analyse(first, last, forceFull);
-        };
         _timerTick = () => { if (Mode == NoteMode.Timer) view.InvalidateLayer(KnownLayer.Selection); };
         _timers.Tick += _timerTick;
         ApplyLook(palette, settings);
@@ -274,15 +259,13 @@ internal sealed class PadView : Grid
     /// <summary>Stops obsolete motion and binds a note while preserving its cached undo history.</summary>
     public void Bind(Note note)
     {
-        StopNoteMotion();
+        _motion.StopNoteMotion();
         if (ReferenceEquals(Note, note)) return;
         _smoothScroll.Stop();
         Flush();
         _binding = true;
-        if (Editor.Document is { } old) old.Changed -= OnDocumentChanged;
-        _analyse.Stop();
-        _analysis.Reset();
-        ClearPendingAnalysis();
+        if (Editor.Document is { } old) _analysisScheduler.Detach(old);
+        _analysisScheduler.Reset();
         Note = note;
         var locationError = _notesLocation.NotesLocationError;
         if (locationError is null) _ = note.PeekText();
@@ -299,18 +282,17 @@ internal sealed class PadView : Grid
         // Folding state belongs to a document: the old manager must go before the swap (its generator rejects other documents).
         _folding.Uninstall();
         Editor.Document = doc;
-        doc.Changed += OnDocumentChanged;
-        _observedLineCount = doc.LineCount;
+        _analysisScheduler.Attach(doc);
         _folding.Install(Settings.Folding);
         _fences.Reset();
         Editor.CaretOffset = Math.Clamp(note.Caret, 0, doc.TextLength);
         _binding = false;
-        Analyse();
+        _analysisScheduler.Analyse();
         var scroll = note.Scroll;
-        var token = ++_bindToken;
+        var token = _motion.NextBindToken();
         SmoothScroll.SetOffset(Editor, scroll);
         // Layout may not be ready yet; re-apply once, unless another note was bound meanwhile.
-        Dispatcher.UIThread.Post(() => { if (token == _bindToken) SmoothScroll.SetOffset(Editor, scroll); }, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => { if (_motion.IsCurrentBind(token)) SmoothScroll.SetOffset(Editor, scroll); }, DispatcherPriority.Loaded);
     }
 
     internal void SetTopBackdropMask(double editorOffset, double opacity) => _edgeFade.SetTopBackdropMask(editorOffset, opacity);
@@ -318,14 +300,12 @@ internal sealed class PadView : Grid
     /// <summary>Lets go of the document (a preview being closed), so nothing it was listening to keeps it alive.</summary>
     public void Release()
     {
-        StopNoteMotion();
+        _motion.StopNoteMotion();
         _smoothScroll.Stop();
-        if (Editor.Document is { } doc) doc.Changed -= OnDocumentChanged;
+        if (Editor.Document is { } doc) _analysisScheduler.Detach(doc);
         if (_timerTick is { } tick) { _timers.Tick -= tick; _timerTick = null; }
         _edgeFade.ClearEdgeFade();
-        _analyse.Stop();
-        _analysis.Reset();
-        ClearPendingAnalysis();
+        _analysisScheduler.Reset();
         _caret.Stop();
         _private.Clear();
     }
@@ -338,230 +318,15 @@ internal sealed class PadView : Grid
         Note.Scroll = Editor.VerticalOffset;
     }
 
-    /// <summary>Remembers the committed pull for the next bind, without delaying model navigation.</summary>
-    internal void PrepareSwipe(double x, double opacity, double velocity)
-    {
-        StopNoteMotion();
-        _swipeStart = (x, opacity, velocity);
-    }
-
-    /// <summary>A boundary bump may not bind a note, so never retain its pull for a later command.</summary>
-    internal void DiscardSwipe() => _swipeStart = null;
-
-    /// <summary>Binds immediately while the frozen old page departs and the new content arrives.</summary>
-    public void SwitchTo(Note note, int direction)
-    {
-        // capture -> bind -> transition
-        var start = _swipeStart;
-        _swipeStart = null;
-        StopNoteMotion();
-        if (start is not null) EnsureMotionContent();
-        RenderTargetBitmap? bitmap = null;
-        if (direction != 0 && start is not null && !Anim.Reduced
-            && Bounds.Width > 0 && Bounds.Height > 0 && TopLevel.GetTopLevel(this) is { } top)
-        {
-            var scale = top.RenderScaling;
-            try
-            {
-                bitmap = new RenderTargetBitmap(PixelSize.FromSize(Bounds.Size, scale), new Vector(96 * scale, 96 * scale));
-                bitmap.Render(MotionContent);
-            }
-            catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException)
-            {
-                bitmap?.Dispose();
-                bitmap = null;
-            }
-        }
-
-        // bind
-        try { Bind(note); }
-        catch { bitmap?.Dispose(); throw; }
-        if (direction == 0) { bitmap?.Dispose(); return; }
-
-        // transition
-        if (bitmap is null)
-        {
-            if (start is { } pending && !Anim.Reduced) SpringSwipe(direction, pending, null, null);
-            else Arrive(direction);
-            return;
-        }
-        var pull = start!.Value;
-        _departureBitmap = bitmap;
-        var shift = new TranslateTransform(pull.X, 0);
-        var image = new Image
-        {
-            Source = bitmap,
-            Stretch = Stretch.Fill,
-            IsHitTestVisible = false,
-            RenderTransform = shift,
-            Opacity = pull.Opacity
-        };
-        _departureImage = image;
-        Children.Add(image);
-        SpringSwipe(direction, pull, image, shift);
-    }
-
-    /// <summary>Moves the departing and arriving pages with the same release-speed spring.</summary>
-    private void SpringSwipe(int direction, (double X, double Opacity, double Velocity) pull, Image? image, TranslateTransform? departure)
-    {
-        var width = Math.Max(1, Bounds.Width);
-        var leaving = pull.X;
-        var leavingVelocity = pull.Velocity * 1000;
-        var leavingTarget = -direction * (width + MotionTokens.HorizontalPageGap);
-        var arriving = direction * width;
-        var arrivingVelocity = pull.Velocity * 1000;
-        var shift = new TranslateTransform(arriving, 0);
-        MotionContent.RenderTransform = shift;
-        MotionContent.Opacity = 1;
-        if (image is not null) image.Opacity = pull.Opacity;
-
-        if (TopLevel.GetTopLevel(this) is not { } top)
-        {
-            if (departure is not null) departure.X = leavingTarget;
-            shift.X = 0;
-            MotionContent.RenderTransform = null;
-            ClearDeparture();
-            return;
-        }
-
-        var handle = new Anim.Handle();
-        _departure = _arrive = handle;
-        TimeSpan? last = null;
-        void Frame(TimeSpan time)
-        {
-            if (handle.Cancelled) return;
-            var dt = last is { } previous ? Math.Clamp((time - previous).TotalSeconds, 0, 0.05) : 1 / 60.0;
-            last = time;
-            leaving = EdgeBand.SpringStep(leaving, ref leavingVelocity, leavingTarget, dt);
-            arriving = EdgeBand.SpringStep(arriving, ref arrivingVelocity, 0, dt);
-            if (departure is not null) departure.X = leaving;
-            shift.X = arriving;
-            if (Math.Abs(leaving - leavingTarget) < 0.3 && Math.Abs(leavingVelocity) < 10
-                && Math.Abs(arriving) < 0.3 && Math.Abs(arrivingVelocity) < 10)
-            {
-                if (departure is not null) departure.X = leavingTarget;
-                shift.X = 0;
-                MotionContent.RenderTransform = null;
-                MotionContent.Opacity = 1;
-                _departure = _arrive = null;
-                ClearDeparture();
-                return;
-            }
-            top.RequestAnimationFrame(Frame);
-        }
-        top.RequestAnimationFrame(Frame);
-    }
-
-    /// <summary>Adds a stationary overlay surface for the departing page.</summary>
-    private void EnsureMotionContent()
-    {
-        if (_motionContent is not null) return;
-        _motionContent = new Grid();
-        foreach (var child in Children.ToArray())
-        {
-            Children.Remove(child);
-            _motionContent.Children.Add(child);
-        }
-        Children.Add(_motionContent);
-        _motionContent.Measure(Bounds.Size);
-        _motionContent.Arrange(new Rect(Bounds.Size));
-    }
-
-    /// <summary>Stops visual work before another gesture or bind; the selected note is already bound.</summary>
-    internal void StopNoteMotion()
-    {
-        _swipeStart = null;
-        _arrive?.Cancel();
-        _arrive = null;
-        _departure?.Cancel();
-        _departure = null;
-        ClearDeparture();
-        RenderTransform = null;
-        Opacity = 1;
-        MotionContent.RenderTransform = null;
-        MotionContent.Opacity = 1;
-    }
-
-    /// <summary>Releases the frozen page as soon as it leaves or is interrupted.</summary>
-    private void ClearDeparture()
-    {
-        if (_departureImage is { } image) { Children.Remove(image); image.Source = null; }
-        _departureImage = null;
-        _departureBitmap?.Dispose();
-        _departureBitmap = null;
-    }
-
-    /// <summary>Slides the new content into place while keeping a departure image stationary in the pane.</summary>
-    public void Arrive(int direction)
-    {
-        _arrive?.Cancel();
-        var shift = new TranslateTransform();
-        MotionContent.RenderTransform = shift;
-        var x = direction * MotionTokens.NoteArrivalShift;
-        var alpha = MotionTokens.NoteArrivalOpacity;
-        _arrive = Anim.Run(this, MotionTokens.NoteArrive, t =>
-        {
-            shift.X = x * (1 - t);
-            MotionContent.Opacity = alpha + (1 - alpha) * t;
-        }, () => { MotionContent.RenderTransform = null; MotionContent.Opacity = 1; });
-    }
+    internal void PrepareSwipe(double x, double opacity, double velocity) => _motion.PrepareSwipe(x, opacity, velocity);
+    internal void DiscardSwipe() => _motion.DiscardSwipe();
+    public void SwitchTo(Note note, int direction) => _motion.SwitchTo(note, direction);
+    internal void StopNoteMotion() => _motion.StopNoteMotion();
 
     public void FocusText() => Editor.TextArea.Focus();
 
-    private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
+    private void PublishAnalysis(NoteMode previousMode, string? previousLanguage)
     {
-        if (_binding) return;
-        var doc = Editor.Document;
-        var (first, last) = NoteAnalysis.ChangedLineRange(doc, e);
-        _analysis.Invalidate(doc, first, last);
-        var lineCountChanged = doc.LineCount != _observedLineCount;
-        _observedLineCount = doc.LineCount;
-        // Long notes: analysis (modes, fences, folds, answers) waits for a typing pause instead of running per keystroke.
-        if (doc.LineCount > 1500)
-        {
-            if (_pendingFirstChanged is null)
-            {
-                _pendingFirstChanged = first;
-                _pendingLastChanged = last;
-            }
-            else
-            {
-                _pendingFirstChanged = Math.Min(_pendingFirstChanged.Value, first);
-                _pendingLastChanged = Math.Max(_pendingLastChanged, last);
-            }
-            _pendingChangeCount++;
-            // A second line-count change can move an earlier pending range. Fall back to a full pass rather than risk stale line maps.
-            if (lineCountChanged && _pendingChangeCount > 1) _pendingFullAnalysis = true;
-            _analyse.Stop(); _analyse.Start();
-        }
-        else
-        {
-            var hadPending = _pendingFirstChanged is not null;
-            _analyse.Stop();
-            ClearPendingAnalysis();
-            Analyse(hadPending ? 0 : first, hadPending ? doc.LineCount - 1 : last, hadPending || lineCountChanged);
-        }
-        Edited?.Invoke();
-    }
-
-    private readonly DispatcherTimer _analyse = new() { Interval = TimeSpan.FromMilliseconds(140) };
-
-    private void ClearPendingAnalysis()
-    {
-        _pendingFirstChanged = null;
-        _pendingLastChanged = 0;
-        _pendingChangeCount = 0;
-        _pendingFullAnalysis = false;
-    }
-
-    private void Analyse() => Analyse(0, Editor.Document.LineCount - 1, forceFull: true);
-
-    private void Analyse(int firstChanged, int lastChanged, bool forceFull = false)
-    {
-        var doc = Editor.Document;
-        var previousMode = Mode;
-        var previousLanguage = CodeLanguage;
-        _analysis.Update(doc, firstChanged, lastChanged, Settings.InlineMath, Note?.Id, _timers, forceFull);
         Mode = _analysis.Mode;
         CodeLanguage = _analysis.CodeLanguage;
         ModeKeywordLength = _analysis.ModeKeywordLength;
@@ -570,46 +335,16 @@ internal sealed class PadView : Grid
         var changed = previousMode != Mode || previousLanguage != CodeLanguage;
         _fences.UpdateStructure(Structure);
         _folding.UpdateFolds(lines);
-        _hint.Update(_loadHint, _loadHintError, doc.TextLength == 0, Note?.Slot ?? 0);
+        _hint.Update(_loadHint, _loadHintError, Editor.Document.TextLength == 0, Note?.Slot ?? 0);
         if (changed) { ApplyCodeHighlighting(); ModeChanged?.Invoke(); }
         Redraw();
     }
 
     private void Redraw() => Editor.TextArea.TextView.Redraw();
 
-    public bool InFence(int line) => Structure is { } s && line < s.InFence.Length && s.InFence[line];
-    public LineEval? MathLine(int line) => line - 1 < _analysis.MathLines.Count ? _analysis.MathLines[line - 1] : null;
-    public LineEval? InlineLine(int line) => _analysis.InlineLines.GetValueOrDefault(line);
-    public CalcResult? InlineResult(int line) => InlineLine(line)?.Result;
-
-    /// <summary>The chip to draw at a line's end: text, kind, colour, and the value clicking acts on.</summary>
-    public (string Text, string Kind, Color Color, string Value)? ChipFor(int line)
-    {
-        var p = Palette;
-        switch (Mode)
-        {
-            case NoteMode.Math when MathLine(line)?.Result is { } r:
-                return (r.Display, "result", p.Result, r.Display);
-            case NoteMode.Math when MathLine(line)?.ErrorReason == CalcErrorReason.MixedCurrencies:
-                return ("mixed currencies", "error", p.Error, "");
-            case NoteMode.Plain when InlineResult(line) is { } r:
-                return (r.Display, "result", p.Result, r.Display);
-            case NoteMode.Plain when InlineLine(line)?.ErrorReason == CalcErrorReason.MixedCurrencies:
-                return ("mixed currencies", "error", p.Error, "");
-            case NoteMode.Timer when line > 1:
-                {
-                    if (!_analysis.TimerKeys.TryGetValue(line, out var key)) return null;
-                    if (_timers.IsDone(key)) return ("done", "timer:done", p.Confirm, key);
-                    if (_timers.Get(key) is not { } t) return null;
-                    // The kind carries the icon ResultRenderer draws before the time (drawn, not font glyphs).
-                    if (t.Done) return ("done", "timer:done", p.Confirm, t.Key);
-                    if (t.Running) return (Timers.Format(t.Remaining), "timer:running", p.Number, t.Key);
-                    if (t.Paused is not null) return (Timers.Format(t.Remaining), "timer:paused", p.Muted, t.Key);
-                    return (Timers.Format(t.Duration), "timer:ready", p.Muted, t.Key);
-                }
-        }
-        return null;
-    }
+    public bool InFence(int line) => Chips.InFence(line);
+    public LineEval? MathLine(int line) => Chips.MathLine(line);
+    public CalcResult? InlineResult(int line) => Chips.InlineResult(line);
 
     private void OnCaretMoved()
     {

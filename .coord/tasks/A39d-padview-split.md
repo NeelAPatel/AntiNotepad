@@ -40,6 +40,7 @@ Exact paths (the gate reads this list). Stage 2 only: the `UI/` files and `Docum
 - `product/AntiNotepad/Editor/Completion.cs`
 - `product/AntiNotepad/Editor/ChevronGutter.cs`
 - `product/AntiNotepad/Editor/Elements.cs`
+- `product/AntiNotepad/Editor/Renderers.cs`
 - `product/AntiNotepad/Editor/Pane/EdgeFade.cs`
 - `product/AntiNotepad/Editor/Pane/NoteMotion.cs`
 - `product/AntiNotepad/Editor/Pane/AnalysisScheduler.cs`

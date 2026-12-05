@@ -261,7 +261,7 @@ internal sealed class ResultRenderer(PadView pad) : IBackgroundRenderer
         {
             if (visual.FirstDocumentLine != visual.LastDocumentLine) continue; // folded: its answers are hidden with it
             var n = visual.LastDocumentLine.LineNumber;
-            if (pad.ChipFor(n) is not { } chip) continue;
+            if (pad.Chips.ChipFor(n) is not { } chip) continue;
             var ft = FormatChip(chip.Text, chip.Color, font, culture, typeface, size, scale);
             // The editor's own baseline for the line's last row: line spacing makes row arithmetic drift.
             var baseline = visual.GetVisualPosition(visual.VisualLength, VisualYPosition.Baseline).Y - view.VerticalOffset;

@@ -276,7 +276,7 @@ internal static partial class SelfTest
                 "A note switch never leaves its pane or content transformed or faded once settled; interrupting a departure does not lose or repeat navigation.",
                 "A6-note-switch-instant-swap",
                 () => RunExistingCheck(NoteSwitchChecks, "note switch: "),
-                "Touchpad and Shift+wheel both ways, fast repeats, split slots, stack return and Settings preview; verify departure, arrival, clipping and final opacity. Offline checks cover no-frame completion and seeded departure interruption; displayed frames and captured pixels require hand testing."),
+                "Touchpad and Shift+wheel both ways, fast repeats, split slots, stack return and Settings preview; verify departure, arrival, clipping and final opacity. Offline checks cover no-frame completion, seeded departure interruption and handle cleanup; displayed frames and captured pixels require hand testing."),
             new(
                 "horizontal-edge-pull-no-jump",
                 "A horizontal edge pull never jumps in one frame; projected touchpad releases commit only when the projection reaches half a page.",

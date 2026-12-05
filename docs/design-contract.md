@@ -40,7 +40,6 @@ The shared selection and field controls follow these lab decisions: selection ti
 <!-- design-size-exceptions:start -->
 | File | Max lines | Reason |
 | --- | ---: | --- |
-| `product/AntiNotepad/Editor/PadView.cs` | 1075 | Holds the editor view, its setup, and input handling. |
 | `product/AntiNotepad/SelfTest/Editor.cs` | 635 | Groups editor behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/Store.cs` | 697 | Groups store behavior checks and their shared test helpers. |
 | `product/AntiNotepad/SelfTest/UI.cs` | 1471 | Groups UI behavior checks and their shared test helpers. |

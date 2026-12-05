@@ -175,7 +175,7 @@ internal sealed class MarkerGenerator(PadView pad) : VisualLineElementGenerator
         if (_line == line.LineNumber && _caret == pad.CaretLine && _cachedVersion == CurrentContext.Document.Version) return _spans;
         _line = line.LineNumber; _caret = pad.CaretLine; _cachedVersion = CurrentContext.Document.Version;
         _spans = [];
-        if (!pad.Settings.CleanMarkdown || !pad.Decorate || pad.Mode == Model.NoteMode.Math || pad.InFence(line.LineNumber)) return _spans;
+        if (!pad.Settings.CleanMarkdown || !pad.Decorate || pad.Mode == Model.NoteMode.Math || pad.Chips.InFence(line.LineNumber)) return _spans;
         if (line.LineNumber == pad.CaretLine) return _spans;
         var text = CurrentContext.Document.GetText(line);
         var trimmed = text.TrimStart();

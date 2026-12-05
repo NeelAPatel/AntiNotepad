@@ -10,7 +10,7 @@ Show and hide speed is the app's top priority. Anything on the show/hide path ch
 |---|---|---|
 | `Model/` | Notes, `Store` (save queue, search), `Settings`, `SettingsService`, modes, timers, welcome text, `Model/Shortcuts/` and `Model/Notes/` workflows | UI, Editor, Platform |
 | `Calc/` | Math lines: `Calculator.cs` plus Lexer, Parser, Units, Dates, Values parts | UI, Editor |
-| `Editor/` | One editor pane: `PadView`, colorizers, renderers, paste, list editing, folding, motion | Platform, raw Win32 types |
+| `Editor/` | `PadView` setup and facade; `Pane/` behavior controllers; `Parts/` visible editor parts; colorizers and renderers | Platform, raw Win32 types |
 | `UI/` | `PadWindow` (partials: Layout, Bar, Keys, Navigation, TopBlur), `UI/Settings/` (window, pages, parts, and `SettingsPages` registry), menus, help, search overlay, `UI/Controls/` library (Buttons, Toggles, Inputs, Lists, Menus, Settings, Status, Dialogs, Navigation, Tooltips, Text, Styles) | raw Win32 types |
 | `Platform/` | Win32 and OS: global hotkey, tray, taskbar, OCR, single instance, session end, notes location | UI |
 | `Theme/`, `Motion/` | Design tokens, palettes, animation | none |
