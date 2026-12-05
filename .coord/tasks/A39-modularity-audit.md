@@ -68,6 +68,8 @@ Era 0 already ran an "A39-A44 modularity reorg" (release 0.6.0 r7, 2026-10-28; g
 - `.coord/tasks/A39-modularity-audit.md`
 - `.coord/reports/A39-modularity-audit.md`
 - Files changed by the children (each owned by its child card):
+  - `product/AntiNotepad/Editor/ChevronGutter.cs`
+  - `product/AntiNotepad/UI/SettingsEntry.cs`
   - `.coord/reports/A39c-settings-split-b1.md`
   - `.coord/reports/A39c-settings-split-b2.md`
   - `.coord/reports/A39c-settings-split-b3a.md`
