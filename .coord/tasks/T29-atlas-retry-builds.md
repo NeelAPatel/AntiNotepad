@@ -108,7 +108,7 @@ Round 2 (terra medium, user 2026-12-04 "Run terra medium"):
 - Gate (offline, round r2): GATE: PASS (Scope: 5 files allowed). Selftest PASS (session scratch TEMP; Codex's sandbox temp dir was denied again).
 - Spare ports: touching model.py restarted 47826 with one listener (new pid, old pid gone). Roadmap on 47827 without -AtlasPort: GET /atlas/api/status, /atlas/ and POST /atlas/api/refresh and /atlas/api/live all 503; live 47813 still Live on. `-Stop` on 47825/47826 and 47827 stopped only those. Live 47811 (pid 65680) and 47813 (pid 36152) unchanged.
 - Stop during a restart's build wait: covered by Codex's thread-controlled offline probe (r2 report); builds take ~1.5 s here, so not raced live.
-- No second Codex review: the fix stays inside the three findings.
+- Codex review of r2: skipped on the user's word, 2026-12-04: "Skip review". merge-preflight flags it (no r2 review file); director override at merge.
 - Verdict: accepted.
 - Bounds: within plan. Misses: restart order and proxy isolation found at Codex review; cause: brief named close-before-spawn only in the Plan, not in Done means; caught by review; lesson: put ordering promises in Done means.
 
