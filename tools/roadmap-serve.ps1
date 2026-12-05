@@ -466,6 +466,11 @@ try {
                 continue
             }
 
+            if (-not $manageAtlas -and ($context.Request.Url.AbsolutePath -eq '/atlas' -or $context.Request.Url.AbsolutePath.StartsWith('/atlas/', [System.StringComparison]::Ordinal))) {
+                Send-RoadmapResponse -Response $context.Response -StatusCode 503 -ContentType 'text/plain; charset=utf-8' -Body 'Work Atlas is not managed by this Roadmap port; pass -AtlasPort.'
+                continue
+            }
+
             $path = $context.Request.Url.AbsolutePath.TrimEnd('/')
             if ($context.Request.HttpMethod -ne 'GET' -and -not ($context.Request.HttpMethod -eq 'POST' -and $path -in @('/prefs', '/atlas/api/refresh', '/atlas/api/live'))) {
                 $context.Response.Headers['Allow'] = 'GET'

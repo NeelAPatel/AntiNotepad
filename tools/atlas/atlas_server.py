@@ -82,6 +82,8 @@ class Atlas:
         self.last_built = mtime or None
         self.live = self.load_live()
         self.stopping = False
+        self.restart_intent = False
+        self.explicit_stop = False
         self.server = None
         self.code_stamp = code_stamp()
 
@@ -210,20 +212,21 @@ class Atlas:
 
     def shutdown(self, restart=False):
         with self.lock:
+            if not restart:
+                self.explicit_stop = True
+                self.restart_intent = False
             if self.stopping:
                 return
+            if restart and self.explicit_stop:
+                return
             self.stopping = True
+            self.restart_intent = restart
         if restart:
             while True:
                 with self.lock:
                     if not self.building:
                         break
                 time.sleep(0.1)
-            try:
-                subprocess.Popen([sys.executable, "-I", str(HERE / "atlas_server.py"), str(self.port)],
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            except OSError as error:
-                log("restart failed:", error)
         self.server.shutdown()
 
 
@@ -307,6 +310,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         path = self.route()
         if path == "/api/stop":
+            with atlas.lock:
+                atlas.explicit_stop = True
+                atlas.restart_intent = False
             self.send_json({"stopping": True})
             threading.Thread(target=atlas.shutdown, daemon=True).start()
             return
@@ -409,6 +415,13 @@ def main():
     finally:
         atlas.stopping = True
         server.server_close()
+        with atlas.lock:
+            if atlas.restart_intent:
+                try:
+                    subprocess.Popen([sys.executable, "-I", str(HERE / "atlas_server.py"), str(port)],
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                except OSError as error:
+                    log("restart failed:", error)
 
 
 if __name__ == "__main__":
