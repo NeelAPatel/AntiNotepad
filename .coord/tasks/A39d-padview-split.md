@@ -1,7 +1,7 @@
 # A39d-padview-split: split Editor/PadView.cs into small testable classes
 
 Tier: High (typing, switch-note, document cache) · editor-feature
-State: approved
+State: accepted
 Branch: `refactor/A39d-padview-split` in `.claude/worktrees/refactor/A39d-padview-split` (child of umbrella A39-modularity-audit; cut from `refactor/A39-modularity-audit`, merges back into it with `--no-ff`; never into dev)
 
 ## Request
@@ -89,6 +89,14 @@ None yet.
 
 ## Approve
 User, 2026-12-04: "approve. start work" (layout with `Editor/Pane/` and `Editor/Parts/`; SOLID, DRY, KISS; cache as Stage 2).
+
+## Check
+- Gate: PASS, `tools/gate.ps1 -Task A39d-padview-split -Base refactor/A39-modularity-audit` (offline, umbrella base).
+- Codex review Stage 1 (s1, Sol): VERDICT accept, two minor findings fixed in r2.
+- Codex review Stage 2 (s2, Sol): VERDICT accept, one minor coverage gap fixed with red/green proof.
+- Design review: accept-with-followup (Stage 1, Claude design-reviewer; cleanups landed in Stage 2).
+- Design review: accept (Stage 2, Claude design-reviewer).
+- Verdict: accepted.
 
 ## Hand test
 - Stage 1, user, 2026-12-05: "All pass" (Red dev copy at 61c86bbe). Speed baseline run deferred to after Stage 2, covering both stages.
