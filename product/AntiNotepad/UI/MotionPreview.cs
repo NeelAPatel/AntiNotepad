@@ -109,7 +109,7 @@ internal sealed class MotionPreview : StackPanel
         Margin = new Thickness(0, 0, 0, Space.Xs);
         // Same size and place on both pages, so switching tabs never moves it.
         _timers = new Timers();
-        _pad = new PadView(palette, settings, _timers, notesLocation) { Height = ChromeTokens.Size.MotionPreviewPadHeight, ClipToBounds = true, Private = true };
+        _pad = new PadView(palette, settings, _timers, notesLocation, new DocumentCache()) { Height = ChromeTokens.Size.MotionPreviewPadHeight, ClipToBounds = true, Private = true };
         _frame = new Border { Child = _pad, CornerRadius = new CornerRadius(Shape.Card), ClipToBounds = true, BorderThickness = new Thickness(Shape.Thin) };
         Children.Add(_frame);
 

@@ -60,7 +60,8 @@ internal sealed class SearchOverlay : Grid
             BorderBrush = new SolidColorBrush(_p.Faint, Paint.FieldBorder),
             CornerRadius = new CornerRadius(Shape.Card),
             Padding = new Thickness(Space.M, Space.S),
-            CaretBrush = new SolidColorBrush(_p.Caret), SelectionBrush = new SolidColorBrush(_p.Selection),
+            CaretBrush = new SolidColorBrush(_p.Caret),
+            SelectionBrush = new SolidColorBrush(_p.Selection),
         };
         Avalonia.Automation.AutomationProperties.SetName(_query, "Search notes");
         _status = UiText.Create("", _p.Faint, Typography.Caption);
@@ -411,7 +412,7 @@ internal sealed class SearchOverlay : Grid
             {
                 if (n.Slot > 0) continue; // slots are cleared from the editor, not from search
                 d.Stack.Remove(n);
-                Editor.PadView.Forget(n);
+                _window.Documents.Forget(n);
                 n.Deleted = DateTime.Now;
                 d.Trash.Insert(0, n);
             }

@@ -210,8 +210,8 @@ internal static partial class SelfTest
         ContinuationCase("head\n\nlast", 2, 0, NoteMode.List,
             "head\n\nlast", false, "List mode declines a later blank line");
 
-        CheckCase(Editor.PadView.ConvertMenu(false, _ => { }) is null, "no conversion menu without selection");
-        CheckCase(Editor.PadView.ConvertMenu(true, _ => { })?.Children?.Count == 3, "selection has three conversion choices");
+        CheckCase(Editor.PadContextMenu.ConvertMenu(false, _ => { }) is null, "no conversion menu without selection");
+        CheckCase(Editor.PadContextMenu.ConvertMenu(true, _ => { })?.Children?.Count == 3, "selection has three conversion choices");
 
         foreach (var (kind, expected) in new[]
         {
