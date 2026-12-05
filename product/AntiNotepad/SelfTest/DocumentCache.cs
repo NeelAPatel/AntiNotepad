@@ -11,7 +11,9 @@ internal static partial class SelfTest
     {
         var failures = new List<string>();
         void Check(bool passed, string name) { if (!passed) failures.Add(name); }
-        bool Attached(Note note) => typeof(Note).GetField("_live", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(note) is not null;
+        var live = typeof(Note).GetField("_live", BindingFlags.Instance | BindingFlags.NonPublic);
+        Check(live is not null, "Note._live missing");
+        bool Attached(Note note) => live?.GetValue(note) is not null;
 
         var cache = new DocumentCache();
         var old = new Note();
@@ -37,7 +39,14 @@ internal static partial class SelfTest
         Check(!ReferenceEquals(recentDoc, other.DocumentFor(sameId)) && other.CachedDocuments == 1, "independent caches");
         other.Forget(sameId);
         Check(cache.CachedDocuments == 3 && ReferenceEquals(recentDoc, cache.DocumentFor(recent)), "forget remains local");
-        report = failures.Count == 0 ? "reuse, undo limit, eviction, detach, independent caches" : string.Join("; ", failures);
+        var lru = new DocumentCache();
+        var first = new Note();
+        var second = new Note();
+        var firstDoc = lru.DocumentFor(first);
+        lru.DocumentFor(second);
+        lru.DocumentFor(first);
+        Check(lru.Evict(1, []) == 1 && ReferenceEquals(firstDoc, lru.DocumentFor(first)) && !Attached(second), "revisit refreshes recency");
+        report = failures.Count == 0 ? "reuse, undo limit, eviction, recency, detach, independent caches" : string.Join("; ", failures);
         return failures.Count == 0;
     }
 }
