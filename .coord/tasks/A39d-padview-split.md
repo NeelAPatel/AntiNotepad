@@ -92,3 +92,4 @@ User, 2026-12-04: "approve. start work" (layout with `Editor/Pane/` and `Editor/
 
 ## Hand test
 - Stage 1, user, 2026-12-05: "All pass" (Red dev copy at 61c86bbe). Speed baseline run deferred to after Stage 2, covering both stages.
+- Stage 2, user, 2026-12-05: "Everything else works" (Red dev copy at 1efcb2b1). One unrelated defect: the toast Undo hover region covers only the label, not the whole segment; the toast is A40g code that A39d does not touch, logged as `bug: toast-action-hit-area` in pending.
