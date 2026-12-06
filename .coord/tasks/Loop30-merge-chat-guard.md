@@ -52,6 +52,7 @@ Role: terra (`docs/agents.md`): one hook script plus two small edits. Work folde
 ## Check
 - Gate: PASS (r3, offline; build 0 warnings, SELFTEST PASS). Loop lint warns only on lessons and card budgets.
 - Codex review r2 (Sol): 3 proven majors (single `&`/comments/multiline quotes, git global options, `refs/heads/` refs): rework. r3 closed all three; I re-ran them on this chat's transcript: every bypass exits 2, `git status` and scratch `worktree remove` exit 0. Replay of 40 real director merges: 23 allowed, 17 blocked (16 old bare-ID chats, 1 real A19/A20 mismatch), none from peer or host entries.
+- r4 (found by me, not the review): an untitled chat failed open; now treated as not a director. Probe: untitled transcript exits 2 in Prompt and Tool mode; selftest passes; replay still 23/40; gate PASS.
 - Bounds: within plan (3 files); justified addition: block on unparseable git merge/push/branch text in non-director chats.
 - Noticed: `guard-bash.ps1` matcher is `Bash` only, so its older merge wall never sees PowerShell-tool git (proposal, not done here).
 - Misses: found at Codex review; cause code (parser gaps); caught by Codex review; should have caught: build selftest; lesson: probe operators, option forms and ref forms, not only the happy path.

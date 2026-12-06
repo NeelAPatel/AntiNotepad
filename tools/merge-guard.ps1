@@ -70,7 +70,7 @@ function Get-CommandParts([string]$Text) {
 }
 
 function Get-Transcript([string]$Path) {
-    $title = $null; $command = $null; $item = $null
+    $title = ''; $command = $null; $item = $null
     $stream = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
     try {
         $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8)
@@ -87,7 +87,6 @@ function Get-Transcript([string]$Path) {
             }
         }
     } finally { if ($reader) { $reader.Dispose() } else { $stream.Dispose() } }
-    if (-not $title) { throw 'Missing chat title' }
     return @{ Title = $title; Command = $command; Item = $item }
 }
 
@@ -179,6 +178,17 @@ function Invoke-SelfTest {
         )) {
             @(@{type='custom-title';customTitle=$case[1]},$case[2]) | ForEach-Object { $_ | ConvertTo-Json -Depth 10 -Compress } | Set-Content -LiteralPath $path -Encoding utf8
             $actual = [bool](Get-Reason $hook $case[3]); if ($actual -ne $case[4]) { throw "Selftest failed: $($case[0])" }
+        }
+        $human | ConvertTo-Json -Depth 10 -Compress | Set-Content -LiteralPath $path -Encoding utf8
+        foreach ($mode in @('Prompt','Tool')) {
+            $reason = Get-Reason $hook $mode
+            if ($reason -notmatch 'Go to Loop Hub 5 and type /merge-task Loop30-merge-chat-guard') { throw "Selftest failed: untitled $mode reason" }
+            $oldLoop = $env:ANTINOTEPAD_LOOP
+            try {
+                $env:ANTINOTEPAD_LOOP = '1'
+                $output = $hook | ConvertTo-Json -Depth 10 -Compress | & (Get-Process -Id $PID).Path -NoProfile -File $PSCommandPath -Mode $mode 2>&1
+                if ($LASTEXITCODE -ne 2 -or "$output" -notmatch 'Go to Loop Hub 5 and type /merge-task Loop30-merge-chat-guard') { throw "Selftest failed: untitled $mode exit or message" }
+            } finally { $env:ANTINOTEPAD_LOOP = $oldLoop }
         }
         @(@{type='custom-title';customTitle='Loop30-merge-chat-guard'},$human) | ForEach-Object { $_ | ConvertTo-Json -Depth 10 -Compress } | Set-Content -LiteralPath $path -Encoding utf8
         $hook.tool_name='PowerShell'; if (-not (Get-Reason $hook 'Tool')) { throw 'Selftest failed: PowerShell' }
