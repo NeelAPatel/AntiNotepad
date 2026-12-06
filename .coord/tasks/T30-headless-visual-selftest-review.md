@@ -3,6 +3,7 @@
 Role: reviewer (fresh run, read-only for product code). Product `product/AntiNotepad`.
 Branch: `T/T30-headless-visual-selftest` (already checked out; never switch, merge, commit or edit product files). Tier: Medium.
 Card: .coord/tasks/T30-headless-visual-selftest.md
+Work folder: F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.claude\worktrees\T\T30-headless-visual-selftest
 
 ## Inputs
 - Card (Findings, Plan, Check), briefs b1-b4, reports b1-b4 in `.coord/`.
