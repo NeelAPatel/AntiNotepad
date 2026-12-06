@@ -28,6 +28,17 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "pwsh -NoProfile -File \"$env:CLAUDE_PROJECT_DIR/tools/merge-guard.ps1\" -Mode Tool",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "SendMessage",
         "hooks": [
           {
@@ -52,6 +63,16 @@
       }
     ],
     "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "pwsh -NoProfile -File \"$env:CLAUDE_PROJECT_DIR/tools/merge-guard.ps1\" -Mode Prompt",
+            "timeout": 15
+          }
+        ]
+      },
       {
         "hooks": [
           {
