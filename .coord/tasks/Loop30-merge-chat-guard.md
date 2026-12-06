@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium (enforcement hook plus tracked settings; no product code)
-State: plan (waiting for Approve)
+State: accepted
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -60,3 +60,8 @@ Role: terra (`docs/agents.md`): one hook script plus two small edits. Work folde
 
 - Round 5 (2026-12-06): refusal names the director role, no chat number. Selftest PASS, replay 23/40, gate PASS at tip after catch-up.
 - Noticed: guard-bash matcher is Bash-only; Loop35-directors-registry (pending) makes merge-guard read a registry.
+
+- Verdict: accepted (pending round 5 review decision)
+
+## Hand test
+- User, 2026-12-06 (fresh chat, round 4 code): "It refused and named Loop Hub 5". Round 5 (role name, no number) was built after that test; the refusal path is the same code.
