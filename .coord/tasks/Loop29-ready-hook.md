@@ -37,9 +37,16 @@ Hook point: a stamp (Approve call: a side effect on `-Ready`; output and exit co
 5. New `/ready-task <ID>` skill (user 12-05): runs `-Ready`, pastes its block; `/review-task` keeps its last step.
 6. Docs last: one row in `docs/claude-hooks.md`.
 
-Files: `tools/ready-check.ps1`, `tools/merge-preflight.ps1`, `.claude/settings.json`, `.claude/skills/ready-task/SKILL.md`, `docs/claude-hooks.md`.
 Test plan: `ready-check.ps1 -SelfTest`, `merge-preflight.ps1 -SelfTest`, `gate.ps1 -Offline`; T29 02:48 replay passes before, exit 2 after.
 Expected time: Codex 30 min, check 15 min.
+
+## Files
+Only these files may change.
+- `tools/ready-check.ps1`
+- `tools/merge-preflight.ps1`
+- `.claude/settings.json`
+- `.claude/skills/ready-task/SKILL.md`
+- `docs/claude-hooks.md`
 
 ## Approve
 User, 2026-12-06: "Approve plan" (after adding /ready-task to the plan, 2026-12-05).
