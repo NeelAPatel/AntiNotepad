@@ -110,6 +110,7 @@ ed`. Each slot icon's page color equals
 ## Checks
 - `AVALONIA_TELEMETRY_OPTOUT=1 dotnet build product/AntiNotepad -c Debug -o build/<task>-check`: 0 errors, 0 warnings.
 - `<build>/AntiNotepad.exe --selftest` prints `SELFTEST PASS` (exit 0). Selftest never touches real data.
+- **Visual checks** (`SelfTest/Visual.Probe.cs`, `Visual.Rail.cs`; pilot: Settings rail): the check shows a real, non-activated window and pumps frames (the compositor needs about 0.5 s before hit tests answer, so poll, never one sleep). It reads drawn pixels from one render, hit-tests with `InputHitTest`, and samples fades on the real clock (a slow frame is printed, never failed). It cannot see Mica or acrylic, the GPU compositor, startup-order stalls (A40j), real input timing or tray icons. A new control family adds a `Visual.<Family>.cs` beside the rail one.
 - Delete only the task's check output after verification.
 
 ## Other tools
