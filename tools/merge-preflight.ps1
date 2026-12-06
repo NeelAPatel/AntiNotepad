@@ -177,6 +177,18 @@ if ($SelfTest) {
         if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 5\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
         $stamp = Join-Path $fixture 'build/ready/T1-demo.txt'
         if ([IO.File]::ReadAllText($stamp) -cne ((Invoke-Git $fixture @('rev-parse', 'HEAD')) -join '')) { throw 'ready stamp test failed' }
+        $other = Join-Path $temp 'other-checkout'
+        Invoke-Git $fixture @('worktree', 'add', '--detach', $other, 'HEAD') | Out-Null
+        $wrong = @(& pwsh -NoProfile -File (Join-Path $other 'tools/merge-preflight.ps1') -Task T1-demo -Ready -SkipBuilds 2>&1)
+        if ($LASTEXITCODE -eq 0 -or ($wrong -join "`n") -notmatch 'run -Ready from the item worktree') { throw 'wrong worktree fixture failed' }
+        if (-not (Test-Path -LiteralPath $stamp) -or [IO.File]::ReadAllText($stamp) -cne ((Invoke-Git $fixture @('rev-parse', 'HEAD')) -join '')) { throw 'wrong worktree removed or changed the stamp' }
+        Remove-Item -LiteralPath (Split-Path $stamp -Parent) -Recurse -Force
+        [IO.File]::WriteAllText((Split-Path $stamp -Parent), 'blocks directory creation')
+        $blocked = @(& pwsh -NoProfile -File (Join-Path $fixture 'tools/merge-preflight.ps1') -Task T1-demo -Ready -SkipBuilds 2>&1)
+        if ($LASTEXITCODE -ne 0 -or ($blocked -join "`n") -cne $r.Output) { throw "unwritable stamp changed ready output: $($blocked -join "`n")" }
+        Remove-Item -LiteralPath (Split-Path $stamp -Parent) -Force
+        $r = Run-Fixture $card $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or -not (Test-Path -LiteralPath $stamp)) { throw 'ready stamp restore fixture failed' }
         $r = Run-Fixture ($card -replace 'State: accepted','State: approved' -replace 'Verdict: accepted','Verdict: pending') $status 'VERDICT: accept'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'card state' -or $r.Output -notmatch 'Check verdict' -or $r.Output -notmatch 'READY: no') { throw "multiple gaps fixture failed: $($r.Output)" }
         if (Test-Path -LiteralPath $stamp) { throw 'failed ready stamp was not removed' }
@@ -310,15 +322,17 @@ try {
         }
     }
     if ($problems.Count) {
-        if ($Ready) { Remove-Item -LiteralPath $stamp -Force -ErrorAction SilentlyContinue }
+        if ($Ready -and -not $problems.Contains('run -Ready from the item worktree')) { Remove-Item -LiteralPath $stamp -Force -ErrorAction SilentlyContinue }
         if ($Ready) { Write-Host 'READY: no' } else { Write-Host 'MERGE-PREFLIGHT: FAIL' }
         foreach ($problem in $problems) { Write-Host "- $problem" }
         exit 1
     }
     if ($Ready) {
-        $tip = (Invoke-Git $root @('rev-parse', $branch)) -join ''
-        [void](New-Item -ItemType Directory -Path (Split-Path $stamp -Parent) -Force)
-        [IO.File]::WriteAllText($stamp, $tip)
+        try {
+            $tip = (Invoke-Git $root @('rev-parse', $branch)) -join ''
+            [void](New-Item -ItemType Directory -Path (Split-Path $stamp -Parent) -Force)
+            [IO.File]::WriteAllText($stamp, $tip)
+        } catch { }
         $director = Get-ReadyDirector $text $Task
         if ($director.Fallback) { Write-Host "WARN: Director link missing; ask Parent for the link to $($director.Title)." }
         $qualifier = if ($SkipBuilds) { ' (builds skipped)' } else { '' }
@@ -334,12 +348,6 @@ try {
     }
     exit 0
 } catch {
-    if ($Ready -and $Task -cmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') {
-        try {
-            $first = @(& git --no-optional-locks -C $PSScriptRoot worktree list --porcelain 2>$null)[0]
-            if ($first -like 'worktree *') { Remove-Item -LiteralPath (Join-Path $first.Substring(9) "build/ready/$Task.txt") -Force -ErrorAction SilentlyContinue }
-        } catch { }
-    }
     if ($Ready) { Write-Host 'READY: no' } else { Write-Host 'MERGE-PREFLIGHT: FAIL' }
     Write-Host "- $($_.Exception.Message)"
     exit 1
