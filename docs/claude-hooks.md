@@ -57,6 +57,7 @@ Where I start things, in order. Details are in [the playbook](playbook.md) and [
 | Event | Script | Reads when on | Writes or starts when on | Prints when on | Switch off |
 |---|---|---|---|---|---|
 | PreToolUse (Bash) | `tools/guard-bash.ps1` | Hook JSON, command and cwd, `tools/guard.mode`, environment | Appends matching commands, cwd and verdicts (or errors) to `build/guard.log`; there is no automatic retention limit | Nothing normally; a block reason on stderr in block mode | Silent exit 0 |
+| Stop; PreToolUse (SendMessage) | `tools/ready-check.ps1` | Hook JSON, assistant turn or message, Git branch tip and ready stamp | Logs to `build/ready-check.log` | Blocks with a reason when the stamp is missing or stale; errors fail open | Silent exit 0 |
 | UserPromptSubmit | `tools/loop-card.ps1` | Git metadata, main checkout `.coord/STATUS.md`, roadmap health | May start the hidden roadmap server if it is not running | In-flight items and an item-cap warning when applicable | Silent exit 0; no server |
 | UserPromptSubmit | `tools/title-hint.ps1` | Hook JSON, Git metadata, pending and STATUS rows, item cards, usage ledger and logs | Nothing | Title hints for matching items | Silent exit 0 |
 | SessionStart (startup) | `tools/worktree-check.ps1` | Hook JSON and Git worktree, branch and base metadata | May append diagnostics to main checkout `.coord/logs/worktree-check.log` | Nothing | Silent exit 0 |
