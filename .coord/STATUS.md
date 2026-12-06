@@ -30,8 +30,7 @@ Active rows only (the roadmap script parses this table; same 5 columns as `.coor
 ### Pending work
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
-| Loop30-merge-chat-guard | `/merge-task` only in a director chat on a typed command; card chore/Loop30-merge-chat-guard | Medium | Medium | approved (2026-12-06) |
-| T30-headless-visual-selftest | `--selftest` renders a control off screen and drives hover, press and fade paths, checking edges, gaps, hit areas and no-snap against lab numbers; pilot on one family (retro 2026-12-05, pattern 1; overlaps C29-headless-render-probe; user, 2026-12-06: "yes write the T30 card and start it") | Medium | Medium | approved (2026-12-06) |
+| Loop30-merge-chat-guard | `/merge-task` only in a director chat on a typed command; card chore/Loop30-merge-chat-guard | Medium | Medium | checked, waiting on live hook test (2026-12-06) |
 | A41-motion-gap-audit | Read-only motion gap report from the A40 Control Lab (renumbered from A61). Planned, not started (user, 2026-12-04) | Low | Small | planned (not started) |
 | A42-pin-inset | Pad app bars keep the equal gap to the pinned accent border: top and bottom bar controls animate inward and outward on pin; editing area unchanged (user via A40f chat, 2026-12-01). Plan first; user approves the plan before build. Builds on A40f's equal corner-gap rule (32 and 40 px) | Medium | Medium | planned (not started) |
 | A43-theme-settings-revamp | Themes, palettes and accents rebuilt on the locked A40c colour spec (a40c-colors-LOCKED.md section 4 in the A40c notes folder), plus a new Experimental settings tab (first entry: chrome button size 32/40 px as a live toggle; running list experimental-tab-running-list.md). Uses the A40f Settings kit. Lab-first for visible changes; plan approved before build (user, 2026-11-30; row added 2026-12-03) | Medium | Medium | planned (unblocked: A39-modularity-audit on dev 2026-12-05) |
