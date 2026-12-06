@@ -2,8 +2,8 @@
 
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
-Tier: (set after Findings; expected Low or Medium · loop tools and hooks, no product code)
-State: request
+Tier: Medium · new hook runs at every stop and SendMessage in repo chats; a false hit blocks work
+State: approved
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -23,7 +23,23 @@ User, 2026-12-05 (to Loop Hub 5): "We start with reliability and make atomic cha
 - **Constraints:** Codex builds (house rules); checks run offline; every Codex brief names its work folder; the user approves each Codex launch after seeing the exact work.
 
 ## Findings
+Evidence: shared notes `Loop29-findings.md`.
+- **Proof:** T29 2026-12-05 02:48: preflight printed `READY: no` (Codex review missing), then reply and SendMessage said `READY: T29-atlas-retry-builds`. T29 01:59, A44 12-04: READY, no preflight run.
+- READY leaves by reply and by SendMessage. No project Stop hook. Loop28 Files skip both files here: no clash.
+- Limit: Stop runs after the reply shows, so it forces a correction; SendMessage is blocked before sending.
 
 ## Plan
+Hook point: a stamp (Approve call: a side effect on `-Ready`; output and exit code unchanged).
+1. `merge-preflight.ps1 -Ready`: on pass write `<main>/build/ready/<ID>.txt` = branch head; on fail delete it.
+2. New `tools/ready-check.ps1` (opt-in `ANTINOTEPAD_LOOP=1`): finds case-sensitive `READY:\s*<ID-slug>` anywhere in a line (not `READY: no`; user text never read) in the turn's reply (Stop) or SendMessage (PreToolUse). Passes only if the stamp equals the item branch tip now. Else exit 2: "READY for <ID> without a passing preflight on this tip. Run /ready-task <ID>, correct the READY." Honors `stop_hook_active`; unreadable transcript: log, allow.
+3. Wire Stop and PreToolUse(SendMessage) in project `.claude/settings.json`.
+4. `-SelfTest` fixtures: the three real READYs → 2; stamp = tip → 0; stale stamp → 2; `READY: no` → 0; director quoting a valid READY → 0.
+5. New `/ready-task <ID>` skill (user 12-05): runs `-Ready`, pastes its block; `/review-task` keeps its last step.
+6. Docs last: one row in `docs/claude-hooks.md`.
+
+Files: `tools/ready-check.ps1`, `tools/merge-preflight.ps1`, `.claude/settings.json`, `.claude/skills/ready-task/SKILL.md`, `docs/claude-hooks.md`.
+Test plan: `ready-check.ps1 -SelfTest`, `merge-preflight.ps1 -SelfTest`, `gate.ps1 -Offline`; T29 02:48 replay passes before, exit 2 after.
+Expected time: Codex 30 min, check 15 min.
 
 ## Approve
+User, 2026-12-06: "Approve plan" (after adding /ready-task to the plan, 2026-12-05).
