@@ -74,3 +74,6 @@ b1-b4 Codex terra medium (b1 readback, b2 shown window, b3 rail, b4 unfinished: 
 - Hand test: none (no visible change).
 - Verdict: accepted.
 - Files: add `.coord/tasks/T30-headless-visual-selftest-review.md`, `-b5.md`, `.coord/reports/T30-headless-visual-selftest.review.md`, `-b5.md`.
+
+## Hand test
+Not needed: checks only, no visible or behavior change (item chat, 2026-12-06).
