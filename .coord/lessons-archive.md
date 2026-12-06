@@ -181,3 +181,9 @@ Rows moved unchanged out of `.coord/lessons.md`, newest first.
 
 ## 2026-11-24 A39-modularity-audit rule override
 Umbrella item whose children merge into the umbrella branch before the director merges it to dev, ahead of Loop21 landing. User approved in chat 2026-11-24. (A39 merged to dev 2026-12-05; moved here by Loop Hub 5.)
+| 2026-12-04 | T27-roadmap-work-atlas | Medium | 1 (r2: one site) | 0 | skipped (user: "Skip review"; preflight FAIL overridden at merge) | - | 1 | - |
+| 2026-12-04 | A44-dev-copy-identity | Medium | 1 (preflight: first commit did not build alone) | 0 | skipped (user: "Skip review", Codex at limit) | - | 0 | - |
+| 2026-12-04 | T27-roadmap-work-atlas | Hand test | plan | user | plan | two tools joining: ask "one address or two ports?" at Plan | - |
+| 2026-12-04 | T27-roadmap-work-atlas | Check (r2) | code | item chat live probe | brief | a proxy brief lists the headers to forward (Content-Length dropped on POST) | - |
+| 2026-12-04 | T27-roadmap-work-atlas | Build | env | codex gate | Approve | card `## Files` as backticked bullets at Plan; Codex sandbox blocks Python tempfile | - |
+| 2026-12-04 | T29-atlas-retry-builds | Medium | 1 (r2: review fixes) | 0 | 3 | - | 0 | - |

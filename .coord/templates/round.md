@@ -1,5 +1,7 @@
 # <ID-slug>-rN: <what this round fixes>
 
+Card: .coord/tasks/<ID-slug>.md
+
 Rework round of `<ID-slug>` (`docs/loop.md`). Read the item card `.coord/tasks/<ID-slug>.md` first: its Plan, Files,
 Contracts and "For Codex" section still apply unless this file says otherwise.
 

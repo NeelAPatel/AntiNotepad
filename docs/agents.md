@@ -8,6 +8,8 @@ During Plan, optionally use read-only `quick` to fetch files, snippets and calle
 On the third feedback round on the same plan or lab, after 5 recorded decisions, or when the nudge hook fires, ask the user one question with buttons: "Hand the bulk to Codex?" / "Keep it here". Nothing moves without yes. On yes, keep a Decisions list on the card and include it in the Codex brief. For labs use `terra` for a page and `quick` for variants; Claude still serves and checks them.
 
 ## Launch
+Run `pwsh -NoProfile -File .coord/tools/codex-preview.ps1 preview <role> <ID-slug> <brief>` and paste its output unchanged for the user. After the user's own yes in this chat, record it verbatim with `pwsh -NoProfile -File .coord/tools/codex-preview.ps1 ok <role> <ID-slug> <brief> -Said "<user's yes>"`, then run the wrapper below. An unchanged brief may reuse its OK for a retry; changes require a new preview and OK. Drift flags are warnings to resolve with the user. A brief that is not the item card names it on a `Card:` line.
+
 **Rule: The chat that launches Codex owns that run: launch as a tracked background Bash call (`run_in_background: true`, bare command), end the turn, and resume on the exit notice; never detach, never ask the user to check.**
 Headless. Run it as one Bash tool call with `run_in_background: true` and the bare command below; the completion notice
 of that call wakes the item chat when Codex exits. Never add `&`, `nohup`, `( ... )` or `> /dev/null`: that detaches Codex
