@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · new SelfTest layer, no product code or look change; scout was my own reading (Codex audit not run, see Plan)
-State: checking
+State: accepted
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -58,6 +58,10 @@ Approved by the user, 2026-12-06 ("Approve"), plan as written.
 - `.coord/reports/T30-headless-visual-selftest-b2.md`
 - `.coord/reports/T30-headless-visual-selftest-b3.md`
 - `.coord/reports/T30-headless-visual-selftest-b4.md`
+- `.coord/tasks/T30-headless-visual-selftest-b5.md`
+- `.coord/tasks/T30-headless-visual-selftest-review.md`
+- `.coord/reports/T30-headless-visual-selftest-b5.md`
+- `.coord/reports/T30-headless-visual-selftest.review.md`
 
 ## Build
 b1-b4 Codex terra medium (b1 readback, b2 shown window, b3 rail, b4 unfinished: build blocked in its sandbox). I finished b4 (test code only): poll `InputHitTest` up to 1 s (compositor needs ~0.5 s), then built, ran and proved it.
@@ -66,3 +70,7 @@ b1-b4 Codex terra medium (b1 readback, b2 shown window, b3 rail, b4 unfinished: 
 - Selftest x3 `SELFTEST PASS`; rail rows 1.3 s (budget 2 s). Fade `[25:28,56:18,87:7,118:0]`; hit inside/outside OK; pixels rest/hover/selected within 8/255; edges 22-192.
 - Proofs (scratch, red then green): A40k margin break red; face `Transitions` removed red; transparent hit-testable overlay on the sidebar red (hit area), restored.
 - Not covered: enter fade, tint-only hit, A40j stalls, Mica/GPU. Tint hit-testable alone changes no hit result (face sits on top).
+- Codex review (Sol, `.coord/reports/T30-headless-visual-selftest.review.md`): rework (stall could fail a good fade; setup lookups threw without a hint; cleanup order; hit poll). Fixed in b5 (`quick`, only `Visual.Rail.cs`); selftest x3 PASS, rail 1.3 s; proofs rerun red (no face transition; transparent overlay). Plan step 1 deviation: no reusable host/press helper, hosting lives in the rail check; `Visual.Probe.cs` is readback only.
+- Hand test: none (no visible change).
+- Verdict: accepted.
+- Files: add `.coord/tasks/T30-headless-visual-selftest-review.md`, `-b5.md`, `.coord/reports/T30-headless-visual-selftest.review.md`, `-b5.md`.
