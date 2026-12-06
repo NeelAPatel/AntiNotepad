@@ -23,14 +23,13 @@ User, 2026-12-05 (to Loop Hub 5): "We start with reliability and make atomic cha
 - **Constraints:** Codex builds (house rules); checks run offline; every Codex brief names its work folder; the user approves each Codex launch after seeing the exact work.
 
 ## Findings
-Evidence: shared notes `Loop29-findings.md`.
 - **Proof:** T29 2026-12-05 02:48: preflight printed `READY: no` (Codex review missing), then reply and SendMessage said `READY: T29-atlas-retry-builds`. T29 01:59, A44 12-04: READY, no preflight run.
 - READY leaves by reply and by SendMessage. No project Stop hook. Loop28 Files skip both files here: no clash.
 - Limit: Stop runs after the reply shows, so it forces a correction; SendMessage is blocked before sending.
 
 ## Plan
-Hook point: a stamp (Approve call: a side effect on `-Ready`; output and exit code unchanged).
-1. `merge-preflight.ps1 -Ready`: on pass write `<main>/build/ready/<ID>.txt` = branch head; on fail delete it.
+Hook point: a stamp.
+1. `merge-preflight.ps1 -Ready`: on pass write `<main>/build/ready/<ID>.txt` = branch head (best effort); delete it on fail run in the item worktree.
 2. New `tools/ready-check.ps1` (opt-in `ANTINOTEPAD_LOOP=1`): finds case-sensitive `READY:\s*<ID-slug>` anywhere in a line (not `READY: no`; user text never read) in the turn's reply (Stop) or SendMessage (PreToolUse). Passes only if the stamp equals the item branch tip now. Else exit 2: "READY for <ID> without a passing preflight on this tip. Run /ready-task <ID>, correct the READY." Honors `stop_hook_active`; unreadable transcript: log, allow.
 3. Wire Stop and PreToolUse(SendMessage) in project `.claude/settings.json`.
 4. `-SelfTest` fixtures: the three real READYs → 2; stamp = tip → 0; stale stamp → 2; `READY: no` → 0; director quoting a valid READY → 0.
@@ -38,10 +37,8 @@ Hook point: a stamp (Approve call: a side effect on `-Ready`; output and exit co
 6. Docs last: one row in `docs/claude-hooks.md`.
 
 Test plan: `ready-check.ps1 -SelfTest`, `merge-preflight.ps1 -SelfTest`, `gate.ps1 -Offline`; T29 02:48 replay passes before, exit 2 after.
-Expected time: Codex 30 min, check 15 min.
 
 ## Files
-Only these files may change.
 - `tools/ready-check.ps1`
 - `tools/merge-preflight.ps1`
 - `.claude/settings.json`
