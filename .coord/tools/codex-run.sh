@@ -37,6 +37,21 @@ tier() { case "$1" in
 next() { case "$1" in quick|worker|reviewer) echo backup;; terra|director) echo worker;; *) echo "";; esac; }  # failover chain
 tier "$role" >/dev/null || { echo "unknown role $role (expected quick|worker|terra|director|backup|reviewer)" >&2; exit 2; }
 
+if [[ "${CODEX_DRY:-0}" != 1 ]]; then
+  brief_copy="$(mktemp "${TMPDIR:-/tmp}/codex-brief.XXXXXXXX")" || exit 3
+  trap 'rm -f -- "$brief_copy"' EXIT
+  cp -- "$file" "$brief_copy" || { echo "Launch refused: cannot copy brief." >&2; exit 3; }
+  file="$brief_copy"
+  encoded_args=(); encoded='x'
+  for arg in "${EXTRA[@]}"; do
+    encoded+=":$(printf '%s' "$arg" | base64 | tr -d '\r\n')"
+  done
+  if ((${#EXTRA[@]})); then encoded_args=(-EncodedArgs "$encoded"); fi
+  CODEX_WORKDIR="$WORKDIR" pwsh -NoProfile -File "$ROOT/.coord/tools/codex-preview.ps1" check "$role" "$task" "$file" "${encoded_args[@]}" || {
+    echo "Launch refused: show the preview, get the user's yes, then run ok for this brief." >&2; exit 3;
+  }
+fi
+
 attempt() {  # $1=role -> 0 ok, 4 limit-type failure (try next tier), else codex exit code
   local r="$1" model effort log out start rc
   read -r model effort <<<"$(tier "$r")"
