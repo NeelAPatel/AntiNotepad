@@ -1,5 +1,7 @@
 # <round>-review: lens review of <round>
 
+Card: .coord/tasks/<ID-slug>.md
+
 Role: reviewer (fresh run, read-only for product code). Product `product/AntiNotepad`.
 Branch: `<prefix>/<ID-slug>` (already checked out; never switch, merge, commit or edit product files).
 Tier: <Medium | High>
