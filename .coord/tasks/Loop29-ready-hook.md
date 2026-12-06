@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · new hook runs at every stop and SendMessage in repo chats; a false hit blocks work
-State: approved
+State: hand test
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -47,3 +47,14 @@ Test plan: `ready-check.ps1 -SelfTest`, `merge-preflight.ps1 -SelfTest`, `gate.p
 
 ## Approve
 User, 2026-12-06: "Approve plan" (after adding /ready-task to the plan, 2026-12-05).
+
+## Check
+- Gate PASS at tip (r2); Codex review r1 rework (2 majors), r2 accept (no findings).
+- Within plan: stamp, hook, settings, skill, docs; plan wording narrowed (delete stamp only on failure in the item worktree; write best effort), user-approved path through rework.
+- Justified: unknown-branch READY passes (merged items); Stop runs after the reply shows.
+- Real transcript 2.4 MB: Stop mode 0.5 s, exit 0; Send mode blocks `READY: Loop29-ready-hook` without stamp.
+- Tidy-up: 3 tidy code commits plus card/report commits; no fixups.
+- Noticed: hook key names from a live Stop dispatch unverified (see Hand test).
+
+## Hand test
+Live dispatch of Stop and SendMessage hooks is unverified; pending the user's run.
