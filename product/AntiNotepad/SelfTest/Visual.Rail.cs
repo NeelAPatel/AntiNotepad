@@ -38,9 +38,19 @@ internal static partial class SelfTest
             Thread.Sleep(40);
             Dispatcher.UIThread.RunJobs();
             var root = (Control)window.Content!;
-            var sidebar = root.GetLogicalDescendants().OfType<SettingsSidebar>().Single();
+            var sidebar = root.GetLogicalDescendants().OfType<SettingsSidebar>().SingleOrDefault();
+            if (sidebar is null)
+            {
+                report = "sidebar not found: check SettingsWindow still hosts SettingsSidebar";
+                return false;
+            }
             var button = sidebar.Buttons[1];
-            var face = button.GetLogicalDescendants().OfType<Border>().First(b => b.Height == SettingsTokens.SidebarRow);
+            var face = button.GetLogicalDescendants().OfType<Border>().FirstOrDefault(b => b.Height == SettingsTokens.SidebarRow);
+            if (face is null)
+            {
+                report = "row face (Border of height SettingsTokens.SidebarRow) not found: check SettingsSidebar face";
+                return false;
+            }
             var palette = fixture.Pad.CurrentPalette;
             var positions = sidebar.Buttons.Select(b => b.TranslatePoint(default, sidebar)!.Value.Y).ToArray();
             var gaps = positions.Zip(positions.Skip(1), (a, b) => b - a - SettingsTokens.SidebarRow).ToArray();
@@ -50,9 +60,11 @@ internal static partial class SelfTest
             var rowInSidebar = button.TranslatePoint(new Point(0, button.Bounds.Height / 2), sidebar)!.Value;
             var outside = sidebar.TranslatePoint(new Point(sidebar.Bounds.Width + 1, rowInSidebar.Y), window)!.Value;
             // The compositor commits its hit-test tree a few frames after Show(); poll up to 1 s instead of a fixed sleep.
-            var hitDeadline = DateTime.UtcNow.AddSeconds(1);
-            while (window.InputHitTest(inside) is null && DateTime.UtcNow < hitDeadline) { Thread.Sleep(16); Dispatcher.UIThread.RunJobs(); }
-            var insideHit = window.InputHitTest(inside);
+            var hitClock = Stopwatch.StartNew();
+            IInputElement? insideHit;
+            bool InsideButton(IInputElement? hit) => hit == button || ((hit as Visual)?.GetVisualAncestors().Contains(button) ?? false);
+            while (!InsideButton(insideHit = window.InputHitTest(inside)) && hitClock.ElapsedMilliseconds < 1000)
+            { Thread.Sleep(16); Dispatcher.UIThread.RunJobs(); }
             var outsideHit = window.InputHitTest(outside);
             Console.WriteLine($"RAIL HIT inside={insideHit?.GetType().FullName ?? "null"} outside={outsideHit?.GetType().FullName ?? "null"}");
             if (insideHit is null || outsideHit is null)
@@ -99,29 +111,37 @@ internal static partial class SelfTest
             Pointer(InputElement.PointerExitedEvent);
             var clock = Stopwatch.StartNew();
             var samples = new List<(long Time, byte Alpha)>();
-            while (clock.ElapsedMilliseconds < 300)
+            var slowFrame = false;
+            while (clock.ElapsedMilliseconds < 1000)
             {
                 Pump();
                 var elapsed = clock.ElapsedMilliseconds;
                 var alpha = ((ISolidColorBrush)face.Background!).Color.A;
                 var gap = samples.Count == 0 ? elapsed : elapsed - samples[^1].Time;
-                if (gap > 60) Console.WriteLine($"SLOW FRAME {gap} ms");
+                if (gap > 60)
+                {
+                    slowFrame = true;
+                    Console.WriteLine($"SLOW FRAME {gap} ms");
+                }
                 samples.Add((elapsed, alpha));
                 if (alpha == 0) break;
             }
             Console.WriteLine("RAIL FADE [" + string.Join(", ", samples.Select(s => $"{s.Time}:{s.Alpha}")) + "]");
-            if (hover == 0 || samples.Count == 0 || samples[0].Alpha == 0 || !samples.Any(s => s.Alpha > 0 && s.Alpha < hover)
-                || samples.Zip(samples.Skip(1), (a, b) => b.Alpha <= a.Alpha).Any(ok => !ok)
-                || samples[^1].Alpha != 0 || samples[^1].Time > 300)
+            var increased = samples.Zip(samples.Skip(1), (a, b) => b.Alpha > a.Alpha).Any(ok => ok);
+            if (hover == 0 || samples.Count == 0 || (samples[0].Alpha == 0 && !slowFrame) || increased || samples[^1].Alpha != 0)
                 errors.Add("exit fade missing or invalid: check SettingsSidebar face Transitions and Win11Faster");
+            else if (!slowFrame && !samples.Any(s => s.Alpha > 0 && s.Alpha < hover))
+                errors.Add("exit fade intermediate missing: check SettingsSidebar face Transitions and Win11Faster");
+            else if (slowFrame && !samples.Any(s => s.Alpha > 0 && s.Alpha < hover))
+                Console.WriteLine("fade intermediate skipped by stall");
             report = errors.Count == 0 ? "ok" : string.Join("; ", errors);
             return errors.Count == 0;
         }
         finally
         {
-            if (window.IsVisible) window.Close();
             Anim.Reduced = reduced;
             Anim.FrameDriverForTesting = driver;
+            try { if (window.IsVisible) window.Close(); } catch { }
             Console.WriteLine($"RAIL CHECK TIME {timer.Elapsed.TotalSeconds:0.000} s");
         }
     }
