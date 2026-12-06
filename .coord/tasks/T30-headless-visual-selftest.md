@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · new SelfTest layer, no product code or look change; scout was my own reading (Codex audit not run, see Plan)
-State: plan ready
+State: checking
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -43,3 +43,26 @@ Files: the four above. Follow-up outside T30: startup frame-cadence probe for A4
 
 ## Approve
 Approved by the user, 2026-12-06 ("Approve"), plan as written.
+
+## Files
+- `product/AntiNotepad/SelfTest/Visual.Probe.cs`
+- `product/AntiNotepad/SelfTest/Visual.Rail.cs`
+- `product/AntiNotepad/SelfTest/Contracts.cs`
+- `docs/dev-loop.md`
+- `.coord/tasks/T30-headless-visual-selftest.md`
+- `.coord/tasks/T30-headless-visual-selftest-b1.md`
+- `.coord/tasks/T30-headless-visual-selftest-b2.md`
+- `.coord/tasks/T30-headless-visual-selftest-b3.md`
+- `.coord/tasks/T30-headless-visual-selftest-b4.md`
+- `.coord/reports/T30-headless-visual-selftest-b1.md`
+- `.coord/reports/T30-headless-visual-selftest-b2.md`
+- `.coord/reports/T30-headless-visual-selftest-b3.md`
+- `.coord/reports/T30-headless-visual-selftest-b4.md`
+
+## Build
+b1-b4 Codex terra medium (b1 readback, b2 shown window, b3 rail, b4 unfinished: build blocked in its sandbox). I finished b4 (test code only): poll `InputHitTest` up to 1 s (compositor needs ~0.5 s), then built, ran and proved it.
+
+## Check
+- Selftest x3 `SELFTEST PASS`; rail rows 1.3 s (budget 2 s). Fade `[25:28,56:18,87:7,118:0]`; hit inside/outside OK; pixels rest/hover/selected within 8/255; edges 22-192.
+- Proofs (scratch, red then green): A40k margin break red; face `Transitions` removed red; transparent hit-testable overlay on the sidebar red (hit area), restored.
+- Not covered: enter fade, tint-only hit, A40j stalls, Mica/GPU. Tint hit-testable alone changes no hit result (face sits on top).
