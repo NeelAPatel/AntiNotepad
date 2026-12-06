@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · new hook runs at every stop and SendMessage in repo chats; a false hit blocks work
-State: hand test
+State: accepted
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -54,7 +54,8 @@ User, 2026-12-06: "Approve plan" (after adding /ready-task to the plan, 2026-12-
 - Justified: unknown-branch READY passes (merged items); Stop runs after the reply shows.
 - Real transcript 2.4 MB: Stop mode 0.5 s, exit 0; Send mode blocks `READY: Loop29-ready-hook` without stamp.
 - Tidy-up: 3 tidy code commits plus card/report commits; no fixups.
-- Noticed: hook key names from a live Stop dispatch unverified (see Hand test).
+- Noticed: live Stop key names `stop_hook_active, transcript_path` now seen in build/ready-check.log.
+- Verdict: accepted
 
 ## Hand test
-Live dispatch of Stop and SendMessage hooks is unverified; pending the user's run.
+User, 2026-12-06: passed. Chat started in the item folder replied `READY: Loop29-ready-hook`; Stop hook blocked ("READY for Loop29-ready-hook without a passing preflight on this tip. Run /ready-task..."), chat ran /ready-task and corrected itself.
