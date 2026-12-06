@@ -2,8 +2,8 @@
 
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
-Tier: (set after Findings; expected Low or Medium · loop tools and hooks, no product code)
-State: request
+Tier: Medium (enforcement hook plus tracked settings; no product code)
+State: plan (waiting for Approve)
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -22,7 +22,20 @@ User, 2026-12-05 (to Loop Hub 5): "We start with reliability and make atomic cha
 - **Constraints:** Codex builds (house rules); checks offline; every Codex brief names its work folder; the user approves each Codex launch after seeing the exact work. Sub-chat reports to the parent only at READY or a major task done.
 
 ## Findings
+- **Chat kind:** hook JSON gives `transcript_path`; its `custom-title` is the chat title. Directors: `Master N`, `Loop Hub N`, `Roadmap Hub N`, `PStack Manager`; items: `<ID-slug>`. cwd cannot tell them apart (item chats start in the main checkout too).
+- **Typed vs relayed is readable:** each transcript user entry has a host-written `origin`. All 78 typed `/merge-task` entries are `origin.kind=human`; peer messages are `peer`, host notes `host_synthetic`, SDK `sdk`. A model cannot forge it.
+- **Real case:** nothing stops an item chat today. `guard-bash.ps1` allows `git merge` and `git push origin dev` in the main dev checkout for any chat (old item chat A44a ran `git merge --no-ff` there). Its settings matcher is `Bash` only, so PowerShell-tool git (allowed by the skill) is unseen (verify in build).
+- **Hook point:** `PreToolUse` on `Bash|PowerShell` for merge steps (`git merge` in main dev, `git push` to dev, `push --delete`, `branch -d`) is the wall; `UserPromptSubmit` on `/merge-task` gives the early message. Not `merge-preflight.ps1` (Loop33; a skipped script is no wall).
+- **Rule:** allow only if the title is a director AND the turn began from a `human` `/merge-task <ID-slug>`. Else block: "Go to Loop Hub 5 / Master 8 / Roadmap Hub 2 and type /merge-task <ID-slug>." Unreadable transcript fails open (as Loop29). Scratch `worktree remove` stays allowed.
+- **A script cannot prove:** a button sending that text also reads `human`; titles are user-editable; the transcript may lag the hook (checked in build). It proves "not a peer, host note or model call", not "the user's fingers".
+- **Avoid:** `merge-preflight.ps1` (Loop33); `codex-run.sh`, `codex-preview.ps1`, `docs/agents.md` (Loop31).
 
 ## Plan
+1. Codex adds `tools/merge-guard.ps1` (reads the transcript as `ready-check.ps1` does) with `-SelfTest`: item+human, director+human, director+peer, unreadable, PowerShell tool, scratch worktree remove.
+2. Wire it in `.claude/settings.json` and `docs/claude-hooks.md`; touch `guard-bash.ps1` only if sharing its parser is smaller.
+3. Proof in the report: failing case first (this chat blocked), then passes (Loop Hub 5 human command allowed, peer blocked); same commit as the fix.
+4. Hand test: type `/merge-task Loop30-merge-chat-guard` in Loop Hub 5 (runs) and here (refused, names Loop Hub 5).
+Unchanged: merge steps, READY line, Loop29 stamp, `~/.claude/settings.json`. Rollback: revert the settings rows.
 
 ## Approve
+User, 2026-12-06: "Approve" (plan as written: merge-guard hook, settings wiring, proof on real transcripts, hand test in Loop Hub 5 and here). Codex model and effort to be confirmed before launch.
