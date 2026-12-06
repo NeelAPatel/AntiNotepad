@@ -39,3 +39,18 @@ Unchanged: merge steps, READY line, Loop29 stamp, `~/.claude/settings.json`. Rol
 
 ## Approve
 User, 2026-12-06: "Approve" (plan as written: merge-guard hook, settings wiring, proof on real transcripts, hand test in Loop Hub 5 and here). Codex model and effort to be confirmed before launch.
+
+## For Codex
+Role: terra (`docs/agents.md`), because one new hook script plus two small edits, reasoning across a few files. Work folder: this worktree (`.claude/worktrees/chore/Loop30-merge-chat-guard`). Never switch, merge or commit. Read `AGENTS.md`, `tools/ready-check.ps1` (transcript reader, log, fail-open, selftest style) and `tools/guard-bash.ps1` (tokenizer, `ANTINOTEPAD_LOOP` opt-in), then the Findings.
+- Files: new `tools/merge-guard.ps1`; edit `.claude/settings.json`, `docs/claude-hooks.md`. Do not touch `tools/merge-preflight.ps1`, `.coord/tools/codex-run.sh`, `codex-preview.ps1`, `docs/agents.md`, `guard-bash.ps1`.
+- `merge-guard.ps1 -Mode Tool|Prompt [-SelfTest]`, hook JSON on stdin; exit 0 allow, exit 2 + stderr reason block; any error fails open and logs to `build/merge-guard.log`. Opt-in like guard-bash (`ANTINOTEPAD_LOOP=1`, except selftest).
+- Director = last `custom-title` in `transcript_path` matching `^(Master|Loop Hub|Roadmap Hub) \d+` or `^PStack Manager`. Typed = a transcript `user` entry with `origin.kind=human` whose text has `<command-name>/merge-task</command-name>`. Tool results are `user` entries with null origin: ignore them.
+- Prompt mode: `prompt` starts with `/merge-task` and title is not a director: block. Reads only the title (no transcript lag).
+- Tool mode (tool_name Bash or PowerShell): merge step = `git merge` (not `--abort`) when cwd is the main dev checkout, `git push` to `dev` or with `--delete`/`:ref`, `git branch -d/-D` of a name matching `$loopBranchPattern` (`tools/loop-common.ps1`). Allow only if director AND, walking back over `human` entries, the first one holding a `<command-name>` is `/merge-task`. Plain-text human replies in between are skipped. Scratch `worktree remove` and everything else: allow.
+- Block message: say what ran, that merges run only in a director chat on your typed `/merge-task <ID-slug>`, and name the chat from the ID prefix (A, D: Master; Loop, T, L: Loop Hub; roadmap: Roadmap Hub), see `docs/loop-sessions.md`.
+- Settings: add `PreToolUse` matcher `Bash|PowerShell` (-Mode Tool) and a `UserPromptSubmit` entry (-Mode Prompt), same `pwsh -NoProfile -File "$env:CLAUDE_PROJECT_DIR/tools/..."` style as Loop29's. Leave guard-bash's `Bash` matcher alone. Add a row to the hook table in `docs/claude-hooks.md`.
+- Selftest (fixture transcripts in a temp dir): item title+human command in Tool mode blocked; director+human allowed; director+peer origin blocked; director with only plain human text blocked; unreadable transcript allowed; PowerShell tool name handled; Prompt mode item blocked, director allowed; scratch `worktree remove` allowed.
+- Proof (paste in report): real transcripts in `C:\Users\Neel\.claude\projects\F--LocalVSProj-Visual-Studio-Apps-AntiQuickPad\*.jsonl` (read only): a chat titled `Loop30-merge-chat-guard` + `git merge --no-ff x` in main dev blocked, then a copy cut at a human `/merge-task` line of a `Master`/`Loop Hub` chat allowed (copy under `build/`). Failing case before the code, passing after, one commit.
+- Never launch AntiNotepad; offline only; never edit this card or STATUS. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task Loop30-merge-chat-guard -Offline`.
+- Done means: selftest passes, gate passes, proof pasted, rows wired.
+Report `.coord/reports/Loop30-merge-chat-guard.md`, short, sections 1-9 as in `.coord/templates/item.md`.
