@@ -57,3 +57,6 @@ Role: terra (`docs/agents.md`): one hook script plus two small edits. Work folde
 - Noticed: `guard-bash.ps1` matcher is `Bash` only, so its older merge wall never sees PowerShell-tool git (proposal, not done here).
 - Misses: found at Codex review; cause code (parser gaps); caught by Codex review; should have caught: build selftest; lesson: probe operators, option forms and ref forms, not only the happy path.
 - Not proven by a script: live hook delivery and timing; a button click reads as human; titles are editable.
+
+- Round 5 (2026-12-06): refusal names the director role, no chat number. Selftest PASS, replay 23/40, gate PASS at tip after catch-up.
+- Noticed: guard-bash matcher is Bash-only; Loop35-directors-registry (pending) makes merge-guard read a registry.
