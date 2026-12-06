@@ -175,8 +175,11 @@ if ($SelfTest) {
         $status = '| T1-demo | x | Medium | Medium | accepted |'
         $r = Run-Fixture $card $status 'VERDICT: accept'
         if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 5\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
+        $stamp = Join-Path $fixture 'build/ready/T1-demo.txt'
+        if ([IO.File]::ReadAllText($stamp) -cne ((Invoke-Git $fixture @('rev-parse', 'HEAD')) -join '')) { throw 'ready stamp test failed' }
         $r = Run-Fixture ($card -replace 'State: accepted','State: approved' -replace 'Verdict: accepted','Verdict: pending') $status 'VERDICT: accept'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'card state' -or $r.Output -notmatch 'Check verdict' -or $r.Output -notmatch 'READY: no') { throw "multiple gaps fixture failed: $($r.Output)" }
+        if (Test-Path -LiteralPath $stamp) { throw 'failed ready stamp was not removed' }
         $r = Run-Fixture $card '| T1-demo | x | Medium | Medium | building |' 'VERDICT: rework'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'STATUS row' -or $r.Output -notmatch 'review rework') { throw "status/review fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High') $status 'VERDICT: accept'
@@ -217,6 +220,7 @@ try {
     $root = (Invoke-Git $PSScriptRoot @('rev-parse', '--show-toplevel')) -join ''
     $trees = @(Invoke-Git $root @('worktree', 'list', '--porcelain'))
     $main = $trees[0].Substring(9)
+    $stamp = if ($Ready) { Join-Path $main "build/ready/$Task.txt" } else { $null }
     $problems = [Collections.Generic.List[string]]::new()
     function Check-Item([scriptblock]$Test) {
         try { & $Test } catch { $problems.Add($_.Exception.Message) }
@@ -306,11 +310,15 @@ try {
         }
     }
     if ($problems.Count) {
+        if ($Ready) { Remove-Item -LiteralPath $stamp -Force -ErrorAction SilentlyContinue }
         if ($Ready) { Write-Host 'READY: no' } else { Write-Host 'MERGE-PREFLIGHT: FAIL' }
         foreach ($problem in $problems) { Write-Host "- $problem" }
         exit 1
     }
     if ($Ready) {
+        $tip = (Invoke-Git $root @('rev-parse', $branch)) -join ''
+        [void](New-Item -ItemType Directory -Path (Split-Path $stamp -Parent) -Force)
+        [IO.File]::WriteAllText($stamp, $tip)
         $director = Get-ReadyDirector $text $Task
         if ($director.Fallback) { Write-Host "WARN: Director link missing; ask Parent for the link to $($director.Title)." }
         $qualifier = if ($SkipBuilds) { ' (builds skipped)' } else { '' }
@@ -326,6 +334,12 @@ try {
     }
     exit 0
 } catch {
+    if ($Ready -and $Task -cmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') {
+        try {
+            $first = @(& git --no-optional-locks -C $PSScriptRoot worktree list --porcelain 2>$null)[0]
+            if ($first -like 'worktree *') { Remove-Item -LiteralPath (Join-Path $first.Substring(9) "build/ready/$Task.txt") -Force -ErrorAction SilentlyContinue }
+        } catch { }
+    }
     if ($Ready) { Write-Host 'READY: no' } else { Write-Host 'MERGE-PREFLIGHT: FAIL' }
     Write-Host "- $($_.Exception.Message)"
     exit 1
