@@ -37,6 +37,12 @@ User, 2026-12-05 (to Loop Hub 5): "We start with reliability and make atomic cha
 4. Hand test: type `/merge-task Loop30-merge-chat-guard` in Loop Hub 5 (runs) and here (refused, names Loop Hub 5).
 Unchanged: merge steps, READY line, Loop29 stamp, `~/.claude/settings.json`. Rollback: revert the settings rows.
 
+## Files
+Only these files may change (exact paths; `tools/gate.ps1` reads this list).
+- `tools/merge-guard.ps1`
+- `.claude/settings.json`
+- `docs/claude-hooks.md`
+
 ## Approve
 User, 2026-12-06: "Approve" (plan as written: merge-guard hook, settings wiring, proof on real transcripts, hand test in Loop Hub 5 and here). Codex model and effort to be confirmed before launch.
 
