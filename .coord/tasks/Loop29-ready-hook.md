@@ -2,8 +2,8 @@
 
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
-Tier: (set after Findings; expected Low or Medium · loop tools and hooks, no product code)
-State: request
+Tier: Medium · new hook runs at every stop and SendMessage in repo chats; a false hit blocks work
+State: accepted
 Branch: created at Approve (`approve.ps1`)
 Overrides: none
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -23,7 +23,39 @@ User, 2026-12-05 (to Loop Hub 5): "We start with reliability and make atomic cha
 - **Constraints:** Codex builds (house rules); checks run offline; every Codex brief names its work folder; the user approves each Codex launch after seeing the exact work.
 
 ## Findings
+- **Proof:** T29 2026-12-05 02:48: preflight printed `READY: no` (Codex review missing), then reply and SendMessage said `READY: T29-atlas-retry-builds`. T29 01:59, A44 12-04: READY, no preflight run.
+- READY leaves by reply and by SendMessage. No project Stop hook. Loop28 Files skip both files here: no clash.
+- Limit: Stop runs after the reply shows, so it forces a correction; SendMessage is blocked before sending.
 
 ## Plan
+Hook point: a stamp.
+1. `merge-preflight.ps1 -Ready`: on pass write `<main>/build/ready/<ID>.txt` = branch head (best effort); delete it on fail run in the item worktree.
+2. New `tools/ready-check.ps1` (opt-in `ANTINOTEPAD_LOOP=1`): finds case-sensitive `READY:\s*<ID-slug>` anywhere in a line (not `READY: no`; user text never read) in the turn's reply (Stop) or SendMessage (PreToolUse). Passes only if the stamp equals the item branch tip now. Else exit 2: "READY for <ID> without a passing preflight on this tip. Run /ready-task <ID>, correct the READY." Honors `stop_hook_active`; unreadable transcript: log, allow.
+3. Wire Stop and PreToolUse(SendMessage) in project `.claude/settings.json`.
+4. `-SelfTest` fixtures: the three real READYs → 2; stamp = tip → 0; stale stamp → 2; `READY: no` → 0; director quoting a valid READY → 0.
+5. New `/ready-task <ID>` skill (user 12-05): runs `-Ready`, pastes its block; `/review-task` keeps its last step.
+6. Docs last: one row in `docs/claude-hooks.md`.
+
+Test plan: `ready-check.ps1 -SelfTest`, `merge-preflight.ps1 -SelfTest`, `gate.ps1 -Offline`; T29 02:48 replay passes before, exit 2 after.
+
+## Files
+- `tools/ready-check.ps1`
+- `tools/merge-preflight.ps1`
+- `.claude/settings.json`
+- `.claude/skills/ready-task/SKILL.md`
+- `docs/claude-hooks.md`
 
 ## Approve
+User, 2026-12-06: "Approve plan" (after adding /ready-task to the plan, 2026-12-05).
+
+## Check
+- Gate PASS at tip (r2); Codex review r1 rework (2 majors), r2 accept (no findings).
+- Within plan: stamp, hook, settings, skill, docs; plan wording narrowed (delete stamp only on failure in the item worktree; write best effort), user-approved path through rework.
+- Justified: unknown-branch READY passes (merged items); Stop runs after the reply shows.
+- Real transcript 2.4 MB: Stop mode 0.5 s, exit 0; Send mode blocks `READY: Loop29-ready-hook` without stamp.
+- Tidy-up: 3 tidy code commits plus card/report commits; no fixups.
+- Noticed: live Stop key names `stop_hook_active, transcript_path` now seen in build/ready-check.log.
+- Verdict: accepted
+
+## Hand test
+User, 2026-12-06: passed. Chat started in the item folder replied `READY: Loop29-ready-hook`; Stop hook blocked ("READY for Loop29-ready-hook without a passing preflight on this tip. Run /ready-task..."), chat ran /ready-task and corrected itself.
