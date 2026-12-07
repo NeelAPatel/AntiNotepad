@@ -50,6 +50,7 @@ Still entirely yours: approving the plan, hand test pass/fail, "release" at a ma
 ## A hook or rule stopped something
 | What you see | Why | Do | Turn it off |
 |---|---|---|---|
+| Chat size limit notice or a blocked message | The chat reached its size limit | Follow the recommended `/compact` or new-chat text, or type `continue past limit`; retype any refused slash command | Unset `ANTINOTEPAD_LOOP` |
 | A Bash command refused with a short reason such as "Merging in an item worktree is blocked" (only after the guard is switched to `block`) | The command was run in the wrong place for the loop | Hand the step to the director chat, which owns merges, or run it from the main dev checkout | Put `log` in `tools/guard.mode` |
 | "Installed-copy command requires ANTINOTEPAD_DATA" | The command mentions `--quit` or the installed folder | Use `tools/dev.ps1`, which sets the dev data folder; never touch the installed copy | Same one-word change |
 | Claude Code asks "edit STATUS.md?" | Ask rule on loop files | Answer yes only for a planned edit | Delete that line under `permissions.ask` in `.claude/settings.json` |
