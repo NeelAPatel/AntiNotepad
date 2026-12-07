@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>AntiNotepad dev loop map</title>
+<style>
+  :root{--bg:#14161a;--card:#1e2127;--line:#343944;--text:#e8e9ec;--dim:#9aa0ab;--block:#ff6b6b;--warn:#f5c451;--words:#8b93a1;--user:#6cb6ff;--codex:#b78cff;--app:#4fd1a5}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+  #view{position:fixed;inset:0;touch-action:none;cursor:grab;background-image:radial-gradient(#2a2e36 1px,transparent 1px);background-size:28px 28px}
+  #view.drag{cursor:grabbing}
+  #world{position:absolute;transform-origin:0 0;padding:40px;width:max-content}
+  .row{display:flex;align-items:flex-start;gap:26px;margin-bottom:90px}
+  .rowname{font-size:34px;font-weight:700;margin:0 0 18px}
+  .col{width:360px;flex:none}
+  .col.wide{width:470px}
+  .col>h2{font-size:21px;margin:0 0 4px}
+  .col>p{margin:0 0 12px;color:var(--dim)}
+  .arrow{align-self:center;font-size:34px;color:var(--dim);flex:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .card ul{margin:0;padding:0;list-style:none}
+  .card li{padding:3px 0 3px 18px;position:relative;border-top:1px solid #272b33}
+  .card li:first-child{border-top:0}
+  .card li::before{content:"·";position:absolute;left:5px;color:var(--dim)}
+  li.b::before,li.w::before,li.n::before,li.u::before,li.x::before,li.a::before{content:"";width:9px;height:9px;border-radius:50%;left:2px;top:10px}
+  li.b::before{background:var(--block)} li.w::before{background:var(--warn)} li.n::before{border:2px solid var(--words)}
+  li.u::before{background:var(--user);border-radius:2px} li.x::before{background:var(--codex);border-radius:2px} li.a::before{background:var(--app);border-radius:2px}
+  code{font:12px Consolas,monospace;color:#c9d4ea}
+  #bar{position:fixed;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+  #bar button,#legend{pointer-events:auto;background:#262a32;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:13px "Segoe UI",sans-serif}
+  #bar button{cursor:pointer}
+  #legend{position:fixed;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:12px;max-width:calc(100% - 16px)}
+  #legend i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%}
+</style>
+</head>
+<body>
+<div id="view"><div id="world"></div></div>
+<div id="bar"></div>
+<div id="legend">
+  <span><i style="background:var(--block)"></i>script refuses / blocks</span>
+  <span><i style="background:var(--warn)"></i>script warns or only logs</span>
+  <span><i style="border:2px solid var(--words)"></i>written rule only</span>
+  <span><i style="background:var(--user);border-radius:2px"></i>you act</span>
+  <span><i style="background:var(--codex);border-radius:2px"></i>Codex</span>
+  <span><i style="background:var(--app);border-radius:2px"></i>Claude app tool</span>
+  <span>Drag to pan · wheel or pinch to zoom</span>
+</div>
+<script>
+// item prefix: b block, w warn/log, n words only, u user, x codex, a app tool, - plain
+const rows=[
+{id:'journey',name:'1 · The journey of a request (left to right)',cols:[
+ {id:'start',h:'1. You send a message',p:'In a director chat (main checkout, branch dev)',cards:[
+  ['Which director',['-Master 8: app and design (A items)','-Loop Hub 5: Loop, L, T items','-Roadmap Hub 2: the roadmap page']],
+  ['Before Claude sees it',['bmerge-guard: refuses /merge-task typed outside a director chat','wloop-card: adds "In flight" list, cap warnings; may start the roadmap server','wtitle-hint: adds suggested chat titles','wcodex-nudge: every 10th message with no Codex run, "Hand the bulk to Codex?"','-TokenEconomizer and Orca plugin hooks also run']],
+  ['Typed commands',['u/next-task: start an item','u/scan-backlog: rank ideas with read-only scouts','u/merge-task ID: merge','u/roadmap: live page on port 47811']]
+ ]},
+ {id:'sort',h:'2. Sort the request',p:'Director only writes and routes; no item work',cards:[
+  ['Question or discussion',['nAnswer only. No files, no chat']],
+  ['New idea',['nUnnumbered "idea:" row in pending.md at once','nGets a number only after you confirm scope','nMore than about 8 steps: split']],
+  ['Prefix = type of ticket',['-A: app code and behavior','-Loop: dev loop and agents','-L: loop automation','-D: documentation','-T: tooling that is not AI (fast lane: few-line card or none)','-rN suffix: rework round','-Umbrella: parent plus children, a board file, children merge into parent']],
+  ['Tier (set in Findings)',['-Low: own scout · gate · hand test if visible','-Medium: Codex audit · gate + Codex review','-High: Codex audit · gate + Codex review + Opus design review · hand test always','nUnsure: pick the higher; raising it is told to you']],
+  ['Planning aids',['n/pstack skills for how / why / architect','nOpen questions asked before Approve','nVisible design change: lab page first, you approve it']]
+ ]},
+ {id:'dispatch',h:'3. Start the item chat',p:'Only on your word',cards:[
+  ['Director prepares',['nCard .coord/tasks/ID.md from item template, Request in your exact words; left untracked','nRow in pending.md','nfiles-overlap.ps1: who else touches these files','nBrief from subchat.md']],
+  ['App call: start_session',['aSonnet medium, main checkout, use_worktree: false','wpoteto-gate (Brief): warns if the brief misses pstack, Codex or Parent lines','nOne chat per item; director then steps back']],
+  ['New chat boots',['wstart-card: role card and what to read','wsession-where: phase and next step (item branch only)','wworktree-check: logs badly named worktrees','wdirector-notes: after compaction, prints the newest notes file','-CLAUDE.md, AGENTS.md, memory, output style load','bpoteto-gate (Stop): nudges once if first turn skipped /pstack:poteto-mode']]
+ ]},
+ {id:'item',h:'4a. Item chat: plan',p:'You answer this chat, not the director',cards:[
+  ['Findings',['nscan-delta.ps1 if an old scan exists','nLow: own scout, about 10 tool calls','xMedium/High: read-only audit (skill text says director role = Sol)','nBugs need a reproduction','nSTATUS row: findings']],
+  ['Plan',['nFill Plan, Files, Contracts, Tier, "For Codex"','nExpected time from the usage ledger','nSplit-or-linear offered once','xOptional read-only Codex plan advice']],
+  ['Approve',['uYou: approve, change or drop','nAnswer copied verbatim onto the card','-Then approve.ps1']],
+  ['approve.ps1 refuses unless',['bRun from main checkout on dev','bNo other tracked or staged changes, no merge in progress','bCard untracked with filled Approve section','bUnder 3 active items','bNo file overlap with another item']],
+  ['approve.ps1 then',['-Creates branch prefix/ID and worktree .claude/worktrees/prefix/ID','-Commits the card on that branch','nSTATUS row: approved']]
+ ]},
+ {id:'build',h:'4b. Build: every Codex run',p:'Used for audit, build, rework, review',cards:[
+  ['Launch',['xcodex-preview.ps1 preview: prints goal, model, effort, files','nChat pastes it to you and asks','uYou say yes','xcodex-preview.ps1 ok -Said "your words"','ncodex-use or drift flags are warnings']],
+  ['codex-run.sh refuses unless',['bRecorded OK matches brief, role, effort, network, extra args, Files','bBrief names the right work folder','bCard has a Files section']],
+  ['Models by role',['-quick: luna medium','-terra: terra medium','-worker: luna xhigh','-director: sol medium','-reviewer: sol medium','-backup: older luna xhigh, on usage-limit errors only']],
+  ['While it runs',['aBackground Bash call; chat ends its turn','aExit notice wakes the chat','aset_session_title: [Codexing]','-45 minute timeout; log and ledger in .coord/logs','nNo ports, browser or screen inside Codex','nCodex never commits; High role runs lens_reviewer on its own diff']],
+  ['Inside Codex',['-Reads AGENTS.md and the card','wOnly Orca hooks run; none of the loop hooks']]
+ ]},
+ {id:'check',h:'5. Check and hand test',p:'/review-task in the item chat',cards:[
+  ['Steps',['ncatch-up.ps1 rebases onto dev if behind','ncommit card and reports, then gate.ps1','xCodex review (Medium, High)','aDesign review: Opus subagent (High)','nBounds check: Request vs Plan vs done']],
+  ['gate.ps1 steps',['bBuild (fails)','bSelftest, includes contract and layer checks','bSeam: platform code stays in Platform/','bTokens: no new literal design values','bContract: design contract','bFormat: changed lines only','bScope: files outside the card','bLoopLint: only when loop files changed (stale path, id, phase, version)','wSize: big or growing files','wOffline: package audit off']],
+  ['Failure triage',['ncode / test / plan / env / conflict / judgment','nSkill says r2 and r3 run without asking (but each new brief still needs your Codex OK)','uAnything outside plan: one question to you']],
+  ['Hand test',['ntools/dev.ps1 opens the dev copy; verify badge and paths','uYou say pass or fail in your own words','nInstalled copy is never touched']]
+ ]},
+ {id:'ready',h:'6. Ready',p:'Item chat says it is mergeable',cards:[
+  ['Tidy',['nFold fixup commits; every subject starts "ID:"','nCatch up, re-run gate']],
+  ['/ready-task refuses unless',['bCard sections filled, State and Verdict accepted','bSTATUS row accepted or hand-tested','bTier recorded','bCodex review says accept (Medium, High)','bDesign review accepted (High)','bCommit subjects tidy, files inside the card list','bClean checkout, not behind dev, no merge commits','bFresh gate PASS on a clean tip','bEvery product commit builds and passes selftest']],
+  ['Saying READY',['bready-check: "READY: ID" without a passing stamp on this tip is blocked (reply end and SendMessage)','aSendMessage one line to the director','nNever a merge button; you get the command to type']]
+ ]},
+ {id:'merge',h:'7. Merge',p:'Director, only on your typed command',cards:[
+  ['Gate on the door',['uYou type /merge-task ID','bmerge-guard: merge, push, branch delete need a director chat and your command','wIf it cannot read the chat it lets the action through']],
+  ['Steps',['bmerge-preflight.ps1 again, from main checkout','nCheck changed file list','ngit merge --no-ff --no-commit','ngate.ps1 on dev; fail means abort','nMove STATUS row to archive; copy Misses and scores to lessons.md','nOne merge commit, push origin dev','nRemove worktree (never --force), delete branch','aRename item chat [Merged]','nLoop version bump: rename directors']],
+  ['Release (separate)',['uOnly on your word: main fast-forward and tag','-GitHub Actions: gate (manual), release','utools/install.ps1 on request only']]
+ ]}
+]},
+{id:'turn',name:'2 · One chat turn: every hook, in order',cols:[
+ {h:'Chat opens or resumes',cards:[['SessionStart',['wstart-card (start, resume, compact)','wworktree-check (start)','wdirector-notes (after compaction)','wsession-where (start, resume)','-TokenEconomizer: learned repo facts','-Orca']]]},
+ {h:'You press send',cards:[['UserPromptSubmit',['bmerge-guard','wloop-card','wtitle-hint','wcodex-nudge','-TokenEconomizer, Orca']]]},
+ {h:'Before each tool',cards:[['PreToolUse',['wBash: guard-bash (mode is "log", so it blocks nothing)','bBash and PowerShell: merge-guard','bSendMessage: ready-check','wstart_session / hand_off: poteto-gate','-Every tool: Orca','bAsk prompt before editing docs/loop.md or AGENTS.md']]]},
+ {h:'After each tool',cards:[['PostToolUse / failure',['-TokenEconomizer: loop guard on repeated failures','-Orca','-No loop script runs here']]]},
+ {h:'Reply ends',cards:[['Stop',['bready-check','bpoteto-gate (first turn of a started chat)','-TokenEconomizer, Orca']],['Not hooks, always shown',['-Status line script','-Output style: status card, one decision','-ANTINOTEPAD_LOOP=1 switches the loop hooks on']]]},
+ {h:'Git itself',cards:[['No git hooks',['wNo pre-commit or pre-push: a commit or push outside Claude is unchecked']]]}
+]},
+{id:'tools',name:'3 · Claude Code desktop parts and helpers we use',cols:[
+ {h:'Chats',cards:[['Session tools',['astart_session: item and child chats','aSendMessage: READY or blocker only','aset_session_title, mark_chapter','alist_sessions, list_events, get_usage: director look-ups','a/compact: shrink history']]]},
+ {h:'In a reply',cards:[['Progress and questions',['aupdate_plan task list, wrap_up next-step box','aplan_progress bar (plugin)','aAskUserQuestion buttons (never for merges)','aSendUserFile: reports to your phone']]]},
+ {h:'Doing work',cards:[['Core tools',['aRead, Edit, Write, Grep, Glob','aBash and PowerShell, background runs','aBrowser pane: roadmap, labs, previews','aSkill: /next-task, /review-task, /ready-task, /merge-task, /roadmap, /pstack:*','aComputer use: only when you allow it']]]},
+ {h:'Other models',cards:[['Claude helpers',['-auditor: Haiku, read-only','-builder, reviewer: Sonnet medium','-design-reviewer: Opus, High tier','wadvisor: Opus, set in your user settings; re-reads the whole chat']],['Codex',['xRuns only through codex-run.sh','xLedger: .coord/logs/usage.tsv']]]},
+ {h:'Shared files',cards:[['Where state lives',['-STATUS.md: active rows','-pending.md: everything waiting','-tasks/ID.md: item card (4 KB)','-reports/, logs/, lessons.md, directors/','wloop-lint warns on size budgets']]]}
+]},
+{id:'cost',name:'5 · Measured: where the usage goes (since 11-24, estimate)',cols:[
+ {wide:1,h:'Ranked',p:'Shares overlap; do not add them',cards:[['Biggest first',['b74% spent while chat history was above 150k tokens','b65.5% is re-reading history','w37% in turns started by a machine: background run 23%, another chat 14.5%','w28% in two explorations outside the item loop','w18% in the three director chats','n6.7% in calls that only kept status','-A new chat starts at about 83k tokens']]]},
+ {h:'Per item chat',p:'All dates, approximate',cards:[['Where it goes',['-Before approve: 21%','-Approve to first Codex run: 2%','bFirst to last Codex run: 48%','-After last run: 29%','-Typical: 58 calls, 2 Codex runs','-Worst tenth: 170 calls, 9 runs']],['Codex since 11-24',['-237 runs, 26 failed','-58 rework rounds, 48 reviews','-Loop31: 12 runs; A40c/d/f: 8 each']]]},
+ {h:'Loops backward',p:'Each one repeats work',cards:[['Back arrows',['nCheck fails: Codex round rN, back to step 4b','nPlan wrong: back to Plan, ask you again','nHand test fails: triage, back to 4b','nBehind dev: rebase, gate again','bMerge preflight fails: back to the item chat','-Park, pause or drop: branch kept or removed']]]},
+ {h:'Where it stops for you',p:'Each stop is a catch-up',cards:[['Stops',['uConfirm scope of an idea','uStart the item chat','uApprove the plan','uYes to every Codex launch','uAny out-of-plan question','uHand test pass or fail','uType /merge-task']]]},
+ {wide:1,h:'What to plan next',cards:[['Proposed order',['u1. History-size limit with hand-over','u2. Lighter chat start (unused plugins, connectors)','u3. Run brake and plan fields','u4. Quieter chats','u5. Flaky visual check','-Status auto-update moves down']]]}
+]},
+{id:'gaps',name:'4 · Where it can drift (found while drawing this)',cols:[
+ {wide:1,h:'Rules that disagree',cards:[['Fix candidates',['nnext-task skill hard-codes the "director" (Sol) role for audit and build; agents.md says pick by the job','nreview-task says rework rounds run without asking; the Codex OK rule needs your yes for each new brief','nplaybook says edits to STATUS and lessons prompt you; settings only prompt for loop.md and AGENTS.md']]]},
+ {wide:1,h:'Weak enforcement',cards:[['Fix candidates',['wguard-bash only logs','wmerge-guard lets the action through when it cannot read the chat','wdirector-notes printed Roadmap Hub notes into Loop Hub after today\'s compaction','nSTATUS updates, chat titles, one-chat-per-item and "ask before starting a chat" rest on the chat remembering','nNothing limits the number of Codex runs (Loop37 request would)']]]}
+]}
+];
+
+const world=document.getElementById('world'),view=document.getElementById('view'),bar=document.getElementById('bar');
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+const anchors=[];
+for(const r of rows){
+  const name=el('div','rowname',r.name);world.append(name);
+  const row=el('div','row');row.id=r.id;world.append(row);anchors.push([r.name.split(' · ')[0]+' · '+({journey:'Journey',turn:'One turn',tools:'App parts',gaps:'Drift',cost:'Cost'})[r.id],name,row]);
+  r.cols.forEach((c,i)=>{
+    if(i&&(r.id==='journey'||r.id==='turn'))row.append(el('div','arrow','→'));
+    const col=el('div','col'+(c.wide?' wide':''));col.append(el('h2','',c.h));if(c.p)col.append(el('p','',c.p));
+    for(const [title,items] of c.cards){
+      const card=el('div','card');card.append(el('h3','',title));const ul=el('ul');
+      for(const s of items){const k=s[0];ul.append(el('li',k==='-'?'':k,s.slice(1)))}
+      card.append(ul);col.append(card);
+    }
+    row.append(col);
+  });
+}
+
+let x=0,y=0,z=1;
+const apply=()=>{world.style.transform=`translate(${x}px,${y}px) scale(${z})`;view.style.backgroundPosition=`${x}px ${y}px`};
+const clamp=v=>Math.min(2.5,Math.max(.08,v));
+function zoomAt(px,py,nz){nz=clamp(nz);x=px-(px-x)*nz/z;y=py-(py-y)*nz/z;z=nz;apply()}
+function fitAll(){z=clamp(Math.min((innerWidth-20)/world.offsetWidth,(innerHeight-90)/world.offsetHeight));x=10;y=50;apply()}
+function go(node){z=innerWidth<700?.7:.95;x=20-node.offsetLeft*z;y=60-node.offsetTop*z;apply()}
+const btn=(t,f)=>{const b=el('button','',t);b.onclick=f;bar.append(b)};
+btn('Everything',fitAll);
+anchors.forEach(([label,node])=>btn(label,()=>go(node)));
+btn('+',()=>zoomAt(innerWidth/2,innerHeight/2,z*1.25));
+btn('−',()=>zoomAt(innerWidth/2,innerHeight/2,z/1.25));
+
+view.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,z*Math.exp(-e.deltaY*.0012))},{passive:false});
+const pts=new Map();let gap=0;
+view.addEventListener('pointerdown',e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);view.classList.add('drag');gap=0});
+view.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;
+  const n=[e.clientX,e.clientY];
+  if(pts.size===1){x+=n[0]-p[0];y+=n[1]-p[1];apply()}
+  pts.set(e.pointerId,n);
+  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,z*d/gap);gap=d}
+});
+for(const t of ['pointerup','pointercancel'])view.addEventListener(t,e=>{pts.delete(e.pointerId);gap=0;if(!pts.size)view.classList.remove('drag')});
+go(anchors[0][1]);
+</script>
+</body>
+</html>

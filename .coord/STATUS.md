@@ -4,7 +4,7 @@ Updated: 2026-11-16 · Product: AntiNotepad (`product/AntiNotepad`) · installed
 - Only active work lives here. Pending: `.coord/pending.md`. Finished: `.coord/status-archive.md`. Detail: item card in `.coord/tasks/`.
 
 ## Working rules right now
-- Directors (top-level chats): Master 8 (app, design), Loop Hub 5 (Loop, T, L), Roadmap Hub 2 (roadmap), PStack Manager (pstack). Notes in `.coord/directors/`.
+- Directors (top-level chats): Master 8 (app, design), Loop Hub 6 (Loop, T, L), Roadmap Hub 2 (roadmap), PStack Manager (pstack). Notes in `.coord/directors/`.
 - Directors route work; they do not do it. Default: Sonnet-or-lower sub-chat per item.
 - Updates between directors: need-to-know only; tell after finishing, or ask the user.
 - Codex allowed; role by job (`docs/agents.md`); checks offline; no run caps.
