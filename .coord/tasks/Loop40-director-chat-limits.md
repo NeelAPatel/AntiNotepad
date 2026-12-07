@@ -8,9 +8,6 @@ Branch: chore/Loop40-director-chat-limits (created at Approve)
 Overrides: none
 Director: Loop Hub 6 local_6e1dee4c-d5ef-42c1-a590-52e274da751f
 
-## Children
-None.
-
 ## Request
 Re-scoped 2026-12-07; the ID is kept, the earlier director-limits goal and plan are void.
 User, 2026-12-07: "i think we should delete the compacting restrictions"; "just drop the compacting part"; asked whether the live size blocks stay or go: "Remove the blocks".
@@ -54,6 +51,7 @@ None (tooling).
 User, 2026-12-07: "Approve" (plan above, Low tier, one gpt-6-luna medium run).
 
 ## For Codex
+Work folder: `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.claude\worktrees\chore\Loop40-director-chat-limits`
 Role: quick. Never switch, merge or commit. Read `AGENTS.md`, this card, then the Files.
 - Build Plan steps 1-5 only. Keep the file name. Docs must not mention `autoCompactWindow`.
 - Self-test TEMP outside the worktree. Offline only.
