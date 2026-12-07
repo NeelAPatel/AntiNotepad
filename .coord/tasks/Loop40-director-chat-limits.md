@@ -58,7 +58,8 @@ Role: quick. Never switch, merge or commit. Read `AGENTS.md`, this card, then th
 - Done means: self-test and gate pass. Report: `.coord/reports/Loop40-director-chat-limits.md`.
 
 ## Check
-2026-12-07: PASS. Self-test 10/10, offline gate, replay of copied real logs (283k warns, tool mode silent, broken log visible). One-line Claude fix: `-Mode Tool` now exits before setup (276 ms). Follow-ups: report.
+Verdict: accepted
+2026-12-07: Self-test 10/10, offline gate, replay of copied real logs (283k warns, tool mode silent, broken log visible). One-line Claude fix: `-Mode Tool` now exits before setup (276 ms). Follow-ups: report.
 
 ## Hand test
 After merge, per the approved plan (chats run the main checkout copy): over 160k, a message goes through and the reply ends with the size.
