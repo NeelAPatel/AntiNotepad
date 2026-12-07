@@ -58,6 +58,7 @@ Where I start things, in order. Details are in [the playbook](playbook.md) and [
 |---|---|---|---|---|---|
 | PreToolUse (Bash) | `tools/guard-bash.ps1` | Hook JSON, command and cwd, `tools/guard.mode`, environment | Appends matching commands, cwd and verdicts (or errors) to `build/guard.log`; there is no automatic retention limit | Nothing normally; a block reason on stderr in block mode | Silent exit 0 |
 | UserPromptSubmit; PreToolUse (Bash, PowerShell) | `tools/merge-guard.ps1` | Hook JSON, chat transcript, command and Git checkout | Logs errors to `build/merge-guard.log` | Blocks merge prompts outside directors and merge steps without a director and human command; see parse-failure exception below | Silent exit 0 |
+| UserPromptSubmit; PreToolUse (all) | `tools/chat-guard.ps1` | Hook JSON and chat transcript | Saves refused text per session in `build/chat-guard/`; logs events without message text | Warns and blocks at chat size limits; errors show a notice and allow | Silent exit 0 |
 | Stop; PreToolUse (SendMessage) | `tools/ready-check.ps1` | Hook JSON, assistant turn or message, Git branch tip and ready stamp | Logs to `build/ready-check.log` | Blocks with a reason when the stamp is missing or stale; errors fail open | Silent exit 0 |
 | UserPromptSubmit | `tools/loop-card.ps1` | Git metadata, main checkout `.coord/STATUS.md`, roadmap health | May start the hidden roadmap server if it is not running | In-flight items and an item-cap warning when applicable | Silent exit 0; no server |
 | UserPromptSubmit | `tools/title-hint.ps1` | Hook JSON, Git metadata, pending and STATUS rows, item cards, usage ledger and logs | Nothing | Title hints for matching items | Silent exit 0 |
@@ -67,6 +68,14 @@ Where I start things, in order. Details are in [the playbook](playbook.md) and [
 | Status line | `tools/status-line.ps1` | Status JSON, environment, Git metadata, STATUS, optional user status-line script | May run Node with the user's status-line script | Its output and applicable loop context | Silent exit 0 |
 
 The guard uses `log` mode unless `tools/guard.mode` says `block`. Logs can contain command text, so review and remove them as you see fit. The roadmap hook contacts a local health endpoint before it may start the server. Director notes printed on compaction enter the session context.
+
+## Chat size guard
+
+With `ANTINOTEPAD_LOOP=1`, the guard warns at 160k tokens, blocks user messages at 200k, and denies most tools at 220k. Type `continue past limit` to lift the limit by 40k and return saved messages; slash commands must be typed again. Machine messages are never blocked. A compaction resets the measured size. The local `autoCompactWindow: 340000` backstop is applied at merge; its actual trigger varies by model.
+
+A blocked message shows nothing on the phone. Typed commands are refused in a full chat and must be retyped after the override. A pasted image in a refused message is not saved. `/compact` can still be typed in a blocked chat.
+
+New chats without a transcript yet start at size zero. The guard serializes saved-message updates per session; if it cannot read the transcript, obtain the session lock, or finish its scan in time, it shows a broken-guard notice and allows the action. Event logging is best effort and error entries include a reason without message text.
 
 The merge guard tests director chat titles by pattern: Master, Loop Hub and Roadmap Hub titles accept any number; PStack Manager is also recognized. Refusal messages name director roles rather than numbered chats. The guard remembers the latest human slash command across peer, host, SDK and plain-text entries. When that command is `/merge-task` with an item ID, item branch refs in guarded merge and delete steps must match it. If tokenizing a command fails and its text matches Git merge, push or branch, an item chat is blocked and directed to a director chat. Other errors, including unreadable transcripts, fail open and log. The guard relies on editable chat titles and transcript origin metadata. A button can also appear human, and transcript updates can lag; it cannot prove who physically typed a command.
 
