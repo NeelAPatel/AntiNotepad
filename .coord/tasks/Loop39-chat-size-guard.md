@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB.
 
 Tier: Medium · a hook that can refuse messages in every chat (confirmed at Approve)
-State: approved
+State: hand test
 Branch: `chore/Loop39-chat-size-guard` in `.claude/worktrees/chore/Loop39-chat-size-guard`
 Overrides: none
 Director: Loop Hub 6 local_6e1dee4c-d5ef-42c1-a590-52e274da751f
@@ -45,6 +45,9 @@ Detail (read it): `.coord/reports/Loop39-chat-size-guard-findings.md`.
 - "Open the new chat for me": not tested, left out.
 
 ## Plan
+- **After:** every chat in this project is warned at 160k and refused at 200k, with one recommendation and an unblock phrase.
+- **Must not change:** merge, ready and Codex checks; `/compact`; turns under the warn line; machine messages are never blocked.
+- **Gates:** guard self-test; `tools/gate.ps1 -Task Loop39-chat-size-guard -Offline`.
 1. New `tools/chat-guard.ps1`, modes Prompt and Tool, `-SelfTest`, limits overridable for tests. Reads the log tail; compaction after the last usage = size 0.
 2. Under 160k: no output. Warn: notice plus one line in Claude's reply.
 3. Block at 200k: one recommendation, reason, exact text, then `continue past limit`. Refused messages saved as a list in `build/chat-guard/`; the phrase (trim, any case) adds +40k, logs it, hands them back (slash commands: "type it again").
@@ -65,7 +68,7 @@ Detail (read it): `.coord/reports/Loop39-chat-size-guard-findings.md`.
 None (tooling).
 
 ## Approve
-User, 2026-12-07: "Approve" (plan above, Medium tier). `.claude/settings.local.json` backstop: by Claude at merge, untracked.
+User, 2026-12-07: "Approve" (plan above, Medium tier). The local backstop setting is applied by Claude at merge, untracked.
 
 ## For Codex
 Role: terra (gpt-6.1-terra medium), a new script with several cases across a few files. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then `.coord/tasks/Loop39-chat-size-guard-spec.md` (the full build spec), then the Files.
@@ -75,7 +78,13 @@ Role: terra (gpt-6.1-terra medium), a new script with several cases across a few
 - Report `.coord/reports/Loop39-chat-size-guard.md`, short: summary; change list; behavior changes; out-of-scope files; deviations; checks run; hand checks.
 
 ## Check
-<pending>
+Round r2, 2026-12-07.
+- Gate r2: PASS (first try in Codex's run failed `visual-rail` exit fade, retry passed: known T31). Self-test 35 PASS.
+- Review (Sol): rework, three major; all fixed in r2, with self-test cases. Not re-reviewed.
+- Claude live: headless haiku block, then phrase handed the message back; no first-message error. Replay on real logs: 78 MB blocked in 1.2 s (was 6.0 s).
+- Within plan: all changed files. Justified: scan reads forward, not backward; the 9.5 s deadline is checked between lines only.
+- Not proven: other-chat message text as the hook gets it; desktop view of the warn notice.
+- Misses: new-chat false error (found at live test; spec did not cover a missing log; self-test; lesson: run one live turn before review). Lost messages and timeout (found at review; code; review).
 
 ## Hand test
 <pending>
