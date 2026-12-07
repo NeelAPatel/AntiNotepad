@@ -187,3 +187,5 @@ Umbrella item whose children merge into the umbrella branch before the director 
 | 2026-12-04 | T27-roadmap-work-atlas | Check (r2) | code | item chat live probe | brief | a proxy brief lists the headers to forward (Content-Length dropped on POST) | - |
 | 2026-12-04 | T27-roadmap-work-atlas | Build | env | codex gate | Approve | card `## Files` as backticked bullets at Plan; Codex sandbox blocks Python tempfile | - |
 | 2026-12-04 | T29-atlas-retry-builds | Medium | 1 (r2: review fixes) | 0 | 3 | - | 0 | - |
+
+| 2026-12-04 | T29-atlas-retry-builds | Check (Codex review) | plan | codex-review | brief | restart order (close before spawn) and proxy isolation were in the Plan, not in Done means; put ordering promises in Done means | - |
