@@ -84,7 +84,10 @@ Round r2, 2026-12-07.
 - Claude live: headless haiku block, then phrase handed the message back; no first-message error. Replay on real logs: 78 MB blocked in 1.2 s (was 6.0 s).
 - Within plan: all changed files. Justified: scan reads forward, not backward; the 9.5 s deadline is checked between lines only.
 - Not proven: other-chat message text as the hook gets it; desktop view of the warn notice.
+- Tidy-up: three commits (card, hook, check) kept as is; caught up with dev.
+- At merge (director): set `autoCompactWindow: 340000` in the main checkout `.claude/settings.local.json` (untracked); hooks load in chats started after the merge.
 - Misses: new-chat false error (found at live test; spec did not cover a missing log; self-test; lesson: run one live turn before review). Lost messages and timeout (found at review; code; review).
 
 ## Hand test
-<pending>
+2026-12-07, replayed block message shown in chat (real limits substituted for test limits). Not a dev copy (tooling).
+User: "Pass".
