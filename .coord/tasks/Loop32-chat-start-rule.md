@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Low · loop text, no product code
-State: approved
+State: accepted
 Branch: `chore/Loop32-chat-start-rule` in `.claude/worktrees/chore/Loop32-chat-start-rule` (at Approve)
 Overrides: `docs/loop.md` Tiers tier-line may change (user, 2026-12-07, "approve, drop it")
 Director: Loop Hub 5 local_ab8dc5f2-7905-4613-990f-8f8cb1ff8abd
@@ -66,11 +66,17 @@ Role: quick (`docs/agents.md`), because these are a few text lines in four known
 - Report `.coord/reports/Loop32-chat-start-rule.md`, short, with the sections in `.coord/templates/item.md`.
 
 ## Check
-Round 1: gate PASS (build, selftest, scope, lint). Codex-use check: no output. Verdict: rework r2.
+Round 1: gate PASS (build, selftest, scope, lint). Codex-use check: no output. Sent back as r2.
 - Reports, start rule, rename, tier line: within plan.
 - Stray "send" in next-task 1a; opt-out line removed rather than marked "delete unless"; refused-skill line vague; repeated sentences in Umbrellas: rework.
 - Noticed: `AGENTS.md` Umbrellas line still says "Crosstalk only for coordination..." (kept out by Must not change).
 - Misses: found at Check; cause code (and Plan item 5 was worded loosely); caught by diff read; should have caught by the item chat at Plan; lesson: state the exact new line in the card.
-
+- Round 2 (`-r2`): five points hold (diff read): within plan. Terms reword asked by the user, 2026-12-07: within plan.
+- Filled template: valid brief with the opt-out placeholder left or deleted; a filled "No pstack:" line opts out.
+- Codex-use check: no output.
+- Verdict: accepted
+- Noticed: start card greets main-checkout item chats as director; review phases still say "tell the director". Both logged in pending.
+- Tidy-up: four card/brief wording commits folded into their parents; tree content unchanged.
 
 ## Hand test
+None (not visible).
