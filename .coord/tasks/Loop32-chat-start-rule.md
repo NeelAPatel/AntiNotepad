@@ -32,7 +32,7 @@ Evidence: `.coord/reports/Loop32-chat-start-rule-findings.md`.
 - **Source:** own scout.
 
 ## Plan
-- **After:** chats start others only on your word, report only at READY or a major task, rename themselves, and open in the main folder. In detail:
+- **After:** chats start others only on your word, report only at READY or a major task, rename themselves, and start with their working directory set to the main checkout. In detail:
   1. Any new chat (child, helper, demo, test) starts only on the user's word; a brief or the chat's judgment is not that word.
   2. Message Parent in one line only at READY, a major task done, or when asked (plus a block only Parent can clear); never per turn or phase. Drop the tier line after Findings everywhere (tier stays on the item's row).
   3. Template and "Item chat titles": rename self with the ToolSearch call at Codex start, Codex end, needs-you, phase change; if refused, carry on, director backstops. Title scheme unchanged.
@@ -66,5 +66,11 @@ Role: quick (`docs/agents.md`), because these are a few text lines in four known
 - Report `.coord/reports/Loop32-chat-start-rule.md`, short, with the sections in `.coord/templates/item.md`.
 
 ## Check
+Round 1: gate PASS (build, selftest, scope, lint). Codex-use check: no output. Verdict: rework r2.
+- Reports, start rule, rename, tier line: within plan.
+- Stray "send" in next-task 1a; opt-out line removed rather than marked "delete unless"; refused-skill line vague; repeated sentences in Umbrellas: rework.
+- Noticed: `AGENTS.md` Umbrellas line still says "Crosstalk only for coordination..." (kept out by Must not change).
+- Misses: found at Check; cause code (and Plan item 5 was worded loosely); caught by diff read; should have caught by the item chat at Plan; lesson: state the exact new line in the card.
+
 
 ## Hand test
