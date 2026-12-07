@@ -27,7 +27,7 @@ The Approve cap is 3 active items (building, rework, checking, or a running Code
 `paused` (after Approve): the user set a started item aside; branch, worktree and card stay; it does not count against the 3-item cap.
 
 ## Tiers
-Set by the item chat in Findings (one line to the director: tier, reason); when unsure pick the higher. Raising it: tell the user at once what changes, why, the extra cost.
+Set by the item chat in Findings on the item's row; when unsure pick the higher. Raising it: tell the user at once what changes, why, the extra cost.
 | Tier | Touches | Findings | Default gates |
 |---|---|---|---|
 | Low | UI text, theme tokens, docs/tools, Calc rules with selftests, moves | own scout | gate; hand test if visible |

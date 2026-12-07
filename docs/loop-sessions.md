@@ -1,8 +1,8 @@
 ## Umbrellas
 
-Follow `docs/loop.md` "One chat per item" for child starts, reporting and depth, and its merging rule for who merges and typed commands. Each dispatching parent prints `DISPATCHED: <ID-slug> ready`.
+Follow `docs/loop.md` "One chat per item" for child starts, reporting and depth, and its merging rule for who merges and typed commands. Start each chat from the trusted main checkout, never with cwd in a worktree; use absolute paths for worktree files. Each dispatching parent prints `DISPATCHED: <ID-slug> ready`.
 
-Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready; the parent re-runs its gate after children land. Crosstalk is need-to-know: no acks or progress FYIs; message for coordination, a major result requested by the parent, or at the user's request. At review/merge ready print `READY: <ID-slug>` and follow the command format in `docs/loop.md` (or `/review-task` here).
+Dispatch requires the user's explicit words to start any child chat; a brief or the chat's judgment is not permission. Start it from the trusted main checkout, never with cwd in a worktree; use absolute paths for worktree files. Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready; the parent re-runs its gate after children land. Message only at READY, when a major task is done, when asked, or for a block only the parent can clear; keep it to one line. No turn-by-turn or phase reports. At review/merge ready print `READY: <ID-slug>` and follow the command format in `docs/loop.md` (or `/review-task` here).
 
 ## Status card
 
@@ -51,8 +51,8 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
   merged item bumps the loop version, the merging director updates STATUS and renames all three live director chats to
   the new `LP<vX.Y.Z>` (user, 2026-11-06: "propogate the versions to yourself, master4 and roadmap"). Example: `Master 4 · LPv5.4.0 · design-tokens`.
 - **One item chat per item** (v5.4.0; user, 2026-11-12: too many hops and two sets of buttons): one item, one worktree,
-  a brief that names its done condition. It does Findings through hand test, sets the tier and tells the director in one
-  line, and the user answers it. A second chat only if it sat idle over an hour with a large context, or on the user's
+  a brief that names its done condition. It does Findings through hand test, sets the tier on the item's row, and the
+  user answers it. A second chat only if it sat idle over an hour with a large context, or on the user's
   word. It records the user's scope changes on the card in their words. Its **role** is shown in its status card.
   | Step | Role | When | Model | Does |
   |---|---|---|---|---|
@@ -76,10 +76,10 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 
 ### Moved from `docs/loop.md` (Loop25-doc-budgets, 2026-11-28; text unchanged)
 #### Split or linear
-- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts children only on the user's yes at Approve or their words in the chat. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Each chat reports to its starting parent in one line, without progress FYIs; the user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word.
+- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts any chat only on the user's explicit words; a brief or the chat's judgment is not permission. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Start each chat from the trusted main checkout, never with cwd in a worktree; use absolute paths for worktree files. Message the starting parent only at READY, when a major task is done, when asked, or for a block only the parent can clear; keep it to one line. Never send turn-by-turn or phase reports. The user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word.
 
 #### Item chat titles
-Item chats set or clear their own title in the same step as their STATUS row (pending row before Approve): `<me emoji> [Codex word] [dev word] <ID-slug> ◆ <phase>`, empty fields left out. The `title-hint` hook gives ASCII words at each user turn; the chat writes ⁉️, brackets and ◆ and sets the title first. Codex words: Codexing, Codex failed, Codex stalled. Dev words: Merged, Dropped, Paused, Parked (Paused and Parked keep the phase; cleared on resume). Rework clears the me marker.
+Item chats set or clear their own title in the same step as their STATUS row (pending row before Approve): `<me emoji> [Codex word] [dev word] <ID-slug> ◆ <phase>`, empty fields left out. The `title-hint` hook gives ASCII words at each user turn; the chat writes ⁉️, brackets and ◆ and sets the title first. Use ToolSearch for `mcp__ccd_session_mgmt__set_session_title` and call it with `session_id: "self"` at Codex start, Codex end, needs-you and each phase change. If refused, carry on; the director backstops the title. Codex words: Codexing, Codex failed, Codex stalled. Dev words: Merged, Dropped, Paused, Parked (Paused and Parked keep the phase; cleared on resume). Rework clears the me marker.
 
 #### One asker
 - **One asker:** the user answers the item chat; it shows next-step buttons only for its own item decisions. The director asks only about merges, releases, rule changes and cross-item matters. Decisions are recorded verbatim.
