@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop32-chat-start-rule | Chats start others only on your word, report only at READY, rename themselves, start in the main folder; folds Loop28 | Low | Small | done |
 | Loop30-merge-chat-guard | `/merge-task` only in a director chat on a typed command; card chore/Loop30-merge-chat-guard | Medium | Medium | done |
 | T30-headless-visual-selftest | `--selftest` renders a control off screen and drives hover, press and fade paths, checking edges, gaps, hit areas and no-snap against lab numbers; pilot on one family (retro 2026-12-05, pattern 1; overlaps C29-headless-render-probe; user, 2026-12-06: "yes write the T30 card and start it") | Medium | Medium | done |
 | Loop22-handover-orchestrator | Director hand-over: `/handover-orchestrator` or the smaller fix in `.coord/research/handover-analysis.md` (director-notes hook fix, notes rule, successor message); scope is the user's. Card in `.coord/tasks/` (user, 2026-11-23; restarted 2026-11-28; paused by the user 2026-11-28) | Medium | Medium | dropped (user via Master 8, 2026-12-04: notes files and compaction cover hand-over) |
