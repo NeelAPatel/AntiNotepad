@@ -17,17 +17,6 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
-            "command": "pwsh -NoProfile -File \"$env:CLAUDE_PROJECT_DIR/tools/chat-guard.ps1\" -Mode Tool",
-            "timeout": 15
-          }
-        ]
-      },
-      {
         "matcher": "Bash",
         "hooks": [
           {
