@@ -19,6 +19,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-07 | Loop40-director-chat-limits | Low | 0 | 0 | - | - | 0 | - |
 | 2026-12-07 | Loop39-chat-size-guard | Medium | 1 (r2: lost messages, timeout, five check findings) | 0 | 3 major, 1 minor | - | 0 | - |
 | 2026-12-07 | Loop32-chat-start-rule | Low | 1 (r2: wording) | 0 | - | - | 0 | - |
 | 2026-12-06 | Loop30-merge-chat-guard | Medium | 4 (r2-r5: false blocks, untitled chat, role names) | 0 | n/a (r5 review skipped by user) | - | 0 | - |
