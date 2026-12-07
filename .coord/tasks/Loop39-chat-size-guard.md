@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB.
 
 Tier: Medium · a hook that can refuse messages in every chat (confirmed at Approve)
-State: hand test
+State: accepted
 Branch: `chore/Loop39-chat-size-guard` in `.claude/worktrees/chore/Loop39-chat-size-guard`
 Overrides: none
 Director: Loop Hub 6 local_6e1dee4c-d5ef-42c1-a590-52e274da751f
@@ -79,8 +79,11 @@ Role: terra (gpt-6.1-terra medium), a new script with several cases across a few
 
 ## Check
 Round r2, 2026-12-07.
+- Review r2 (Sol): VERDICT accept; no major or blocker.
+- Verdict: accepted.
+- Noticed (follow-up): self-test fails when TEMP sits under a worktree folder (test assumption, not a runtime fault).
 - Gate r2: PASS (first try in Codex's run failed `visual-rail` exit fade, retry passed: known T31). Self-test 35 PASS.
-- Review (Sol): rework, three major; all fixed in r2, with self-test cases. Not re-reviewed.
+- Review (Sol): rework, three major; all fixed in r2, with self-test cases. Re-reviewed below.
 - Claude live: headless haiku block, then phrase handed the message back; no first-message error. Replay on real logs: 78 MB blocked in 1.2 s (was 6.0 s).
 - Within plan: all changed files. Justified: scan reads forward, not backward; the 9.5 s deadline is checked between lines only.
 - Not proven: other-chat message text as the hook gets it; desktop view of the warn notice.
