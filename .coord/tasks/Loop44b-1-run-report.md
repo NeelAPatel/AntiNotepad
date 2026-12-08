@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · changes how Codex runs are launched and watched
-State: approved
+State: accepted
 Branch: `chore/Loop44b-1-run-report` in `.claude/worktrees/chore/Loop44b-1-run-report` (created at Approve)
 Overrides: user, 2026-12-07: Loop44 uses a grouped interview chat plus one build chat per item (overrides "one chat per item"); no umbrella branch; items land on `dev` one by one in letter order; loop version 6.1.0. Order: interview, walkthrough/spike demo, rethink, finalize, user approves, interview chat starts build chats.
 Director: Loop Hub 7 local_1ff250bf-1e9d-4c1e-bc09-a2814ac43300
@@ -92,6 +92,13 @@ Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list
 - Run number for a round review counted only that round (user: "Fix, then review", done by the item chat). Root cause: only one name suffix was stripped. Upstream: names like `-r4-review`. Downstream: the preview's run number. Checked: new selftest case failed before, passes after.
 - Final review (user: "Fix, then review"; terra medium): VERDICT rework. Major: the wrapper's own start record is searched for limit words, so a task or folder named with "quota" turns any failure into model failover. Item chat reproduced it with a fake `codex` (crash: two retries, exit 4 instead of 101). Fixed by the item chat (user: "Fix and re-review"): the limit search skips the wrapper's own records. Root cause: the new start record put task name and paths into the searched log. Upstream: item names and folder paths. Downstream: model failover, usage spent, exit code. Checked: fake `codex` crash in a quota-named task now exits 101 with no failover, a real limit message still fails over, selftests, gate. Note: the older plain-text log already echoed the prompt and work folder, so the wrapper could do this before too; Codex's own output lines are still searched (for Loop44b-2).
 - Simulated runs with a fake `codex` (2026-12-08): silence alert, repeated-failure alert (run kept going), crash (verdict failed, exit 101), incomplete, limit failover.
+
+- Re-review (terra medium, read-only): no proven findings, VERDICT: accept (`.coord/reports/Loop44b-1-run-report-r4.review.md`). Gate offline: PASS.
+- `codex-use-check`: "WARN: no successful Codex review run found." (it looks for the `reviewer` role; reviews ran as `terra`, not Sol).
+- Plan bounds: the six changed files are in Files; usage reading, "run ended" line, run count and limit-search fixes are **within plan**. Claude wrote those four small fixes with the user's OK each time.
+- Noticed (proposals): preview takes the newest-modified session with a reading, which may not hold the newest reading; Codex's own output lines can still trip the limit search (Loop44b-2); no early warning for low 5-hour usage (not asked yet).
+- Not checked: an alert on a real Codex run; an alert with the app closed; a real usage limit.
+- Verdict: accepted
 
 ## Hand test
 User, 2026-12-08, after seeing the four views on real and simulated runs (and the added "run ended" line), to "does the hand test pass, for all four asks?": "Passes"
