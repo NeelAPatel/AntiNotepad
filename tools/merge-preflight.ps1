@@ -150,14 +150,21 @@ if ($SelfTest) {
         Invoke-Git $fixture @('init', '-q', '-b', 'dev') | Out-Null
         Invoke-Git $fixture @('config', 'user.name', 'Test') | Out-Null
         Invoke-Git $fixture @('config', 'user.email', 'test@example.invalid') | Out-Null
-        Invoke-Git $fixture @('add', 'tools') | Out-Null
+        $directors = @{ directors = @(
+            @{ role = 'Master'; number = 88; items = @('A', 'D') },
+            @{ role = 'Loop Hub'; number = 77; items = @('Loop', 'T', 'L') },
+            @{ role = 'Roadmap Hub'; number = 22; items = @() },
+            @{ role = 'PStack Manager'; number = $null; items = @() }
+        ) }
+        $directors | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $fixture '.coord/directors.json') -Encoding utf8
+        Invoke-Git $fixture @('add', 'tools', '.coord/directors.json') | Out-Null
         Invoke-Git $fixture @('commit', '-qm', 'base') | Out-Null
         Invoke-Git $fixture @('checkout', '-qb', 'chore/T1-demo') | Out-Null
         $cardPath = Join-Path $fixture '.coord/tasks/T1-demo.md'
         $statusPath = Join-Path $fixture '.coord/STATUS.md'
         $reviewPath = Join-Path $fixture '.coord/reports/T1-demo.review.md'
         $gatePath = Join-Path $fixture '.coord/reports/T1-demo.gate.md'
-        $card = "Tier: Medium`nState: accepted`nDirector: Loop Hub 5 local_abc123`n## Request`nfilled`n## Plan`nfilled`n## Approve`nfilled`n## Files`n- ``example.txt```n## Check`n- Verdict: accepted.`n## Hand test`nnone needed`n"
+        $card = "Tier: Medium`nState: accepted`nDirector: Loop Hub 77 local_abc123`n## Request`nfilled`n## Plan`nfilled`n## Approve`nfilled`n## Files`n- ``example.txt```n## Check`n- Verdict: accepted.`n## Hand test`nnone needed`n"
         [IO.File]::WriteAllText($cardPath, $card)
         Invoke-Git $fixture @('add', '.coord/tasks/T1-demo.md') | Out-Null
         Invoke-Git $fixture @('commit', '-qm', 'T1-demo: fixture') | Out-Null
@@ -175,7 +182,7 @@ if ($SelfTest) {
         }
         $status = '| T1-demo | x | Medium | Medium | accepted |'
         $r = Run-Fixture $card $status 'VERDICT: accept'
-        if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 5\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 77\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
         $r = Run-Fixture $card $status 'VERDICT: accept' 'T1-demo: fixture' 'Build: SKIP - loop-only'
         if ($r.Code -ne 0) { throw "loop-only gate fixture failed: $($r.Output)" }
         [IO.File]::WriteAllText((Join-Path $fixture 'app-input.txt'), 'app')
@@ -205,10 +212,12 @@ if ($SelfTest) {
         if ($r.Code -eq 0 -or $r.Output -notmatch 'STATUS row' -or $r.Output -notmatch 'review rework') { throw "status/review fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High') $status 'VERDICT: accept'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'design review') { throw "design fixture failed: $($r.Output)" }
-        $r = Run-Fixture ($card -replace 'Director: Loop Hub 5 local_abc123\n','') $status 'VERDICT: accept'
-        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'Loop Hub 5') { throw "director fallback fixture failed: $($r.Output)" }
-        $r = Run-Fixture ($card -replace 'Director: Loop Hub 5 local_abc123','Director: Loop Hub 5') $status 'VERDICT: accept'
-        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'In Loop Hub 5; ask Parent for the link') { throw "title-only director fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123\n','') $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'Loop Hub 77') { throw "director fallback fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123','Director: Loop Hub 77') $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'In Loop Hub 77; ask Parent for the link') { throw "title-only director fixture failed: $($r.Output)" }
+        $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123','Director: Loop Hub 76 local_abc123') $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'In Loop Hub 77; ask Parent for the link' -or $r.Output -match 'local_abc123') { throw "stale director fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High' -replace '## Hand test', "- Design review: accept-with-followup`n## Hand test") $status 'VERDICT: accept'
         if ($r.Code -ne 0) { throw "accepted design fixture failed: $($r.Output)" }
         [IO.File]::WriteAllText((Join-Path $fixture 'outside.txt'), 'outside')
@@ -223,6 +232,13 @@ if ($SelfTest) {
         if ($r.Code -ne 0) { throw "umbrella child commit fixture failed: $($r.Output)" }
         $r = Run-Fixture $umbrella $status 'VERDICT: accept' 'squash! T2-child: fixture'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'untidy commit') { throw "umbrella squash fixture failed: $($r.Output)" }
+        $r = Run-Fixture $card $status 'VERDICT: accept' 'T1-demo: fixture'
+        Invoke-Git $fixture @('rm', '-q', '.coord/directors.json') | Out-Null
+        Invoke-Git $fixture @('commit', '-qm', 'T1-demo: remove directors list') | Out-Null
+        $noListEntry = '- `example.txt`' + [Environment]::NewLine + '- `.coord/directors.json`'
+        $noListCard = $card.Replace('- `example.txt`', $noListEntry)
+        $r = Run-Fixture $noListCard $status 'VERDICT: accept'
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch 'WARN: Cannot read .coord/directors.json' -or $r.Output -notmatch 'Director text is unverified: Loop Hub 77 local_abc123' -or $r.Output -notmatch 'In \[Loop Hub 77\]\(#local_abc123\) \(unverified\)') { throw "unreadable directors fixture failed: $($r.Output)" }
         'MERGE PREFLIGHT SELFTEST PASS'; exit 0
     } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -303,7 +319,7 @@ try {
     }
     Check-Item {
         $changes = @(Invoke-Git $checkout @('status', '--porcelain', '--untracked-files=no'))
-        if (@($changes | Where-Object { $_ -cnotmatch '^.. (\.coord/(STATUS|pending|lessons|status-archive)\.md|\.claude/settings\.json)$' }).Count) { throw 'dirty item checkout; commit tracked changes' }
+        if (@($changes | Where-Object { $_ -cnotmatch '^.. (\.coord/(STATUS|pending|lessons|status-archive)\.md|\.claude/settings\.json|\.coord/directors\.json)$' }).Count) { throw 'dirty item checkout; commit tracked changes' }
     }
     Check-Item { if (-not (Test-BaseAncestry $root $Base $branch)) { throw "behind ${Base}: rebase the item onto $Base" } }
     Check-Item {
@@ -344,13 +360,23 @@ try {
             [IO.File]::WriteAllText($stamp, $tip)
         } catch { }
         $director = Get-ReadyDirector $text $Task
-        if ($director.Fallback) { Write-Host "WARN: Director link missing; ask Parent for the link to $($director.Title)." }
+        if ($director.Unverified) {
+            if ($director.Raw) { Write-Host "WARN: Cannot read .coord/directors.json; Director text is unverified: $($director.Raw)" }
+            else { Write-Host 'WARN: Cannot read .coord/directors.json; the card has no Director text to verify.' }
+        }
+        elseif ($director.Missing) { Write-Host 'WARN: No director owns this item prefix in .coord/directors.json.' }
+        elseif ($director.Fallback) { Write-Host "WARN: Director link missing; ask Parent for the link to $($director.Title)." }
         $qualifier = if ($SkipBuilds) { ' (builds skipped)' } else { '' }
         Write-Host "READY: $Task$qualifier. Merge the item by typing:"
         Write-Host '```'
         Write-Host "/merge-task $Task"
         Write-Host '```'
-        if ($director.Fallback) { Write-Host "In $($director.Title); ask Parent for the link." }
+        if ($director.Unverified -and $director.Raw) {
+            if ($director.Id) { Write-Host "In [$($director.Title)](#$($director.Id)) (unverified)." }
+            else { Write-Host "In $($director.Title) (unverified)." }
+        }
+        elseif ($director.Missing) { }
+        elseif ($director.Fallback) { Write-Host "In $($director.Title); ask Parent for the link." }
         else { Write-Host "In [$($director.Title)](#$($director.Id))." }
     } else {
         if ($Base -ceq 'dev') { Write-Host "NEXT: in the merge, move the $Task row from STATUS Pending work to the Finished rows table in .coord/status-archive.md (state done)" }

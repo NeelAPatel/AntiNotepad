@@ -11,6 +11,7 @@
   "permissions": {
     "ask": [
       "Edit(docs/loop.md)",
+      "Edit(.coord/directors.json)",
       "Edit(AGENTS.md)"
     ]
   },

@@ -120,7 +120,7 @@ ed`. Each slot icon's page color equals
 - Token playground (live redraw of the pad with adjuster cards): `pwsh tools/playground-serve.ps1 -Background -Open`
   opens `http://localhost:47812`; `-Stop` ends it.
 - Computer use: only act in the dev copy; the installed copy holds real user data.
-- `.coord/STATUS.md`, `pending.md`, `lessons.md` and `status-archive.md` may be dirty (uncommitted) in the main checkout at approve, catch-up, gate and preflight; the director commits them in the merge commit. Any other dirty file still stops those tools.
+- `.coord/STATUS.md`, `pending.md`, `lessons.md`, `status-archive.md` and `.coord/directors.json` may be dirty (uncommitted) in the main checkout at approve, catch-up, gate and preflight; the director commits them in the merge commit. The working director list is read first; a replacement director updates it before other changes. Any other dirty file still stops those tools.
 
 ## Release (dev to main)
 Only on the user's go; the director does it (`docs/loop.md`, "Rules"). Habit from `v0.7.0-rc1` to `rc3`.

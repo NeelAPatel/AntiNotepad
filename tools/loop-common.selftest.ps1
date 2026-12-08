@@ -7,17 +7,45 @@ function Set-Rows([string[]]$rows) {
 }
 try {
     New-Item -ItemType Directory -Path (Join-Path $root '.coord/logs') -Force | Out-Null
+    $directors = @{ directors = @(
+        @{ role = 'Master'; number = 38; items = @('A', 'D') },
+        @{ role = 'Loop Hub'; number = 37; items = @('Loop', 'T', 'L') },
+        @{ role = 'Roadmap Hub'; number = 32; items = @() },
+        @{ role = 'PStack Manager'; number = $null; items = @() }
+    ) }
+    $directorsPath = Join-Path $root '.coord/directors.json'
+    $committedPath = Join-Path $root 'committed-directors.json'
+    $directors | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $directorsPath -Encoding utf8
+    $directors | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $committedPath -Encoding utf8
+    $list = Get-Directors -ListRoot $root -CommittedListPath $committedPath
+    Assert (-not $list.Degraded -and $list.Directors.Count -eq 4) 'working directors list'
+    Assert ((Get-DirectorTitleMatch 'Loop Hub 37' $list).Current) 'current numbered role title'
+    Assert (-not (Get-DirectorTitleMatch 'Loop Hub notes' $list).Matched) 'numbered role requires a number'
+    Assert ((Get-DirectorTitleMatch 'PStack Manager' $list).Current) 'unnumbered role matches by name'
+    Assert (-not (Get-DirectorTitleMatch 'PStack Manager 99' $list).Current) 'unnumbered role rejects a numbered title'
+    Remove-Item -LiteralPath $directorsPath
+    $degradedList = Get-Directors -ListRoot $root -CommittedListPath $committedPath
+    Assert ($degradedList.Degraded -and -not (Get-DirectorTitleMatch 'Loop Hub notes' $degradedList).Matched) 'degraded list still requires numbered role title'
+    Assert ((Get-DirectorTitleMatch 'Loop Hub 999' $degradedList).Allowed) 'degraded list accepts any numbered role title'
+    $directors | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $directorsPath -Encoding utf8
+    try {
+        Test-Directors ([pscustomobject]@{ directors = @([pscustomobject]@{ role = 'Missing fields'; number = 1 }) }) | Out-Null
+        throw 'director list validator accepted a missing items field'
+    } catch { Assert ($_.Exception.Message -match 'needs role, number and items') 'director list schema validation' }
     $card = "## Request`nfilled`n## Plan`nfilled`n## Go`nfilled`n## Check`nfilled`n## Hand test`nfilled`n"
     Assert (@(Get-CardSectionProblems $card).Count -eq 0) 'filled card'
     Assert (@(Get-CardSectionProblems ($card -replace '## Plan\nfilled', '## Plan`n<missing>')).Count -eq 1) 'unfilled card'
     Assert (@(Get-CardSectionProblems ($card -replace '## Check\nfilled', "## Check`nask the user")).Count -eq 1) 'open question'
-    $director = Get-ReadyDirector 'Director: Loop Hub 5 local_abc123' 'Loop1-test'
-    Assert ($director.Title -eq 'Loop Hub 5' -and $director.Id -eq 'local_abc123' -and -not $director.Fallback) 'director link'
-    $director = Get-ReadyDirector 'Director: Loop Hub 5' 'Loop1-test'
-    Assert ($director.Title -eq 'Loop Hub 5' -and $director.Id -eq '' -and $director.Fallback) 'title-only director fallback'
-    $director = Get-ReadyDirector 'Parent: Example Parent' 'A1-test'
-    Assert ($director.Title -eq 'Example Parent' -and $director.Fallback) 'parent fallback'
-    Assert ((Get-ReadyDirector '' 'A1-test').Title -eq 'Master 8') 'director prefix fallback'
+    $director = Get-ReadyDirector 'Director: Loop Hub 37 local_abc123' 'A1-test' $root $committedPath
+    Assert ($director.Title -eq 'Loop Hub 37' -and $director.Id -eq 'local_abc123' -and -not $director.Fallback) 'current card director wins over prefix owner'
+    $director = Get-ReadyDirector 'Director: Loop Hub 37' 'Loop1-test' $root $committedPath
+    Assert ($director.Title -eq 'Loop Hub 37' -and $director.Id -eq '' -and $director.Fallback) 'title-only current director fallback'
+    $director = Get-ReadyDirector 'Director: Loop Hub 6 local_abc123' 'A1-test' $root $committedPath
+    Assert ($director.Title -eq 'Loop Hub 37' -and $director.Id -eq '' -and $director.Fallback) 'stale card director resolves its role and drops session id'
+    $director = Get-ReadyDirector 'Parent: Example Parent' 'A1-test' $root $committedPath
+    Assert ($director.Title -eq 'Master 38' -and $director.Fallback) 'parent falls back to prefix owner'
+    Assert ((Get-ReadyDirector '' 'A1-test' $root $committedPath).Title -eq 'Master 38') 'director prefix fallback'
+    Assert ((Get-ReadyDirector '' 'Other1-test' $root $committedPath).Missing) 'ownerless prefix is reported as missing'
     Write-HookError 'test.ps1' "failure`nline" $root
     Assert ((Get-Content (Join-Path $root 'build/hook-errors.log') -Raw) -match 'test\.ps1\tfailure line') 'hook error log'
     $blocked = Join-Path $root 'not-a-directory'; [IO.File]::WriteAllText($blocked, 'x')

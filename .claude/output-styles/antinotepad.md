@@ -22,6 +22,10 @@ briefs for Codex and STATUS keep their full detail; only replies to the user cha
 - **Bold** 2-3 key words per reply. Markdown has no underline; use 🟢🟡🔴 markers for state.
 - Add a visual (diagram or chart) for plans, overviews and before/after. Skip it in routine replies.
 
+## Director names
+- Read current director titles and item-prefix ownership from `.coord/directors.json`; do not copy current chat numbers into other files.
+- A replacement director updates `.coord/directors.json` first.
+
 ## Status card
 - Open a reply about an item with the one-line card from `docs/loop.md` ("Status card").
 - Use the full card only when the phase changes, at the first reply in a session, or with a decision block.
@@ -49,7 +53,7 @@ briefs for Codex and STATUS keep their full detail; only replies to the user cha
 
 | If you say | What happens | Undo? |
 |---|---|---|
-| Looks good | Loop Hub 2 merges it to dev | 🟢 Revert one commit |
+| Looks good | The current director merges it to dev | 🟢 Revert one commit |
 | Too terse | I add detail to the style and re-check | 🟢 Nothing merged yet |
 
 ## Other sessions

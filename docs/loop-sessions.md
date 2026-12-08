@@ -22,9 +22,9 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 
 ## Sessions: master, sub-sessions, names (user, 2026-10-29)
 
-- **The picture** (user, 2026-10-30): the user is the CEO; masters are directors, one per area (today three live
-  directors: Master 8 for app and design, Loop Hub 5 for `Loop`, `T` and `L`, Roadmap Hub 2 for the roadmap; earlier masters
-  are closed); sub-sessions are managers who hire Codex for one item or phase and let it go when done. It is a guide,
+- **The picture** (user, 2026-10-30): the user is the CEO; masters are directors, one per area; sub-sessions are managers
+  who hire Codex for one item or phase and let it go when done. Current director titles and item-prefix ownership live in
+  `.coord/directors.json`; earlier masters are closed. It is a guide,
   not a wall: the user talks to either level directly. Testing an item or changing its scope goes to its sub-session;
   backlog and cross-item matters go to the master. Assume the master always finds out; it may give
   its view through the sub-session but does not override what the user asked there.
@@ -39,8 +39,8 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
 - **Need-to-know updates, after the task, or ask the user.** No in-process updates. A director finishes its task first,
   then decides whether others need an update, or asks the user. User: "Not everything needs to be told to them as ill
   ask them to self update and catch up, unless something im working on really impacts heavily on their domain."
-- **Live directors:** Master 8 (app and design, owns STATUS), Loop Hub 5 (`Loop`, `T`, `L`), Roadmap Hub 2 (roadmap).
-  Earlier masters are closed.
+- **Director register:** `.coord/directors.json` is the shared source for current director roles, chat numbers and owned
+  item prefixes. A replacement director updates the list first; the working copy is read before its committed fallback.
 - **Master notes:** each master keeps `.coord/directors/<slug>.md` (gitignored; slug from its name): its role, open
   threads, decisions waiting on the user, linked sub-sessions, and where it left off. It updates the file when a
   decision is made, not later. After a context compaction a `SessionStart` hook (`tools/director-notes.ps1`) prints only the active director's
@@ -49,7 +49,7 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
   higher than the last of its role (STATUS "Working rules" names the current one), vX.Y.Z the loop version above
   (written `LPv5.4.0` so it never reads as a `Loop` item ID), the slug the remaining work it was opened for. When a
   merged item bumps the loop version, the merging director updates STATUS and renames all three live director chats to
-  the new `LP<vX.Y.Z>` (user, 2026-11-06: "propogate the versions to yourself, master4 and roadmap"). Example: `Master 4 · LPv5.4.0 · design-tokens`.
+  the new `LP<vX.Y.Z>` (user, 2026-11-06: "propogate the versions to yourself, master4 and roadmap"). Example: `Master <number> · LPv5.4.0 · design-tokens`.
 - **One item chat per item** (v5.4.0; user, 2026-11-12: too many hops and two sets of buttons): one item, one worktree,
   a brief that names its done condition. It does Findings through hand test, sets the tier on the item's row, and the
   user answers it. A second chat only if it sat idle over an hour with a large context, or on the user's
@@ -85,7 +85,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 - **One asker:** the user answers the item chat; it shows next-step buttons only for its own item decisions. The director asks only about merges, releases, rule changes and cross-item matters. Decisions are recorded verbatim.
 
 #### Loop version
-**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and live director names.
+**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and the live director names recorded in `.coord/directors.json`; a replacement director updates that list first.
 
 #### Side tasks
 - **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.

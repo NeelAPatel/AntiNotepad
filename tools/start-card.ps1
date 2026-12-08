@@ -25,7 +25,10 @@ function Get-StartCard([string]$Cwd, [string]$Root, [string]$Item = '') {
         }
     }
     "START CARD: $role$(if ($id) { " ($id)" })"
-    if ($role -eq 'director') { 'Title: use the director role/version naming rule in docs/loop-sessions.md.' }
+    if ($role -eq 'director') {
+        'Title: use the director role/version naming rule in docs/loop-sessions.md.'
+        'Replacement director: update .coord/directors.json first; it owns current titles and item prefixes.'
+    }
     else { 'Title: set and update it with the item row and phase; follow title-hint.' }
     $merge
     'Codex implements; item chat briefs and checks. Codex checks are offline.'
@@ -34,7 +37,7 @@ function Get-StartCard([string]$Cwd, [string]$Root, [string]$Item = '') {
 if ($SelfTest) {
     try {
         $x = @(Get-StartCard 'C:/repo' 'C:/repo')
-        if ($x.Count -ge 25 -or $x[0] -ne 'START CARD: director' -or $x[1] -ne 'Title: use the director role/version naming rule in docs/loop-sessions.md.') { throw 'director card failed' }
+        if ($x.Count -ge 25 -or $x[0] -ne 'START CARD: director' -or $x[1] -ne 'Title: use the director role/version naming rule in docs/loop-sessions.md.' -or $x[2] -ne 'Replacement director: update .coord/directors.json first; it owns current titles and item prefixes.') { throw 'director card or replacement-director instruction failed' }
         $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('start-card-' + [guid]::NewGuid().ToString('N'))
         try {
             [void](New-Item -ItemType Directory -Path (Join-Path $testRoot '.coord') -Force)
