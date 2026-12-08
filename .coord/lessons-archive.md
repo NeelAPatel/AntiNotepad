@@ -194,6 +194,11 @@ Umbrella item whose children merge into the umbrella branch before the director 
 ## Moved 2026-12-08: Misses
 | 2026-12-06 | T30-headless-visual-selftest | Merge (preflight) | test | merge-preflight | item chat gate | new exit-fade check had a 300 ms deadline and failed on a stalled clean build though it passed in the worktree; run a new timing check from a clean build several times before READY | - |
 | 2026-12-06 | Loop31-codex-launch-preview | Check (Codex review) | code | codex-review | brief | guessing a brief's card from its file name failed three rounds (suffix strip ate real names); give briefs an explicit `Card:` line instead of guessing | Card line in brief templates |
+| 2026-12-07 | Loop32-chat-start-rule | Check | code | item chat diff read | Plan | loosely worded plan line gave a stray word and a lost opt-out; state the exact new line in the card | - |
+| 2026-12-07 | Loop39-chat-size-guard | Check (Codex review) | code | codex-review | codex-review | parallel calls lost refused messages and a large log beat the hook timeout; brief shared-state and timing cases up front | - |
+| 2026-12-07 | Loop39-chat-size-guard | Check (live test) | plan | live test | self-test | spec did not cover a chat with no log yet, so a new chat showed a false error; run one live turn before review | - |
+| 2026-12-07 | Loop42-checks-by-changed-files | Build | plan | Codex report | Plan | card said never launch yet required a full gate; say which side runs it | - |
+| 2026-12-07 | Loop42-checks-by-changed-files | Approve | judgment | approve.ps1 | - | user override ("Yes, override"): shared merge-preflight.ps1 with parked Loop33, which has no paused exemption | - |
 
 ## Moved 2026-12-08: Scores
 | 2026-12-05 | A39-modularity-audit | Medium | per child (A39d stage 1 reworked; see child cards) | 0 | children: A39a, A39d accept; A39c waived (user); no umbrella review | A39c, A39d accept (nits fixed) | 0 | - |
@@ -201,3 +206,7 @@ Umbrella item whose children merge into the umbrella branch before the director 
 | 2026-12-06 | T30-headless-visual-selftest | Medium | 1 (b5 review fix, then deadline fix) | 0 | 2 | - | 0 | - |
 | 2026-12-06 | Loop31-codex-launch-preview | Medium | 5 (r2-r6: review findings, then explicit Card line) | 0 | 6 | - | 0 | - |
 | 2026-12-06 | Loop29-ready-hook | Medium | 1 (r2: stamp write best effort, wrong-worktree call keeps stamp) | 0 | 2 | - | 0 | - |
+| 2026-12-07 | Loop32-chat-start-rule | Low | 1 (r2: wording) | 0 | - | - | 0 | - |
+| 2026-12-07 | Loop42-checks-by-changed-files | Medium | 0 | 0 | 0 | - | 0 | - |
+| 2026-12-07 | Loop40-director-chat-limits | Low | 0 | 0 | - | - | 0 | - |
+| 2026-12-07 | Loop39-chat-size-guard | Medium | 1 (r2: lost messages, timeout, five check findings) | 0 | 3 major, 1 minor | - | 0 | - |

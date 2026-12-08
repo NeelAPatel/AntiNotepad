@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop44b-1-run-report | Plan-for-approval table, run progress, trouble alerts that never stop a run, short result, usage shown as left | Medium | Medium | done |
 | Loop44a-directors-table | One directors list; retired directors cannot merge; right refusal wording (replaces Loop35) | Medium | Medium | done |
 | Loop42-checks-by-changed-files | Loop-only changes skip build, self-test and app launch; app inputs and unknown changes run everything | Medium | Small | done |
 | Loop40-director-chat-limits | Chat-size blocks removed (no refused messages or denied tools); one warning line from 160k stays | Low | Small | done |
