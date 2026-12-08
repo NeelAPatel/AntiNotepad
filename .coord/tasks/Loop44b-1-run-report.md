@@ -84,7 +84,7 @@ Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list
 - Runs: terra (ended early, 3 of 5 steps not started); r2 gpt-6-luna xhigh (built the rest); r3 gpt-6.1-terra medium (user's choice; fixed five bugs found by probing r2 with a real recorded feed: no silence alert, usage always unknown, times off by the UTC offset, repeat alert on every restart, watcher quitting on an older log).
 - Item chat, 2026-12-08, after r3: `bash -n`, both `-SelfTest`, offline gate pass; probes on the real recording and on watcher cases pass; wrapper run end to end with a fake `codex` (silence alert while the run continued, ticks, "incomplete", one result per tier on limits).
 - Known gaps: a watcher started after its run ended waits for the next run instead of exiting; status marks print garbled when piped. `/deslop` not run; folded into the review.
-- Codex review: pending the user's OK.
+- Codex review (user: "Yes run review"; gpt-6.1-terra medium, read-only, first real run of the new tools): table, step ticks 3/3, short result and quiet watcher exit worked on real output. Findings: failover log has no exit record (high); missing feed reports "finished", restored file not listed, watcher never exits after a finished run (medium); state files left, garbled marks (low). Item chat adds: run number counts only the exact task name; goal cell cut off. Fix round: pending the user's OK.
 
 ## Hand test
 <pending>
