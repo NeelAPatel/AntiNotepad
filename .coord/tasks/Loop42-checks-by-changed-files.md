@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB.
 
 Tier: Medium · changes what the merge checks prove
-State: approved
+State: accepted
 Branch: `chore/Loop42-checks-by-changed-files` in `.claude/worktrees/chore/Loop42-checks-by-changed-files` (created at Approve)
 Overrides: Approve file-overlap check (shared `tools/merge-preflight.ps1` with parked Loop33); user, 2026-12-07: "Yes, override"
 Director: Loop Hub 6 local_6e1dee4c-d5ef-42c1-a590-52e274da751f
@@ -71,7 +71,15 @@ Work folder: `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.claude\worktrees\c
 - Report: `.coord/reports/Loop42-checks-by-changed-files.md`, with "Change list", "Behavior changes", "Plan deviations".
 
 ## Check
-<pending>
+Verdict: accepted
+- Full gate PASS at the build commit (item chat); app-inputs, preflight self-tests and umbrella mock 12/12 PASS.
+- Clone cases (dotnet removed): loop-only for docs, `.coord`, docs merge re-gate; full for product, move out of product, shortcuts doc, check script, `-Full`, plain gate on dev, app merge re-gate.
+- Justified: umbrella mock expectations updated; it already failed on dev (brief missing row).
+- Codex review (Sol medium): VERDICT accept, no proven findings. codex-use-check: no warnings.
+- Bounds check: within plan; no product, CI, ready-stamp or merge-guard change.
+- Noticed (proposal): self-test windows are visible for app items; hide them off screen (product change, own item).
+- Tidy-up: card, build and check commits; branch up to date with dev.
+- Misses: Build | plan | Codex report | Plan | card said never launch yet required a full gate; say which side runs it.
 
 ## Hand test
-<pending>
+Not visible (loop tooling); no hand test needed. The next loop-only item is the live check.
