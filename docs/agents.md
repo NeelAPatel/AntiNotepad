@@ -73,7 +73,7 @@ around it).
 - Directors spawn the project role `lens_reviewer` (`.codex/agents/lens-reviewer.toml`) before reporting. Codex loads
   project `.codex/` only for trusted folders; a worktree outside the repo folder may need trusting once.
 - Codex cannot write to `.git` in its sandbox: it never commits; the Claude session reviews and commits.
-- Codex never launches or kills AntiNotepad; it builds into `build/<task>-check`, runs `--selftest` there, then deletes that folder.
+- Codex never launches or kills AntiNotepad; for app inputs it builds into `build/<task>-check`, runs `--selftest` there, then deletes that folder. Loop-only changes use the gate and may skip app checks.
 - Builds need `AVALONIA_TELEMETRY_OPTOUT=1` inside the sandbox.
 
 ## Reporting to the user

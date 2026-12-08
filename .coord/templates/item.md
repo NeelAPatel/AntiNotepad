@@ -43,9 +43,9 @@ Only these files may change (exact paths; `tools/gate.ps1` reads this list). Oth
 ## For Codex
 Role: <quick | terra | worker | director> (`docs/agents.md`), because <reason>. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
 - Build exactly the Plan's "After" for the Files above; no drive-by changes. If the Findings are wrong, stop and report that.
-- Build into `build/<ID-slug>-check` with `AVALONIA_TELEMETRY_OPTOUT=1`, run `--selftest`, delete the folder. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug> -Offline`.
+- For app inputs, build into `build/<ID-slug>-check` with `AVALONIA_TELEMETRY_OPTOUT=1`, run `--selftest`, delete the folder. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug> -Offline`.
 - Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline checks only (no ports, servers, browser).
-- Done means: <observable result from "After">; the Plan's tests exist and pass; build 0 warnings, `SELFTEST PASS`, gate passes.
+- Done means: <observable result from "After">; the Plan's tests exist and pass; gate passes; app inputs require build 0 warnings and `SELFTEST PASS`, while loop-only checks may show SKIP - loop-only.
 - Director role: run the `lens_reviewer` agent on your diff and fix what it proves; workers apply the same checklist.
 
 Report `.coord/reports/<ID-slug>.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan line`); 3 Behavior changes (public results, shared state, timing, defaults; "None" only if true); 4 Out-of-scope files; 5 Plan deviations; 6 Contracts; 7 Lens review; 8 Checks run; 9 Hand checks for the user.

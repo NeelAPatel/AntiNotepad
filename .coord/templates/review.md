@@ -14,7 +14,7 @@ Tier: <Medium | High>
 - Diff: `git diff <base>...HEAD -- product` plus uncommitted changes (`git diff -- product`)
 
 ## Do
-Follow `.agents/skills/lens-review/SKILL.md` exactly, including the plan-bounds item. You may build into
+Follow `.agents/skills/lens-review/SKILL.md` exactly, including the plan-bounds item. For app inputs you may build into
 `build/<ID-slug>-review` and run `--selftest`, or add a temporary probe there to prove a finding; delete that folder
 after. Never change files under `product/`.
 
