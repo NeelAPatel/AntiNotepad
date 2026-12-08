@@ -190,6 +190,9 @@ function Write-Status($data) {
     }
     $command = if ($data.Meta.current_command) { One-Line $data.Meta.current_command } else { 'none' }
     Write-Output ('Current command: {0}; last event: {1:N1} min ago' -f $command,$age)
+    # Without this an ended run reads as halted, because its last event only gets older.
+    if ($data.Meta.completed) { Write-Output ('Run: ended {0:N1} min ago, exit {1} (the result has the verdict)' -f $age,$data.Meta.exit_code) }
+    else { Write-Output 'Run: no end recorded yet (still running, or killed without writing one)' }
 }
 function Write-ResultCore([string]$LogPath) {
     $data = Get-EventData $LogPath
@@ -339,6 +342,9 @@ if ($SelfTest) {
         $status = @(Write-Status $parsed) -join "`n"
         if ($status -notmatch 'alpha' -or $status -notmatch 'Current command') { throw 'Status table/current command missing.' }
         if ($status -notmatch '\| x 1 \|' -or $status -notmatch '\| > 2 \|' -or $status -match '[^\x00-\x7f]') { throw 'Status marks must survive ASCII output.' }
+        if ($status -notmatch '(?m)^Run: ended \d+\.\d min ago, exit 1\b') { throw 'Status of an ended run does not say it ended.' }
+        $parsed.Meta.completed = $false
+        if ((@(Write-Status $parsed) -join "`n") -notmatch '(?m)^Run: no end recorded yet') { throw 'Status of an open run claims an end.' }
         $result = @(Write-Result $log) -join "`n"
         if ($result -notmatch 'Verdict: failed' -or $result -notmatch 'Unticked steps: 2 beta' -or $result -notmatch 'Should I continue\?' -or $result -notmatch 'Codex usage left: 5h 80% left' -or $result -notmatch 'weekly 65% left') { throw 'Result fields or remaining-usage conversion missing.' }
         $ExitCode = 0; $incomplete = @(Write-Result $log) -join "`n"

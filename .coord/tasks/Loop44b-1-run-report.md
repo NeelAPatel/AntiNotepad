@@ -88,6 +88,7 @@ Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list
 - Left after r4: preview usage reads "unknown" when the newest Codex session file has no reading yet (seen once); a watcher gives up on a relaunch of a finished task if the new log takes over 5 s (launch check measured 0.5 s); with no log at all it waits.
 - No second review of r4.
 - Usage "unknown" gap: fixed by the item chat (user: "Yes, you fix it", cheaper than a Codex round). Root cause: the preview read only the newest session file, and a just-started session has no reading (inferred; reproduced by a fixture, which failed before and passes after). Upstream: any Codex session starting. Downstream: the usage line shown before approval. Checked: both selftests, offline gate, live preview. Not checked: the live empty-file moment; no separate review.
+- Status now says whether the run ended (user: "Yes, add it", done by the item chat). Root cause: status showed only the age of the last event, so an ended run read as halted. Upstream: the wrapper's exit record. Downstream: the user's Level 1 and 2 checks. Checked: new selftest case (failed before, passes after), both selftests, offline gate, the real review log. Not checked: no separate review.
 - Simulated runs with a fake `codex` (2026-12-08): silence alert, repeated-failure alert (run kept going), crash (verdict failed, exit 101), incomplete, limit failover.
 
 ## Hand test
