@@ -40,6 +40,11 @@ Only these files may change (exact paths; `tools/gate.ps1` reads this list). Oth
 ## Approve
 <The user's answer, verbatim, with the date.>
 
+## Steps
+| Set | Part | Step | Who | What | Done when |
+|---|---|---|---|---|---|
+| 1 | A | 1 | main | <work> | <observable result> |
+
 ## For Codex
 Role: <quick | terra | worker | director> (`docs/agents.md`), because <reason>. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
 - Build exactly the Plan's "After" for the Files above; no drive-by changes. If the Findings are wrong, stop and report that.

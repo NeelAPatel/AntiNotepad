@@ -8,6 +8,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
 role="${1:?role: quick|worker|terra|director|backup|reviewer}"; task="${2:?task id, e.g. Loop24-loop-check-fixes}"; file="${3:?task file}"; shift 3
 EXTRA=("$@")
+BRIEF_SOURCE="$(cd "$(dirname "$file")" && pwd -W)/$(basename "$file")"
 NETWORK_ARGS=()
 if [[ "${CODEX_NETWORK:-0}" == 1 ]]; then NETWORK_ARGS=(-c sandbox_workspace_write.network_access=true); fi
 SANDBOX="${CODEX_SANDBOX-workspace-write}"
@@ -39,7 +40,8 @@ tier "$role" >/dev/null || { echo "unknown role $role (expected quick|worker|ter
 
 if [[ "${CODEX_DRY:-0}" != 1 ]]; then
   brief_copy="$(mktemp "${TMPDIR:-/tmp}/codex-brief.XXXXXXXX")" || exit 3
-  trap 'rm -f -- "$brief_copy"' EXIT
+  before_file=""
+  trap 'rm -f -- "$brief_copy" ${before_file:+"$before_file"}' EXIT
   cp -- "$file" "$brief_copy" || { echo "Launch refused: cannot copy brief." >&2; exit 3; }
   file="$brief_copy"
   encoded_args=(); encoded='x'
@@ -50,24 +52,66 @@ if [[ "${CODEX_DRY:-0}" != 1 ]]; then
   CODEX_WORKDIR="$WORKDIR" pwsh -NoProfile -File "$ROOT/.coord/tools/codex-preview.ps1" check "$role" "$task" "$file" "${encoded_args[@]}" || {
     echo "Launch refused: show the preview, get the user's yes, then run ok for this brief." >&2; exit 3;
   }
+  # Keep approved bytes intact for the fingerprint check; add progress instructions afterward.
+  step_list="$(awk -F'|' '
+    /^## Steps[[:space:]]*$/ { inside=1; next }
+    /^## / { if (inside) exit }
+    inside && $4 ~ /^[[:space:]]*[0-9]+[[:space:]]*$/ { gsub(/[[:space:]]/, "", $4); print $4 }
+  ' "$file" | sort -nu | paste -sd, -)"
+  [ -n "$step_list" ] || step_list=1
+  printf '\n\n## Required progress markers\nFor each numbered step below, print [STEP n START] when you begin it and [STEP n DONE] only when it is complete. Put the markers in your progress message. Steps: %s. If the brief has no Steps table, treat step 1 as the whole brief.\n' "$step_list" >> "$file"
+  before_file="$(mktemp "${TMPDIR:-/tmp}/codex-before.XXXXXXXX")" || exit 3
+  git -C "$WORKDIR" status --porcelain=v1 -uall 2>/dev/null | while IFS= read -r status; do
+    path="${status:3}"
+    if [[ "$path" == *' -> '* ]]; then path="${path##* -> }"; fi
+    path="${path#\"}"; path="${path%\"}"
+    hash="$(git -C "$WORKDIR" hash-object -- "$path" 2>/dev/null || printf missing)"
+    printf '%s\t%s\n' "$path" "$hash"
+  done > "$before_file"
 fi
 
+json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+failover_count=0
+write_result() {
+  local r="$1" rc="$2" result="$LOGS/$task.$1.result.md"
+  local timeout_arg=()
+  [ "$rc" -eq 124 ] && timeout_arg=(-Timeout)
+  printf '%s\n' "--- run result: $task / $r ---"
+  if [ -n "${before_file:-}" ]; then
+    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" result "$task" "$r" -ExitCode "$rc" -Failovers "$failover_count" "${timeout_arg[@]}" -BeforeFile "$before_file" | tee "$result"
+  else
+    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" result "$task" "$r" -ExitCode "$rc" -Failovers "$failover_count" "${timeout_arg[@]}" | tee "$result"
+  fi
+}
+finish_run() {
+  local r="$1" rc="$2" log="$LOGS/$task.$1.log" ended
+  ended="$(date -u +%FT%TZ)"
+  printf '{"type":"codex_wrapper.exit","task":"%s","role":"%s","ended":"%s","exit_code":%s}\n' \
+    "$(json_escape "$task")" "$(json_escape "$r")" "$ended" "$rc" >> "$log"
+  write_result "$r" "$rc"
+}
+
 attempt() {  # $1=role -> 0 ok, 4 limit-type failure (try next tier), else codex exit code
-  local r="$1" model effort log out start rc
+  local r="$1" model effort log out start rc started
   read -r model effort <<<"$(tier "$r")"
   log="$LOGS/$task.$r.log"; out="$LOGS/$task.$r.last.md"
   echo "PLAN: role=$r model=$model effort=$effort sandbox=$SANDBOX workdir=$WORKDIR task=$file log=$log report=$out timeout=${TMIN}m ${NETWORK_ARGS[*]}"
   [ "${CODEX_DRY:-0}" = 1 ] && return 0
   start=$(date +%s)
+  started="$(date -u +%FT%TZ)"
+  printf '{"type":"codex_wrapper.start","task":"%s","role":"%s","brief":"%s","workdir":"%s","started":"%s","run_id":"%s"}\n' \
+    "$(json_escape "$task")" "$(json_escape "$r")" "$(json_escape "$BRIEF_SOURCE")" "$(json_escape "$WORKDIR")" "$started" "$$-$RANDOM" > "$log"
   [ -n "${CODEX_TRACE:-}" ] && set -x
   # ANTINOTEPAD_CODEX lets the user's shell profile skip prompt setup (starship) in Codex's own commands.
-  ANTINOTEPAD_CODEX=1 timeout "${TMIN}m" codex exec -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="unelevated"' \
-    "${NETWORK_ARGS[@]}" -C "$WORKDIR" --sandbox "$SANDBOX" --output-last-message "$out" "${EXTRA[@]}" - < "$file" > "$log" 2>&1
+  ANTINOTEPAD_CODEX=1 timeout "${TMIN}m" codex exec --json -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="unelevated"' \
+    "${NETWORK_ARGS[@]}" -C "$WORKDIR" --sandbox "$SANDBOX" --output-last-message "$out" "${EXTRA[@]}" - < "$file" >> "$log" 2>&1
   rc=$?
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%ss\n' "$TAG" "$(date +%FT%T)" "$r" "$model" "$task" "exit=$rc" "$(( $(date +%s) - start ))" >> "$LEDGER"
   [ $rc -eq 0 ] && return 0
   [ $rc -eq 124 ] && { echo "TIMEOUT after ${TMIN}m ($r)" >&2; return 124; }
-  grep -qiE "usage limit|rate limit|quota|model is at capacity|try again (at|in)|limit reached" "$log" && return 4
+  if grep -qiE "usage limit|rate limit|quota|model is at capacity|try again (at|in)|limit reached" "$log"; then
+    return 4
+  fi
   return $rc
 }
 
@@ -75,9 +119,10 @@ r="$role"
 while :; do
   attempt "$r"; rc=$?
   case $rc in
-    0) echo "DONE via $r. Last message: $LOGS/$task.$r.last.md  Log: $LOGS/$task.$r.log"; exit 0;;
-    4) n="$(next "$r")"; [ -z "$n" ] && { echo "STOP: no further tier after $r (rc=$rc). Write HANDOFF.md, do not loop." >&2; exit $rc; }
-         echo "FAILOVER: $r -> $n" >&2; r="$n";;
-    *) echo "FAIL: $r exit=$rc. Not retrying (see log). Revert or fix manually." >&2; exit $rc;;
+    0) [ "${CODEX_DRY:-0}" = 1 ] || finish_run "$r" "$rc"; echo "DONE via $r. Last message: $LOGS/$task.$r.last.md  Log: $LOGS/$task.$r.log"; exit 0;;
+    4) n="$(next "$r")"; [ -z "$n" ] && { finish_run "$r" "$rc"; echo "STOP: no further tier after $r (rc=$rc). Write HANDOFF.md, do not loop." >&2; exit $rc; }
+         write_result "$r" "$rc"
+         echo "FAILOVER: $r -> $n" >&2; failover_count=$((failover_count + 1)); r="$n";;
+    *) finish_run "$r" "$rc"; echo "FAIL: $r exit=$rc. Not retrying (see log). Revert or fix manually." >&2; exit $rc;;
   esac
 done

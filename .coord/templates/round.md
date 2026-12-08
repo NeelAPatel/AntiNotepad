@@ -25,4 +25,9 @@ Offline checks only (`docs/agents.md`, "What Codex can and cannot check").
 - <observable result>
 - For app inputs, build 0 warnings and `SELFTEST PASS`; loop-only checks may show SKIP - loop-only. `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug>-rN -Offline` passes.
 
+## Steps
+| Set | Part | Step | Who | What | Done when |
+|---|---|---|---|---|---|
+| 1 | A | 1 | main | <work> | <observable result> |
+
 Report: `.coord/reports/<ID-slug>-rN.md`, in the card's report format.
