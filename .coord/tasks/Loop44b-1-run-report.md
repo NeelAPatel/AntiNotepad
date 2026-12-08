@@ -92,4 +92,4 @@ Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list
 - Simulated runs with a fake `codex` (2026-12-08): silence alert, repeated-failure alert (run kept going), crash (verdict failed, exit 101), incomplete, limit failover.
 
 ## Hand test
-<pending>
+User, 2026-12-08, after seeing the four views on real and simulated runs (and the added "run ended" line), to "does the hand test pass, for all four asks?": "Passes"
