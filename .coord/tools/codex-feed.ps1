@@ -70,7 +70,6 @@ function Get-EventData {
         $event = $null
         try { $event = $line | ConvertFrom-Json -DateKind String -Depth 100 -ErrorAction Stop } catch { continue }
         $kind = [string]$event.type
-        $payload = $event
         if ($kind -eq 'codex_wrapper.start') {
             $meta.run_id = [string]$event.run_id; $meta.brief = [string]$event.brief; $meta.workdir = [string]$event.workdir; $meta.started = [string]$event.started
             if ($event.task) { $meta.task = [string]$event.task }; if ($event.role) { $meta.role = [string]$event.role }
@@ -168,6 +167,11 @@ function Get-ChangedFiles([string]$Workdir, [string]$Snapshot) {
         if ($LASTEXITCODE -ne 0) { $hash = 'missing' }
         if (!$before.ContainsKey($path) -or $before[$path] -cne [string]$hash) { $changed += $path }
     }
+    foreach ($path in $before.Keys) {
+        $hash = git -C $Workdir hash-object -- $path 2>$null
+        if ($LASTEXITCODE -ne 0) { $hash = 'missing' }
+        if ($before[$path] -cne [string]$hash) { $changed += $path }
+    }
     return @($changed | Sort-Object -Unique)
 }
 function One-Line([string]$value, [int]$limit = 160) {
@@ -181,7 +185,7 @@ function Write-Status($data) {
     Write-Output "Status: $($data.Meta.task) / $($data.Meta.role); thread $($data.Meta.thread_id)"
     Write-Output "| Step | Who | Work | State |`n|---:|---|---|---|"
     foreach ($step in $data.Steps) {
-        $state = $data.StepState[[int]$step.number]; $mark = switch ($state) { 'done' { '✓' } 'started' { '▶' } default { ' ' } }
+        $state = $data.StepState[[int]$step.number]; $mark = switch ($state) { 'done' { 'x' } 'started' { '>' } default { ' ' } }
         Write-Output "| $mark $($step.number) | $($step.who) | $($step.what) | $state |"
     }
     $command = if ($data.Meta.current_command) { One-Line $data.Meta.current_command } else { 'none' }
@@ -191,14 +195,15 @@ function Write-ResultCore([string]$LogPath) {
     $data = Get-EventData $LogPath
     if ($ExitCode -ge 0) { $data.Meta.exit_code = $ExitCode; $data.Meta.completed = $true }
     $rc = $data.Meta.exit_code
+    $feedKnown = [bool]$data.Meta.started
     $unticked = @($data.Steps | Where-Object { $data.StepState[[int]$_.number] -ne 'done' })
-    if ($Timeout -or $rc -eq 124) { $verdict = 'timeout' } elseif ($null -ne $rc -and $rc -ne 0) { $verdict = 'failed' } elseif ($rc -eq 0 -and !$unticked.Count) { $verdict = 'finished' } else { $verdict = 'incomplete' }
+    if ($Timeout -or $rc -eq 124) { $verdict = 'timeout' } elseif ($null -ne $rc -and $rc -ne 0) { $verdict = 'failed' } elseif ($rc -eq 0 -and $feedKnown -and !$unticked.Count) { $verdict = 'finished' } else { $verdict = 'incomplete' }
     $start = $null; $end = [DateTimeOffset]::Now
     try { if ($data.Meta.started) { $start = [DateTimeOffset]::Parse($data.Meta.started) } } catch {}
     try { if ($data.Meta.ended) { $end = [DateTimeOffset]::Parse($data.Meta.ended) } } catch {}
     $duration = if ($start) { '{0:N1} min' -f ($end - $start).TotalMinutes } else { 'unknown' }
     Write-Output "Verdict: $verdict (exit $(if ($null -eq $rc) { 'unknown' } else { $rc }))"
-    if ($unticked.Count) { Write-Output ('Unticked steps: ' + (($unticked | ForEach-Object { "$($_.number) $($_.what)" }) -join '; ')) } else { Write-Output 'Unticked steps: none' }
+    if (!$feedKnown) { Write-Output 'Unticked steps: unknown (no feed)' } elseif ($unticked.Count) { Write-Output ('Unticked steps: ' + (($unticked | ForEach-Object { "$($_.number) $($_.what)" }) -join '; ')) } else { Write-Output 'Unticked steps: none' }
     $failures = @($data.Meta.failures | Group-Object { "$($_.command) [exit $($_.exit_code)]" } | ForEach-Object { "$($_.Name) x$($_.Count)" })
     Write-Output ('Failed commands: ' + $(if ($failures.Count) { $failures -join '; ' } else { 'none' }))
     $files = @(Get-ChangedFiles $data.Meta.workdir $BeforeFile)
@@ -210,17 +215,28 @@ function Write-ResultCore([string]$LogPath) {
     Write-Output ('Codex usage left: ' + (Get-UsageLeft ([string]$data.Meta.thread_id)))
 }
 function Write-Result([string]$LogPath) {
+    $data = Get-EventData $LogPath
+    if ($data.Meta.completed) { Remove-WatchState $data }
     @(Write-ResultCore $LogPath) | Select-Object -First 39 | ForEach-Object { One-Line ([string]$_) 2000 }
 }
+function Get-WatchStatePath($data) {
+    $identity = "$($data.Log)|$($data.Meta.started)|$($data.Meta.run_id)"
+    $key = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity)))
+    return Join-Path (Get-LogRoot) ".watch-$key.json"
+}
+function Remove-WatchState($data) {
+    Remove-Item -LiteralPath (Get-WatchStatePath $data) -Force -ErrorAction SilentlyContinue
+}
 function Watch-Run([string]$LogPath) {
-    $poll = 0; $selected = $null; $initial = @{}
+    $poll = 0; $selected = $null; $initial = @{}; $graceUntil = [DateTimeOffset]::UtcNow.AddSeconds(5)
     # A completed log present at startup belongs to a previous launch. Wait for a rewrite.
     foreach ($path in @(Get-TaskLogs $Task $Role)) {
         $d = Get-EventData $path
-        if ($d.Meta.completed) { $initial[$path] = (Get-Item -LiteralPath $path).LastWriteTimeUtc.Ticks }
+        if ($d.Meta.completed) { Remove-WatchState $d; $initial[$path] = (Get-Item -LiteralPath $path).LastWriteTimeUtc.Ticks }
     }
     while ($true) {
         $poll++
+        $active = $false
         $candidates = @(Get-TaskLogs $Task $Role)
         foreach ($path in $candidates) {
             $stamp = (Get-Item -LiteralPath $path).LastWriteTimeUtc.Ticks
@@ -231,11 +247,15 @@ function Watch-Run([string]$LogPath) {
         }
         if ($selected) {
             $data = $selected
-            if ($data.Meta.completed) { return }
-            $identity = "$($data.Log)|$($data.Meta.started)|$($data.Meta.run_id)"
-            $bytes = [Text.Encoding]::UTF8.GetBytes($identity)
-            $key = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-            $statePath = Join-Path (Get-LogRoot) ".watch-$key.json"
+            if ($data.Meta.completed) {
+                Remove-WatchState $data
+                $initial[$data.Log] = (Get-Item -LiteralPath $data.Log).LastWriteTimeUtc.Ticks
+                $graceUntil = [DateTimeOffset]::UtcNow.AddSeconds(5)
+                $selected = $null
+                continue
+            }
+            $active = $true
+            $statePath = Get-WatchStatePath $data
             $seen = @{}
             if (Test-Path -LiteralPath $statePath) {
                 try { $saved = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json; foreach ($v in $saved.seen) { $seen[[string]$v] = $true } } catch {}
@@ -266,8 +286,11 @@ function Watch-Run([string]$LogPath) {
             }
             $selected = $null
         }
+        if (!$active -and $initial.Count -gt 0 -and [DateTimeOffset]::UtcNow -ge $graceUntil) { return }
         if ($MaxPolls -gt 0 -and $poll -ge $MaxPolls) { return }
-        Start-Sleep -Seconds ([math]::Max(1, $PollSeconds))
+        $delay = [math]::Max(1, $PollSeconds)
+        if (!$active -and $initial.Count -gt 0) { $delay = [math]::Min($delay, 1) }
+        Start-Sleep -Seconds $delay
     }
 }
 
@@ -285,6 +308,13 @@ if ($SelfTest) {
         $snapshot = Join-Path $fixtureDir 'before.tsv'; [IO.File]::WriteAllText($snapshot,"already-dirty.txt`t$changedHash")
         [IO.File]::WriteAllText($changedPath,'changed during run')
         if (@(Get-ChangedFiles $test $snapshot) -notcontains 'already-dirty.txt') { throw 'Changed-file result missed a file that was already dirty.' }
+        git -C $test -c user.name=Fixture -c user.email=fixture@example.test add already-dirty.txt
+        git -C $test -c user.name=Fixture -c user.email=fixture@example.test commit -qm fixture
+        [IO.File]::WriteAllText($changedPath,'dirty before run')
+        $changedHash = [string](git -C $test hash-object -- $changedPath)
+        [IO.File]::WriteAllText($snapshot,"already-dirty.txt`t$changedHash")
+        [IO.File]::WriteAllText($changedPath,'changed during run')
+        if (@(Get-ChangedFiles $test $snapshot) -notcontains 'already-dirty.txt') { throw 'Restored tracked file was missed.' }
         $session = @{ type='event_msg'; timestamp=[DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); payload=@{ type='token_count'; rate_limits=@{ primary=@{ used_percent=20; resets_at=[DateTimeOffset]::Now.AddHours(2).ToUnixTimeSeconds() }; secondary=@{ used_percent=35; resets_at=[DateTimeOffset]::Now.AddDays(3).ToUnixTimeSeconds() } } } }
         [IO.File]::WriteAllText((Join-Path $sessionDir 'rollout-2026-01-01T00-00-00-fixture-thread.jsonl'),(ConvertTo-Json -InputObject $session -Compress -Depth 20))
         $env:CODEX_HOME = Join-Path $test '.codex'
@@ -308,10 +338,13 @@ if ($SelfTest) {
         if ($parsed.StepState[1] -ne 'done' -or $parsed.StepState[2] -ne 'started' -or $parsed.Meta.failures.Count -ne 2 -or $parsed.Meta.thread_id -ne 'fixture-thread') { throw 'Feed parsing, marker trust, or status state failed.' }
         $status = @(Write-Status $parsed) -join "`n"
         if ($status -notmatch 'alpha' -or $status -notmatch 'Current command') { throw 'Status table/current command missing.' }
+        if ($status -notmatch '\| x 1 \|' -or $status -notmatch '\| > 2 \|' -or $status -match '[^\x00-\x7f]') { throw 'Status marks must survive ASCII output.' }
         $result = @(Write-Result $log) -join "`n"
         if ($result -notmatch 'Verdict: failed' -or $result -notmatch 'Unticked steps: 2 beta' -or $result -notmatch 'Should I continue\?' -or $result -notmatch 'Codex usage left: 5h 80% left' -or $result -notmatch 'weekly 65% left') { throw 'Result fields or remaining-usage conversion missing.' }
         $ExitCode = 0; $incomplete = @(Write-Result $log) -join "`n"
         if ($incomplete -notmatch 'Verdict: incomplete' -or $incomplete -notmatch 'Unticked steps: 2 beta') { throw 'Exit zero with unticked steps was not reported as incomplete.' }
+        $missing = @(Write-Result (Join-Path $logDir 'missing.log')) -join "`n"
+        if ($missing -notmatch 'Verdict: incomplete' -or $missing -notmatch 'Unticked steps: unknown') { throw 'Missing feed reported as finished or known.' }
         $watchLog = Join-Path $logDir 'Loop44b-feed-watch.quick.log'
         $watchRows = @($rows | Select-Object -First 8 | ForEach-Object { ConvertTo-Json -InputObject $_ -Compress -Depth 20 })
         [IO.File]::WriteAllLines($watchLog, $watchRows)
@@ -385,6 +418,18 @@ if ($SelfTest) {
         $newRows = @((ConvertTo-Json -Compress @{type='codex_wrapper.start';started=$durationEnd;run_id='new-run'}), (ConvertTo-Json -Compress -Depth 10 @{type='item.completed';item=@{type='command_execution';command='new failure';exit_code=1}}), (ConvertTo-Json -Compress -Depth 10 @{type='item.completed';item=@{type='command_execution';command='new failure';exit_code=1}}))
         $job = Start-Job -ArgumentList $rewrite,([string[]]$newRows) -ScriptBlock { param($path,$lines) Start-Sleep -Seconds 2; [IO.File]::WriteAllLines($path,[string[]]$lines) }
         try { $MaxPolls=6; $rewritten=@(Watch-Run $rewrite) -join ''; if ($rewritten -notmatch '^ALERT: repeated command failure: new failure') { throw 'Watcher did not wait for the new log rewrite.' } } finally { Remove-Job $job -Force -ErrorAction SilentlyContinue }
+        $done = Get-EventData $rewrite
+        $state = Get-WatchStatePath $done
+        Add-Content $rewrite (ConvertTo-Json -Compress @{type='codex_wrapper.exit';ended=$durationEnd;exit_code=0})
+        $MaxPolls=0
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        if (@(Watch-Run $rewrite).Count -or $clock.Elapsed.TotalSeconds -gt 9 -or (Test-Path $state)) { throw 'Completed watcher did not exit quietly or clean state.' }
+        $Task='Loop44b-feed-fallback'; $Role=''; $first=Join-Path $logDir "$Task.terra.log"; $fallback=Join-Path $logDir "$Task.worker.log"
+        [IO.File]::WriteAllLines($first, @((ConvertTo-Json -Compress @{type='codex_wrapper.start';started=$durationStart}), (ConvertTo-Json -Compress @{type='codex_wrapper.exit';ended=$durationEnd;exit_code=4})))
+        $job = Start-Job -ArgumentList $fallback,([string[]]$newRows) -ScriptBlock { param($path,$lines) Start-Sleep -Seconds 2; [IO.File]::WriteAllLines($path,[string[]]$lines) }
+        try { $MaxPolls=7; if ((@(Watch-Run $first) -join '') -notmatch '^ALERT: repeated command failure: new failure') { throw 'Watcher missed fallback after completed tier.' } } finally { Remove-Job $job -Force -ErrorAction SilentlyContinue }
+        $wrapper = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'codex-run.sh'))
+        if ($wrapper -notmatch '(?s)4\) n=.*?finish_run "\$r" "\$rc".*?FAILOVER:') { throw 'Failover does not record the attempt exit.' }
         if ((@(Write-Result $log)).Count -ge 40) { throw 'Result exceeded line limit.' }
         Write-Output 'PASS: fixture status, trusted step markers, result, repeat and silence alerts, warning suppression'
     } finally {

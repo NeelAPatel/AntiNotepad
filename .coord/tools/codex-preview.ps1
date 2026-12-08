@@ -175,10 +175,11 @@ function UsageSummary {
 function MdCell([string]$value) { return ($value -replace '\|','\|').Replace("`r",' ').Replace("`n",' ') }
 function TimeEstimate($ctx) {
     $ledger = Join-Path $ctx.Main '.coord/logs/usage.tsv'; $times = @(); $itemRuns = 0
+    $item = $Task -replace '(?i)(-r[0-9]+|-audit|-plan|-review)$',''
     if (Test-Path -LiteralPath $ledger) {
         foreach ($row in [IO.File]::ReadLines($ledger)) {
             $v = $row -split "`t"
-            if ($v.Count -ge 7 -and $v[4] -eq $Task) { $itemRuns++ }
+            if ($v.Count -ge 7 -and $v[4] -match ('^' + [regex]::Escape($item) + '(-r[0-9]+|-audit|-plan|-review)?$')) { $itemRuns++ }
             if ($v.Count -ge 7 -and $v[2] -eq $Role -and $v[6] -match '^(\d+)s$') { $times += [int]$Matches[1] }
         }
     }
@@ -204,8 +205,6 @@ function Run {
         }
         'preview' {
             $goal = [regex]::Match($ctx.Plan, '(?im)^-\s*\*\*After:\*\*\s*(.+)$').Groups[1].Value
-            $goal = ($goal -split '(?<=\.)\s+', 2)[0]
-            if ($goal.Length -gt 160) { $goal = $goal.Substring(0, 160) }
             $must = [regex]::Match($ctx.Plan, '(?im)^-\s*\*\*Must not change:\*\*\s*(.+)$').Groups[1].Value
             if ($ctx.ReadOnlyTask -and !$goal) { $goal = 'Read-only task; see brief' }
             if ($ctx.ReadOnlyTask -and !$must) { $must = 'See brief and parent card' }
@@ -260,6 +259,9 @@ if ($SelfTest) {
         $Mode='preview'; $baseHash=(Context).Hash; $preview = @(Run); $previewText=$preview -join "`n"
         if ($preview[0] -cne '## Plan for approval' -or $preview[-1] -notmatch '^Fingerprint: ') { throw 'Approval heading or final fingerprint is missing.' }
         if ($previewText -notmatch '\| Run number for this item \| 2 \|' -or $previewText -notmatch '5h: 80% left' -or $previewText -notmatch 'weekly: 65% left' -or $previewText -notmatch 'record age [12] min') { throw 'Run number or remaining-usage summary is wrong.' }
+        if ($previewText -notmatch 'First sentence\. Second sentence\.') { throw 'Goal was truncated.' }
+        foreach ($name in @('Loop24-loop-check-fixes','Loop24-loop-check-fixes-r3','Loop24-loop-check-fixes-audit','Loop24-loop-check-fixes-plan','Loop24-loop-check-fixes-review','Loop24-loop-check-fixes-other')) { Add-Content (Join-Path $test '.coord/logs/usage.tsv') "d`tdate`tquick`tmodel`t$name`texit=0`t1s" }
+        if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Item run count included another item or missed a round.' }
         if ($previewText -notmatch '\| 1 \| A \| 1 \| main \| parse \| output exists \|') { throw 'Steps table was not rendered.' }
         if ((Context).Hash -cne $baseHash) { throw 'Preview changed fingerprint inputs.' }
         $Mode='ok'; $Said='yes'; Run | Out-Null; $Mode='check'; Run | Out-Null

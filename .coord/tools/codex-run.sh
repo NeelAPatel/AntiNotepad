@@ -121,7 +121,7 @@ while :; do
   case $rc in
     0) [ "${CODEX_DRY:-0}" = 1 ] || finish_run "$r" "$rc"; echo "DONE via $r. Last message: $LOGS/$task.$r.last.md  Log: $LOGS/$task.$r.log"; exit 0;;
     4) n="$(next "$r")"; [ -z "$n" ] && { finish_run "$r" "$rc"; echo "STOP: no further tier after $r (rc=$rc). Write HANDOFF.md, do not loop." >&2; exit $rc; }
-         write_result "$r" "$rc"
+         finish_run "$r" "$rc"
          echo "FAILOVER: $r -> $n" >&2; failover_count=$((failover_count + 1)); r="$n";;
     *) finish_run "$r" "$rc"; echo "FAIL: $r exit=$rc. Not retrying (see log). Revert or fix manually." >&2; exit $rc;;
   esac
