@@ -7,6 +7,8 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-07 | Loop42-checks-by-changed-files | Build | plan | Codex report | Plan | card said never launch yet required a full gate; say which side runs it | - |
+| 2026-12-07 | Loop42-checks-by-changed-files | Approve | judgment | approve.ps1 | - | user override ("Yes, override"): shared merge-preflight.ps1 with parked Loop33, which has no paused exemption | - |
 | 2026-12-07 | Loop39-chat-size-guard | Check (live test) | plan | live test | self-test | spec did not cover a chat with no log yet, so a new chat showed a false error; run one live turn before review | - |
 | 2026-12-07 | Loop39-chat-size-guard | Check (Codex review) | code | codex-review | codex-review | parallel calls lost refused messages and a large log beat the hook timeout; brief shared-state and timing cases up front | - |
 | 2026-12-07 | Loop32-chat-start-rule | Check | code | item chat diff read | Plan | loosely worded plan line gave a stray word and a lost opt-out; state the exact new line in the card | - |
@@ -19,6 +21,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-07 | Loop42-checks-by-changed-files | Medium | 0 | 0 | 0 | - | 0 | - |
 | 2026-12-07 | Loop40-director-chat-limits | Low | 0 | 0 | - | - | 0 | - |
 | 2026-12-07 | Loop39-chat-size-guard | Medium | 1 (r2: lost messages, timeout, five check findings) | 0 | 3 major, 1 minor | - | 0 | - |
 | 2026-12-07 | Loop32-chat-start-rule | Low | 1 (r2: wording) | 0 | - | - | 0 | - |

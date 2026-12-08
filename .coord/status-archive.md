@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop42-checks-by-changed-files | Loop-only changes skip build, self-test and app launch; app inputs and unknown changes run everything | Medium | Small | done |
 | Loop40-director-chat-limits | Chat-size blocks removed (no refused messages or denied tools); one warning line from 160k stays | Low | Small | done |
 | Loop39-chat-size-guard | Chats warn at 160k and refuse new messages at 200k with one recommendation and exact text; `continue past limit` unblocks; local auto-compaction raised to 340k | Medium | Small | done |
 | Loop32-chat-start-rule | Chats start others only on your word, report only at READY, rename themselves, start in the main folder; folds Loop28 | Low | Small | done |

@@ -91,7 +91,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 - **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.
 
 #### Item chat after Build
-- The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
+- The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance, when UI checks are planned, runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
 
 #### Who builds
 - **Who builds:** Codex, role by the job (`docs/agents.md`); pstack's build, delegate and swarm steps mean "brief Codex" here (`docs/pstack.md`); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.

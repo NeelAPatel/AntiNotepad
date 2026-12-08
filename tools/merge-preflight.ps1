@@ -13,6 +13,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'loop-common.ps1')
+. (Join-Path $PSScriptRoot 'app-inputs.ps1')
 $branchPattern = $loopBranchPattern
 
 # Disable optional index writes and refuse Git failures rather than treating missing output as clean.
@@ -56,10 +57,10 @@ function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
         foreach ($commit in $commits) {
             $short = (Invoke-Git $Root @('rev-parse', '--short', $commit)) -join ''
             $subject = (Invoke-Git $Root @('show', '-s', '--format=%s', $commit)) -join ''
-            $files = @(Invoke-Git $Root @('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', $commit))
+            $files = @(Invoke-Git $Root @('diff-tree', '--no-renames', '--no-commit-id', '--name-only', '-r', '--root', $commit))
             # Product code and repository-level build inputs can change what builds.
-            if (@($files | Where-Object { $_ -cmatch '^(product/|Directory\.|global\.json$|[Nn]u[Gg]et\.config$)' }).Count -eq 0) {
-                Write-Host "SKIP ${short} ${subject}: no product code"
+            if (Test-LoopOnlyChanges $files) {
+                Write-Host "SKIP ${short} ${subject}: loop-only"
                 $skipped++
                 continue
             }
@@ -110,8 +111,8 @@ function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
             }
             $built++
         }
-        if ($built -eq 0) { Write-Host "CHECK: all $skipped commit(s) skipped (no product code)" }
-        else { Write-Host "CHECK: $built commit(s) build and pass --selftest ($skipped skipped, no product code)" }
+        if ($built -eq 0) { Write-Host "CHECK: all $skipped commit(s) skipped (loop-only)" }
+        else { Write-Host "CHECK: $built commit(s) build and pass --selftest ($skipped skipped, loop-only)" }
     }
     finally {
         $env:AVALONIA_TELEMETRY_OPTOUT = $oldTelemetry
@@ -145,7 +146,7 @@ if ($SelfTest) {
         # Exercise the real command in an isolated repository, including output and independent failures.
         $fixture = Join-Path $temp 'fixture'
         New-Item -ItemType Directory -Force (Join-Path $fixture 'tools'), (Join-Path $fixture '.coord/tasks'), (Join-Path $fixture '.coord/reports') | Out-Null
-        Copy-Item (Join-Path $PSScriptRoot 'merge-preflight.ps1'), (Join-Path $PSScriptRoot 'loop-common.ps1') (Join-Path $fixture 'tools')
+        Copy-Item (Join-Path $PSScriptRoot 'merge-preflight.ps1'), (Join-Path $PSScriptRoot 'loop-common.ps1'), (Join-Path $PSScriptRoot 'app-inputs.ps1') (Join-Path $fixture 'tools')
         Invoke-Git $fixture @('init', '-q', '-b', 'dev') | Out-Null
         Invoke-Git $fixture @('config', 'user.name', 'Test') | Out-Null
         Invoke-Git $fixture @('config', 'user.email', 'test@example.invalid') | Out-Null
@@ -160,7 +161,7 @@ if ($SelfTest) {
         [IO.File]::WriteAllText($cardPath, $card)
         Invoke-Git $fixture @('add', '.coord/tasks/T1-demo.md') | Out-Null
         Invoke-Git $fixture @('commit', '-qm', 'T1-demo: fixture') | Out-Null
-        function Run-Fixture([string]$body, [string]$status, [string]$review, [string]$subject = 'T1-demo: fixture') {
+        function Run-Fixture([string]$body, [string]$status, [string]$review, [string]$subject = 'T1-demo: fixture', [string]$buildLine = '') {
             [IO.File]::WriteAllText($cardPath, $body)
             [IO.File]::WriteAllText($statusPath, $status)
             [IO.File]::WriteAllText($reviewPath, $review)
@@ -168,13 +169,21 @@ if ($SelfTest) {
             & git -C $fixture commit -q --allow-empty --amend -m $subject 2>$null
             if ($LASTEXITCODE -ne 0) { Invoke-Git $fixture @('commit', '-qm', $subject) | Out-Null }
             $tip = (Invoke-Git $fixture @('rev-parse', 'HEAD')) -join ''
-            [IO.File]::WriteAllText($gatePath, "GATE: PASS`nHead: $tip`n")
+            [IO.File]::WriteAllText($gatePath, "GATE: PASS`nHead: $tip`n$buildLine`n")
             $result = @(& pwsh -NoProfile -File (Join-Path $fixture 'tools/merge-preflight.ps1') -Task T1-demo -Ready -SkipBuilds 2>&1)
             return [pscustomobject]@{ Output = ($result -join "`n"); Code = $LASTEXITCODE }
         }
         $status = '| T1-demo | x | Medium | Medium | accepted |'
         $r = Run-Fixture $card $status 'VERDICT: accept'
         if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 5\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
+        $r = Run-Fixture $card $status 'VERDICT: accept' 'T1-demo: fixture' 'Build: SKIP - loop-only'
+        if ($r.Code -ne 0) { throw "loop-only gate fixture failed: $($r.Output)" }
+        [IO.File]::WriteAllText((Join-Path $fixture 'app-input.txt'), 'app')
+        Invoke-Git $fixture @('add', 'app-input.txt') | Out-Null
+        $r = Run-Fixture $card $status 'VERDICT: accept' 'T1-demo: fixture' 'Build: SKIP - loop-only'
+        if ($r.Code -eq 0 -or $r.Output -notmatch 'gate skipped Build') { throw "wrong-skip fixture failed: $($r.Output)" }
+        Invoke-Git $fixture @('rm', '-q', 'app-input.txt') | Out-Null
+        $r = Run-Fixture $card $status 'VERDICT: accept'
         $stamp = Join-Path $fixture 'build/ready/T1-demo.txt'
         if ([IO.File]::ReadAllText($stamp) -cne ((Invoke-Git $fixture @('rev-parse', 'HEAD')) -join '')) { throw 'ready stamp test failed' }
         $other = Join-Path $temp 'other-checkout'
@@ -307,6 +316,7 @@ try {
         $head = (Invoke-Git $root @('rev-parse', $branch)) -join ''
         if ($report -notmatch '(?m)^GATE: PASS\r?$') { throw 'newest gate did not pass; fix and rerun the gate' }
         if ($report -match '(?m)^Head: [0-9a-f]{40}-dirty\r?$') { throw 'gate ran on a dirty tree: commit the card and re-run the gate' }
+        if ($report -match '(?m)^Build: SKIP\s*-.*$' -and -not (Test-LoopOnlyChanges @(Invoke-Git $root @('diff', '--name-only', '--no-renames', "$Base...$branch")))) { throw 'gate skipped Build but branch has app inputs or an unknown change list; re-run full gate' }
         if (-not (Test-GateHead $root $Task $head $report)) { throw 'stale Head: re-run the gate' }
         Write-Host "CHECK: newest gate PASS ($($gate[0].Name))"
     }

@@ -96,7 +96,7 @@ ed`. Each slot icon's page color equals
   bookkeeping stay under `build`; the installed copy is never targeted by dev quit or force-close.
 - Before hand tests, verify that dev `location.json` pointers select disposable notes: dev DATA isolates app home and
   identity, but graceful shutdown still saves the old resident's selected notes folder, which could have been moved.
-- After the round's gate and required reviews are accepted, the implementation sub-session runs `tools/dev.ps1` from its
+- When UI checks are planned and the round's gate and required reviews are accepted, the implementation sub-session runs `tools/dev.ps1` from its
   worktree immediately before handing the user the checks. It verifies the dev badge, printed EXE and DATA, and app log
   under that DATA before interacting or telling the user the build is ready. Never launch during review or rework.
 - The explicit dev marker plus a custom data path enables the dev badge and dev-only UI. A custom data path alone still uses

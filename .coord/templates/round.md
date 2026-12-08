@@ -23,6 +23,6 @@ gate allows the card's Files plus these; a round that leaves this empty fails ga
 ## Done means
 Offline checks only (`docs/agents.md`, "What Codex can and cannot check").
 - <observable result>
-- Build 0 warnings, `SELFTEST PASS`, `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug>-rN -Offline` passes.
+- For app inputs, build 0 warnings and `SELFTEST PASS`; loop-only checks may show SKIP - loop-only. `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug>-rN -Offline` passes.
 
 Report: `.coord/reports/<ID-slug>-rN.md`, in the card's report format.

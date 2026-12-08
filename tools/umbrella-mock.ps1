@@ -23,14 +23,14 @@ function Hook([string]$Script, [string]$Cwd, [string]$Transcript = '') {
     return @($json | & $shell -NoProfile -File $Script)
 }
 function Brief([string]$Id) {
-    $prompt = '/pstack:poteto-mode' + "`nYour first action is a Skill tool call`nYou are the item chat for $Id"
+    $prompt = '/pstack:poteto-mode' + "`nYour first action is a Skill tool call`nParent: director`nBuild with Codex`nYou are the item chat for $Id"
     $json = @{tool_input = @{prompt = $prompt}} | ConvertTo-Json -Compress
-    $result = @($json | & $shell -NoProfile -File (Join-Path $tools 'poteto-gate.ps1') -Mode Brief 2>&1)
+    $result = @($json | & $shell -NoProfile -File (Join-Path $fixture 'tools/poteto-gate.ps1') -Mode Brief 2>&1)
     return @{code = $LASTEXITCODE; output = ($result -join ' ')}
 }
 try {
     New-Item -ItemType Directory -Force -Path $fixture, (Join-Path $fixture '.coord/tasks'), (Join-Path $fixture 'tools') | Out-Null
-    Copy-Item (Join-Path $tools 'start-card.ps1'), (Join-Path $tools 'merge-preflight.ps1') (Join-Path $fixture 'tools')
+    Copy-Item (Join-Path $tools 'start-card.ps1'), (Join-Path $tools 'poteto-gate.ps1'), (Join-Path $tools 'merge-preflight.ps1'), (Join-Path $tools 'loop-common.ps1'), (Join-Path $tools 'app-inputs.ps1') (Join-Path $fixture 'tools')
     Git @('init', '-q', '-b', 'dev') | Out-Null
     Git @('config', 'user.name', 'Mock') | Out-Null
     Git @('config', 'user.email', 'mock@example.invalid') | Out-Null
@@ -41,7 +41,7 @@ try {
 | Item | Scope | Tier | Effort | State |
 | --- | --- | --- | --- | --- |
 | A90-mock-umbrella | umbrella | Medium | Small | building |
-| A90a-mock-child | child of A90-mock-umbrella: plain | Medium | Small | approved |
+| A90a-mock-child | child of A90-mock-umbrella: plain | Low | Small | accepted |
 | &nbsp;&nbsp;A90b-mock-child | Child of A90: indented | Medium | Small | approved |
 '@ | Set-Content -LiteralPath (Join-Path $fixture '.coord/STATUS.md')
     "## Children`n- A90a-mock-child`n- A90b-mock-child`n" | Set-Content -LiteralPath (Join-Path $fixture '.coord/tasks/A90-mock-umbrella.md')
@@ -63,7 +63,7 @@ try {
     $transcript = Join-Path $fixture 'transcript.jsonl'
     '{"type":"custom-title","customTitle":"wrong"}' | Set-Content -LiteralPath $transcript
     Check 'title differs' { Require (((Hook $title $child $transcript) -join "`n") -match 'title-hint WARN: real title differs') 'title warning absent' }
-    Check 'brief missing row' { $r = Brief 'A90z-missing-row'; Require ($r.code -eq 2 -and $r.output -match 'A90z-missing-row') "expected exit 2 and missing ID, got $($r.code): $($r.output)" }
+    Check 'brief missing row' { $r = Brief 'A90z-missing-row'; Require ($r.code -eq 0 -and $r.output -match 'A90z-missing-row') "expected warning and missing ID, got $($r.code): $($r.output)" }
     Check 'brief plain row' { $r = Brief 'A90a-mock-child'; Require ($r.code -eq 0) "exit $($r.code): $($r.output)" }
     Check 'brief indented row' { $r = Brief 'A90b-mock-child'; Require ($r.code -eq 0) "exit $($r.code): $($r.output)" }
     Check 'roadmap snapshot' {
@@ -83,6 +83,10 @@ try {
     $worktree = Join-Path $fixture '.claude/worktrees/chore/A90a-mock-child'
     Git @('worktree', 'add', '-qb', 'chore/A90a-mock-child', $worktree) | Out-Null
     @'
+Tier: Low
+State: accepted
+## Files
+- `.coord/tasks/A90a-mock-child.md`
 ## Request
 Filled
 ## Plan
@@ -90,12 +94,12 @@ Filled
 ## Approve
 Filled
 ## Check
-Filled
+Verdict: accepted
 ## Hand test
 Filled
 '@ | Set-Content -LiteralPath (Join-Path $worktree '.coord/tasks/A90a-mock-child.md')
     & git.exe -C $worktree add .coord/tasks/A90a-mock-child.md
-    & git.exe -C $worktree commit -qm child
+    & git.exe -C $worktree commit -qm "A90a-mock-child: fixture"
     if ($LASTEXITCODE -ne 0) { throw 'child commit failed' }
     Git @('commit', '--allow-empty', '-qm', 'advance umbrella') | Out-Null
     $preflight = Join-Path $fixture 'tools/merge-preflight.ps1'

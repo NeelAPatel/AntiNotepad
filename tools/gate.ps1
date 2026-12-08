@@ -9,11 +9,13 @@ param(
     [ValidateRange(0, 2147483647)][int]$SizeGrowth = 25,
     [switch]$Keep,
     [switch]$Offline,
-    [switch]$Ci
+    [switch]$Ci,
+    [switch]$Full
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'app-inputs.ps1')
 
 if ([string]::IsNullOrWhiteSpace($Task)) {
     if ($Ci) { $Task = 'ci' }
@@ -222,14 +224,18 @@ function Resolve-BaseRevision {
     throw "Cannot resolve base ref '$($script:baseName)' locally or as origin/$($script:baseName)."
 }
 
-function Get-ChangedFiles {
+function Get-AllChangedFiles {
     $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $baseRevision = Resolve-BaseRevision
-    foreach ($name in (Get-GitNames @('diff', '--name-only', "$baseRevision...HEAD", '--'))) { [void]$names.Add($name.Replace('\', '/')) }
-    foreach ($name in (Get-GitNames @('diff', '--name-only', '--'))) { [void]$names.Add($name.Replace('\', '/')) }
-    foreach ($name in (Get-GitNames @('diff', '--cached', '--name-only', '--'))) { [void]$names.Add($name.Replace('\', '/')) }
+    foreach ($name in (Get-GitNames @('diff', '--no-renames', '--name-only', "$baseRevision...HEAD", '--'))) { [void]$names.Add($name.Replace('\', '/')) }
+    foreach ($name in (Get-GitNames @('diff', '--no-renames', '--name-only', '--'))) { [void]$names.Add($name.Replace('\', '/')) }
+    foreach ($name in (Get-GitNames @('diff', '--cached', '--no-renames', '--name-only', '--'))) { [void]$names.Add($name.Replace('\', '/')) }
     foreach ($name in (Get-GitNames @('ls-files', '--others', '--exclude-standard'))) { [void]$names.Add($name.Replace('\', '/')) }
-    return @($names | Where-Object { $_ -notmatch '^\.coord/' } | Sort-Object)
+    return @($names | Sort-Object)
+}
+
+function Get-ChangedFiles {
+    return @(Get-AllChangedFiles | Where-Object { $_ -notmatch '^\.coord/' })
 }
 
 function Get-FileLines {
@@ -242,7 +248,7 @@ function Get-FileLines {
 
 function Write-GateReport {
     $failed = @($script:steps | Where-Object Status -eq 'FAIL').Count -gt 0 -or
-        @($script:steps | Where-Object { $_.Name -eq 'Selftest' -and $_.Status -ne 'PASS' }).Count -gt 0
+        @($script:steps | Where-Object { $_.Name -eq 'Selftest' -and $_.Status -ne 'PASS' -and -not ($script:loopOnly -and $_.Status -eq 'SKIP') }).Count -gt 0
     $gateStatus = if ($failed) { 'FAIL' } else { 'PASS' }
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add('## Summary')
@@ -264,6 +270,16 @@ function Write-GateReport {
     return $failed
 }
 
+$script:loopOnly = $false
+if (-not $Ci -and -not $Full) {
+    try {
+        $branchName = (Get-GitNames @('branch', '--show-current')) -join ''
+        $mergeHead = Invoke-CapturedProcess -FileName 'git' -Arguments @('-C', $script:repoRoot, 'rev-parse', '-q', '--verify', 'MERGE_HEAD') -WorkingDirectory $script:repoRoot
+        if ($branchName -cne $Base -or $mergeHead.ExitCode -eq 0) {
+            $script:loopOnly = Test-LoopOnlyChanges @(Get-AllChangedFiles)
+        }
+    } catch { $script:loopOnly = $false }
+}
 $buildPassed = $false
 $cleanupFailed = $false
 if ($Offline) {
@@ -279,6 +295,9 @@ try {
             Add-Step -Name 'Survival' -Status $status -Summary "survival.py exit $($survival.ExitCode)" -Lines @(Get-OutputLines (Get-CombinedOutput $survival))
         } catch { Add-Step -Name 'Survival' -Status 'FAIL' -Summary $_.Exception.Message }
     }
+    if ($script:loopOnly) {
+        foreach ($name in @('Build', 'Selftest', 'Seam', 'Tokens', 'Contract', 'Format')) { Add-Step -Name $name -Status 'SKIP' -Summary 'loop-only' }
+    } else {
     try {
         Clear-BuildTarget -LiteralPath $script:buildPath
         Clear-BuildTarget -LiteralPath $script:dataPath
@@ -437,6 +456,7 @@ try {
         }
     }
 
+    }
     try {
         $branch = (Get-GitNames @('rev-parse', '--abbrev-ref', 'HEAD')) -join ''
         $scopeStatus = if ($Ci -or $LooseScope -or $branch -ceq $Base) { 'WARN' } else { 'FAIL' }
@@ -559,7 +579,7 @@ try {
         # Keep .coord/ paths here: Scope filters them out, but templates and helpers can affect live loop rules.
         $loopChangedNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $loopBaseRevision = Resolve-BaseRevision
-        foreach ($name in (Get-GitNames @('diff', '--name-only', "$loopBaseRevision...HEAD", '--'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
+        foreach ($name in (Get-GitNames @('diff', '--no-renames', '--name-only', "$loopBaseRevision...HEAD", '--'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
         foreach ($name in (Get-GitNames @('diff', '--name-only', '--'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
         foreach ($name in (Get-GitNames @('diff', '--cached', '--name-only', '--'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
         foreach ($name in (Get-GitNames @('ls-files', '--others', '--exclude-standard'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
@@ -580,6 +600,7 @@ try {
         Add-Step -Name 'LoopLint' -Status 'FAIL' -Summary $_.Exception.Message
     }
 
+    if ($script:loopOnly) { Add-Step -Name 'Size' -Status 'SKIP' -Summary 'loop-only' } else {
     try {
         $changedFiles = if ($Ci) { @(Get-ChangedFiles) } else { $changedFiles }
         $sizeWarnings = [Collections.Generic.List[string]]::new()
@@ -607,10 +628,12 @@ try {
     catch {
         Add-Step -Name 'Size' -Status 'FAIL' -Summary $_.Exception.Message
     }
+    }
 }
 finally {
     $alreadyFailed = @($script:steps | Where-Object Status -eq 'FAIL').Count -gt 0
-    if ($Keep -or $alreadyFailed) {
+    if ($script:loopOnly) { Add-Step -Name 'Cleanup' -Status 'SKIP' -Summary 'loop-only; no build created' }
+    elseif ($Keep -or $alreadyFailed) {
         $reason = if ($alreadyFailed) { 'kept build and data folders because the gate failed' } else { 'kept build and data folders by -Keep' }
         Add-Step -Name 'Cleanup' -Status 'SKIP' -Summary $reason
     }

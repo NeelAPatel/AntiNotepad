@@ -37,7 +37,7 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
    messages to `<ID-slug>: <what changed>`, drop lab variants and debug code, then `tools/catch-up.ps1 -Task <ID-slug>` (rebase only; merge runs from the local branch, no force-push; umbrella branches add `-RebaseMerges`) and re-run the gate at the new tip. No fixed
    count: one commit per meaningful change. Never rebase or force-push from the master checkout.
 1. From the master checkout, run `pwsh -NoProfile -File tools/merge-preflight.ps1 -Task <ID-slug>`. It also builds
-   each commit of `dev..<branch>` that touches product code and runs `--selftest`; a failure names the commit, and the
+   each commit of `dev..<branch>` that touches app inputs and runs `--selftest`; a failure names the commit, and the
    item's session fixes or folds it (step 0). FAIL with "behind dev": ask the item's session to catch up (it runs
    `/review-task` step 2 again) and wait; never rebase or merge dev into an item branch from the master checkout. Other
    FAIL: stop and tell the user the reason. For a `-NoWorktree` item, switch to dev before step 3 as the script directs.
@@ -46,7 +46,7 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
 3. In the master checkout (dev): `git merge --no-ff --no-commit <branch>`. Conflicts: stop and tell the user
    (`git merge --abort` leaves dev as it was).
 4. Re-gate on dev: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug>` (scope step is expected to warn on dev; build,
-   selftest and seam must pass; the gate report is not committed). Fail: tell the user, `git merge --abort`, do not push.
+   selftest and seam must pass, or show SKIP - loop-only; the gate report is not committed). Fail: tell the user, `git merge --abort`, do not push.
 5. STATUS: move the item's plan row from STATUS to the "Finished rows" table in `.coord/status-archive.md` (State `done`); remove its "Now" line (STATUS keeps active items only), gate line, any of the card's "Noticed" follow-ups not
    already in STATUS as unnumbered plan or Backlog rows. `.coord/lessons.md`: copy the card's "Misses" lines, add the item's Scores row (rework rounds,
    gate fails, Codex review proven findings, design review findings, hand-test fails). If a Misses cause and "should
