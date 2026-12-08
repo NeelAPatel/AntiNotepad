@@ -81,7 +81,10 @@ Role: terra, because it is a normal build across a few loop scripts. Work folder
 Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list; 3 Behavior changes; 4 Out-of-scope files; 5 Plan deviations; 6 Checks run; 7 Not checked.
 
 ## Check
-<pending>
+- Runs: terra (ended early, 3 of 5 steps not started); r2 gpt-6-luna xhigh (built the rest); r3 gpt-6.1-terra medium (user's choice; fixed five bugs found by probing r2 with a real recorded feed: no silence alert, usage always unknown, times off by the UTC offset, repeat alert on every restart, watcher quitting on an older log).
+- Item chat, 2026-12-08, after r3: `bash -n`, both `-SelfTest`, offline gate pass; probes on the real recording and on watcher cases pass; wrapper run end to end with a fake `codex` (silence alert while the run continued, ticks, "incomplete", one result per tier on limits).
+- Known gaps: a watcher started after its run ended waits for the next run instead of exiting; status marks print garbled when piped. `/deslop` not run; folded into the review.
+- Codex review: pending the user's OK.
 
 ## Hand test
 <pending>
