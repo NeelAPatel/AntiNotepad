@@ -109,7 +109,8 @@ attempt() {  # $1=role -> 0 ok, 4 limit-type failure (try next tier), else codex
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%ss\n' "$TAG" "$(date +%FT%T)" "$r" "$model" "$task" "exit=$rc" "$(( $(date +%s) - start ))" >> "$LEDGER"
   [ $rc -eq 0 ] && return 0
   [ $rc -eq 124 ] && { echo "TIMEOUT after ${TMIN}m ($r)" >&2; return 124; }
-  if grep -qiE "usage limit|rate limit|quota|model is at capacity|try again (at|in)|limit reached" "$log"; then
+  # The wrapper's own records carry the task name and paths; only Codex's lines can report a limit.
+  if grep -v '^{"type":"codex_wrapper\.' "$log" | grep -qiE "usage limit|rate limit|quota|model is at capacity|try again (at|in)|limit reached"; then
     return 4
   fi
   return $rc

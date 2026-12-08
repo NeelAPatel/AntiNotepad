@@ -19,7 +19,9 @@ Read-only review of the whole item as it will merge.
 - Item card, round briefs `.coord/tasks/Loop44b-1-run-report-r*.md`, design `.coord/reports/Loop44b-1-run-report-design.md`.
 - Implementer reports `.coord/reports/Loop44b-1-run-report.md`, `-r2.md`, `-r3.md`, `-r4.md`; gate `-r4.gate.md`.
 - Diff: `git diff dev...HEAD -- .coord/tools .coord/templates docs/agents.md`. This is loop tooling; there are no product files.
-- Two commits after r4 were written by the item chat, not Codex (usage reading; "run ended" line): review them too.
+- Commits after r4 were written by the item chat, not Codex (usage reading; "run ended" line; run count; limit search skipping wrapper records): review them too.
+- The earlier review verdict in `.coord/reports/Loop44b-1-run-report-r4.review.md` was `rework` for the limit search; check that it is resolved.
+- The searched log also holds Codex's own output lines; that was true before this item and belongs to `Loop44b-2-limit-resume`.
 
 ## Do
 Follow `.agents/skills/lens-review/SKILL.md`, including the plan-bounds item. The sandbox is read-only: do not write the report file; your final message IS the report, in the skill's format. The item chat saves it unchanged.

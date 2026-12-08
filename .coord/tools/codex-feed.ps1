@@ -436,6 +436,7 @@ if ($SelfTest) {
         try { $MaxPolls=7; if ((@(Watch-Run $first) -join '') -notmatch '^ALERT: repeated command failure: new failure') { throw 'Watcher missed fallback after completed tier.' } } finally { Remove-Job $job -Force -ErrorAction SilentlyContinue }
         $wrapper = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'codex-run.sh'))
         if ($wrapper -notmatch '(?s)4\) n=.*?finish_run "\$r" "\$rc".*?FAILOVER:') { throw 'Failover does not record the attempt exit.' }
+        if ($wrapper -notmatch 'grep -v ''\^\{"type":"codex_wrapper\\\.'' "\$log" \| grep -qiE "usage limit') { throw 'Limit search reads the wrapper''s own records.' }
         if ((@(Write-Result $log)).Count -ge 40) { throw 'Result exceeded line limit.' }
         Write-Output 'PASS: fixture status, trusted step markers, result, repeat and silence alerts, warning suppression'
     } finally {
