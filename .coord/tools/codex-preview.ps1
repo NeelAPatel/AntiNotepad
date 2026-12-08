@@ -133,24 +133,28 @@ function PreviewSteps([string]$text) {
 }
 function UsageSummary {
     $path = $env:CODEX_USAGE_RECORD
-    $recordFile = $null
-    if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) { $recordFile = Get-Item -LiteralPath $path }
-    if (!$recordFile) {
+    $recordFiles = @()
+    if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) { $recordFiles = @(Get-Item -LiteralPath $path) }
+    if (!$recordFiles.Count) {
         $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.codex' } else { Join-Path $HOME '.codex' }
         $sessions = Join-Path $codexHome 'sessions'
-        if (Test-Path -LiteralPath $sessions) { $recordFile = Get-ChildItem -LiteralPath $sessions -Filter '*.jsonl' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1 }
+        if (Test-Path -LiteralPath $sessions) { $recordFiles = @(Get-ChildItem -LiteralPath $sessions -Filter '*.jsonl' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 10) }
     }
-    if (!$recordFile) { return 'unknown (record age unknown)' }
-    $limits = $null; $recordTime = $recordFile.LastWriteTimeUtc
-    foreach ($line in (SharedLines $recordFile.FullName)) {
-        try { $row = $line | ConvertFrom-Json -DateKind String -Depth 80 -ErrorAction Stop } catch { continue }
-        $candidate = $null
-        if ($row.type -eq 'event_msg' -and $row.payload.type -eq 'token_count') { $candidate = $row.payload.rate_limits }
-        elseif ($row.type -eq 'token_count') { $candidate = $row.rate_limits }
-        if ($candidate) {
-            $limits = $candidate
-            if ($row.timestamp) { try { $recordTime = [DateTimeOffset]::Parse([string]$row.timestamp).UtcDateTime } catch {} }
+    # A session that just started has no reading yet, so take the newest file that has one.
+    $limits = $null; $recordTime = $null
+    foreach ($recordFile in $recordFiles) {
+        $recordTime = $recordFile.LastWriteTimeUtc
+        foreach ($line in (SharedLines $recordFile.FullName)) {
+            try { $row = $line | ConvertFrom-Json -DateKind String -Depth 80 -ErrorAction Stop } catch { continue }
+            $candidate = $null
+            if ($row.type -eq 'event_msg' -and $row.payload.type -eq 'token_count') { $candidate = $row.payload.rate_limits }
+            elseif ($row.type -eq 'token_count') { $candidate = $row.rate_limits }
+            if ($candidate -and $null -ne $candidate.primary.used_percent) {
+                $limits = $candidate
+                if ($row.timestamp) { try { $recordTime = [DateTimeOffset]::Parse([string]$row.timestamp).UtcDateTime } catch {} }
+            }
         }
+        if ($limits) { break }
     }
     if (!$limits) { return 'unknown (record age unknown)' }
     $parts = @()
@@ -264,6 +268,16 @@ if ($SelfTest) {
         if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Item run count included another item or missed a round.' }
         if ($previewText -notmatch '\| 1 \| A \| 1 \| main \| parse \| output exists \|') { throw 'Steps table was not rendered.' }
         if ((Context).Hash -cne $baseHash) { throw 'Preview changed fingerprint inputs.' }
+        # A session that just started has no reading yet; the next newest one must be used.
+        $oldHome = $env:CODEX_HOME
+        try {
+            $env:CODEX_HOME = Join-Path $test 'home'; $env:CODEX_USAGE_RECORD = ''
+            $sessions = New-Item -ItemType Directory -Force (Join-Path $env:CODEX_HOME 'sessions')
+            Copy-Item $usageRecord (Join-Path $sessions 'older.jsonl')
+            (Get-Item (Join-Path $sessions 'older.jsonl')).LastWriteTimeUtc = [datetime]::UtcNow.AddMinutes(-5)
+            Set-Content (Join-Path $sessions 'newer.jsonl') '{"type":"session_meta"}'
+            if ((UsageSummary) -notmatch '5h: 80% left') { throw 'Usage was lost behind a newer session with no reading.' }
+        } finally { $env:CODEX_HOME = $oldHome; $env:CODEX_USAGE_RECORD = $usageRecord }
         $Mode='ok'; $Said='yes'; Run | Out-Null; $Mode='check'; Run | Out-Null
         $env:CODEX_NETWORK='0'; $baseHash=(Context).Hash; $env:CODEX_NETWORK='1'; if ((Context).Hash -ceq $baseHash) { throw 'Network change did not change fingerprint' }; $env:CODEX_NETWORK='0'
         $Role='reviewer'; $env:CODEX_EFFORT='low'; $baseHash=(Context).Hash; $env:CODEX_EFFORT='xhigh'; if ((Context).Hash -ceq $baseHash) { throw 'Failover effort change did not change fingerprint' }; $Role='quick'; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_NETWORK=$oldNetwork

@@ -87,6 +87,8 @@ Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list
 - Codex review (user: "Yes run review"; gpt-6.1-terra medium, read-only, first real run of the new tools): table, step ticks 3/3, short result and quiet watcher exit worked on real output. Findings: failover log has no exit record (high); missing feed reports "finished", restored file not listed, watcher never exits after a finished run (medium); state files left, garbled marks (low). Item chat adds: run number counts only the exact task name; goal cell cut off. Fix round r4 (user: "Yes, fix them"; terra medium): all eight fixed. Item chat after r4: `bash -n`, both `-SelfTest`, offline gate, real-recording and watcher probes, fake-`codex` end to end all pass; run number reads 7.
 - Left after r4: preview usage reads "unknown" when the newest Codex session file has no reading yet (seen once); a watcher gives up on a relaunch of a finished task if the new log takes over 5 s (launch check measured 0.5 s); with no log at all it waits.
 - No second review of r4.
+- Usage "unknown" gap: fixed by the item chat (user: "Yes, you fix it", cheaper than a Codex round). Root cause: the preview read only the newest session file, and a just-started session has no reading (inferred; reproduced by a fixture, which failed before and passes after). Upstream: any Codex session starting. Downstream: the usage line shown before approval. Checked: both selftests, offline gate, live preview. Not checked: the live empty-file moment; no separate review.
+- Simulated runs with a fake `codex` (2026-12-08): silence alert, repeated-failure alert (run kept going), crash (verdict failed, exit 101), incomplete, limit failover.
 
 ## Hand test
 <pending>
