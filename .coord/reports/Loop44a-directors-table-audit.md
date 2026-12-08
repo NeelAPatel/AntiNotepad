@@ -73,4 +73,3 @@ Smallest scope: add a tracked, structured file under `.coord/` (for example `.co
 Tests should cover active title passes, retired title fails, each prefix routes to its owner/current title, malformed/missing file warning behavior, and sentence-embedded `/merge-task` wording; update existing guard and common/preflight fixtures. Hand-check both main checkout and linked worktree resolve the same list, and verify the edit prompt fires through direct Edit while documenting the terminal-write bypass. Open scope: whether title matching should accept only exact live titles versus a per-role pattern, how to classify nonstandard item prefixes, and how the agreed fail-open policy will coordinate with Loop44r. **No split appears necessary** for this small shared tooling change.
 
 **READY: yes**
-

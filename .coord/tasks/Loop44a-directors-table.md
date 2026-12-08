@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · changes who may merge (Hub evaluation, 2026-12-07)
-State: approved
+State: accepted
 Branch: `chore/Loop44a-directors-table` (created at Approve)
 Overrides: user, 2026-12-07: Loop44 uses a grouped interview chat plus one build chat per item (overrides "one chat per item"); no umbrella branch; items land on `dev` one by one in letter order; loop version 6.1.0. Order: interview, walkthrough/spike demo, rethink, finalize, user approves, interview chat starts build chats.
 Director: Loop Hub 7 local_1ff250bf-1e9d-4c1e-bc09-a2814ac43300
@@ -74,6 +74,7 @@ Audit: `.coord/reports/Loop44a-directors-table-audit.md` (gpt-6-luna medium). Ch
 - `docs/claude-hooks.md`
 - `docs/dev-loop.md`
 - `docs/wiki/Who-Does-What.md`
+- `tools/playground/loop-map.html`
 
 ## Contracts
 - A director number not in the list cannot merge while the list is readable.
@@ -97,6 +98,28 @@ Work folder: F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.claude\worktrees\ch
 
 ## Check
 - Misses: Approve · judgment · approve.ps1 · Plan · user override: files shared with parked Loop33; second time (see Loop42); parked items have no exemption.
+- r2 (2026-12-08): selftests, lint, offline gate pass. Chat probes: rework (r3 brief lists the four faults).
+- Misses: Check · code · chat probe · selftest · broken list let a non-director titled "Master ..." merge.
+- Misses: Check · code · chat probe · selftest · broken-list warning printed where nobody sees it.
+- Misses: Check · plan · chat probe · Plan · READY check throws until the list is in the main checkout.
+- Misses: Check · code · chat grep · Files · loop map page still states director numbers.
+- r3 (2026-12-08): selftests, lint pass; probes show all four faults fixed.
+- Gate r3: FAIL once, then PASS on one rerun, same head. codex-use-check: no review run yet.
+- Misses: Check · env · gate · gate · app selftest `shortcut-map` hit a locked `index.json.tmp`; no product change here.
+- Noticed: Codex also saw `visual-rail: exit fade` fail once. Two flaky app selftests: propose a T item.
+- Review r3 (terra): rework. Findings 1, 2 reproduced by the chat; 4 and 5 minor (5 fixed by the chat).
+- Review finding 3: within plan; matches STATUS and settings handling. Not changed.
+- Misses: Check · code · Codex review · chat probes · unreadable card let a non-director push (guard fails open).
+- Misses: Check · test · Codex review · selftest · READY named the prefix owner for a retired card director.
+- r4 (2026-12-08): selftests, lint pass; chat probes show both review faults fixed.
+- Gate r4: PASS. Review r4 (terra medium): accept, no findings. Its one selftest failure came from running inside the worktree; the chat's run passes.
+- Merge order read against merge-task: the list reaches the main checkout at step 3, before the push the new guard reads it for.
+- codex-use-check: `WARN: no successful Codex review run found.` (it counts only the `reviewer` role; reviews ran as terra).
+- Tidy-up (2026-12-08): branch folded to three commits (card, build, reports and check); not pushed before.
+- Files: loop-map.html added from the r3 brief (user approved that launch with it flagged), under the no-numbers contract.
+- Misses: Ready check · judgment · merge-preflight · Check · a file added by a round brief was not added to the card's Files.
+- Verdict: accepted.
 
 ## Hand test
-<pending>
+Shown before merge: probe results of the worktree guard with fake chats. User, 2026-12-08: "Pass"
+After merge (open): type `/merge-task Loop0-none` in Loop Hub 6 and expect a refusal naming Loop Hub 7.
