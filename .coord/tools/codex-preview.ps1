@@ -179,11 +179,12 @@ function UsageSummary {
 function MdCell([string]$value) { return ($value -replace '\|','\|').Replace("`r",' ').Replace("`n",' ') }
 function TimeEstimate($ctx) {
     $ledger = Join-Path $ctx.Main '.coord/logs/usage.tsv'; $times = @(); $itemRuns = 0
-    $item = $Task -replace '(?i)(-r[0-9]+|-audit|-plan|-review)$',''
+    $suffix = '(?:-r[0-9]+|-audit|-plan|-review)*$'   # names stack, e.g. -r4-review
+    $item = $Task -replace "(?i)$suffix",''
     if (Test-Path -LiteralPath $ledger) {
         foreach ($row in [IO.File]::ReadLines($ledger)) {
             $v = $row -split "`t"
-            if ($v.Count -ge 7 -and $v[4] -match ('^' + [regex]::Escape($item) + '(-r[0-9]+|-audit|-plan|-review)?$')) { $itemRuns++ }
+            if ($v.Count -ge 7 -and $v[4] -match ('^' + [regex]::Escape($item) + $suffix)) { $itemRuns++ }
             if ($v.Count -ge 7 -and $v[2] -eq $Role -and $v[6] -match '^(\d+)s$') { $times += [int]$Matches[1] }
         }
     }
@@ -266,6 +267,8 @@ if ($SelfTest) {
         if ($previewText -notmatch 'First sentence\. Second sentence\.') { throw 'Goal was truncated.' }
         foreach ($name in @('Loop24-loop-check-fixes','Loop24-loop-check-fixes-r3','Loop24-loop-check-fixes-audit','Loop24-loop-check-fixes-plan','Loop24-loop-check-fixes-review','Loop24-loop-check-fixes-other')) { Add-Content (Join-Path $test '.coord/logs/usage.tsv') "d`tdate`tquick`tmodel`t$name`texit=0`t1s" }
         if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Item run count included another item or missed a round.' }
+        $savedTask = $Task; $Task = 'Loop24-loop-check-fixes-r4-review'
+        try { if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Run count of a round review lost the item runs.' } } finally { $Task = $savedTask }
         if ($previewText -notmatch '\| 1 \| A \| 1 \| main \| parse \| output exists \|') { throw 'Steps table was not rendered.' }
         if ((Context).Hash -cne $baseHash) { throw 'Preview changed fingerprint inputs.' }
         # A session that just started has no reading yet; the next newest one must be used.
