@@ -1,7 +1,8 @@
 # Playbook: the loop as a habit
 
 One page. Rules and reasons are in `docs/loop.md`; this is only what you do. Words: an **item** is one change; a
-**director** is a top-level chat (Master 8 for app work, Loop Hub 5 for `Loop`, `L`, `T`); the **item chat** is the one chat
+**director** is a top-level chat; its current title and owned item prefixes are in `.coord/directors.json`. A replacement
+director updates that list first. The **item chat** is the one chat
 for an item (it does everything but merge); the **card** is the item's file `.coord/tasks/<ID-slug>.md`; a **hook** is a small script Claude Code runs on
 its own before or after an action.
 
@@ -19,9 +20,9 @@ My hooks are optional: set `ANTINOTEPAD_LOOP=1` to enable them; see [Claude hook
 ## Pick the director
 | Item | Example | Start `/next-task` in | What differs |
 |---|---|---|---|
-| **A** (app) | `A4-design-tokens` | Master 8 (app director) | Step 4 is a real hand test: the item chat opens the item's dev copy (never your installed copy) and gives you UI checks |
-| **T** (tooling) | `T11-roadmap-hide-rows` | Loop Hub 5 | Hand test is usually "open the page or run the script, say if it works" |
-| **L** (Level 4/5 loop config) | `L7-lv4-playbook` | Loop Hub 5 | Hand test is reading the file or trying the command; hooks start in log-only mode, so nothing can lock you out |
+| **A** (app) | `A4-design-tokens` | Current A owner in `.coord/directors.json` | Step 4 is a real hand test: the item chat opens the item's dev copy (never your installed copy) and gives you UI checks |
+| **T** (tooling) | `T11-roadmap-hide-rows` | Current T owner in `.coord/directors.json` | Hand test is usually "open the page or run the script, say if it works" |
+| **L** (Level 4/5 loop config) | `L7-lv4-playbook` | Current L owner in `.coord/directors.json` | Hand test is reading the file or trying the command; hooks start in log-only mode, so nothing can lock you out |
 
 ## What runs for you, and what you still do
 | Part | Runs by itself | You still do |

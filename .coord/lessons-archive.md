@@ -190,3 +190,14 @@ Umbrella item whose children merge into the umbrella branch before the director 
 
 | 2026-12-04 | T29-atlas-retry-builds | Check (Codex review) | plan | codex-review | brief | restart order (close before spawn) and proxy isolation were in the Plan, not in Done means; put ordering promises in Done means | - |
 | 2026-12-04 | T29-atlas-retry-builds | Merge | process | merge-preflight (director) | item chat ready check | item said READY with card not accepted, no STATUS row, untidy subject, dirty-tree gate; run merge-preflight -Ready before READY | - |
+
+## Moved 2026-12-08: Misses
+| 2026-12-06 | T30-headless-visual-selftest | Merge (preflight) | test | merge-preflight | item chat gate | new exit-fade check had a 300 ms deadline and failed on a stalled clean build though it passed in the worktree; run a new timing check from a clean build several times before READY | - |
+| 2026-12-06 | Loop31-codex-launch-preview | Check (Codex review) | code | codex-review | brief | guessing a brief's card from its file name failed three rounds (suffix strip ate real names); give briefs an explicit `Card:` line instead of guessing | Card line in brief templates |
+
+## Moved 2026-12-08: Scores
+| 2026-12-05 | A39-modularity-audit | Medium | per child (A39d stage 1 reworked; see child cards) | 0 | children: A39a, A39d accept; A39c waived (user); no umbrella review | A39c, A39d accept (nits fixed) | 0 | - |
+| 2026-12-06 | Loop30-merge-chat-guard | Medium | 4 (r2-r5: false blocks, untitled chat, role names) | 0 | n/a (r5 review skipped by user) | - | 0 | - |
+| 2026-12-06 | T30-headless-visual-selftest | Medium | 1 (b5 review fix, then deadline fix) | 0 | 2 | - | 0 | - |
+| 2026-12-06 | Loop31-codex-launch-preview | Medium | 5 (r2-r6: review findings, then explicit Card line) | 0 | 6 | - | 0 | - |
+| 2026-12-06 | Loop29-ready-hook | Medium | 1 (r2: stamp write best effort, wrong-worktree call keeps stamp) | 0 | 2 | - | 0 | - |

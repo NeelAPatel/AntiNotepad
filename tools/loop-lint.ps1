@@ -19,12 +19,19 @@ try {
     $patterns = @(
         'AGENTS.md', 'docs/loop.md', 'docs/glossary.md', 'docs/agents.md', 'docs/coding.md', 'docs/dev-loop.md', 'docs/loop-*.md',
         '.claude/skills/*/SKILL.md', '.claude/skills/*/*.md', '.claude/rules/*.md', '.claude/agents/*.md', '.coord/templates/*.md', '.agents/skills/*/SKILL.md',
-        '.codex/agents/*.toml', 'tools/*.ps1', 'tools/*.sh', '.coord/tools/*.sh'
+        '.codex/agents/*.toml', '.coord/directors.json', 'tools/*.ps1', 'tools/*.sh', '.coord/tools/*.sh'
     )
     $escapedRoot = [Management.Automation.WildcardPattern]::Escape($Root)
     $files = @($patterns | ForEach-Object { Get-ChildItem -Path (Join-Path $escapedRoot $_) -File -ErrorAction SilentlyContinue } |
         Sort-Object FullName -Unique)
     if ($files.Count -eq 0) { throw "No live loop files found under: $Root" }
+    $directorsPath = Join-Path $Root '.coord/directors.json'
+    if (-not (Test-Path -LiteralPath $directorsPath -PathType Leaf)) { throw 'Missing .coord/directors.json' }
+    . (Join-Path $Root 'tools/loop-common.ps1')
+    try {
+        $directors = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($directorsPath)) -ErrorAction Stop
+        Test-Directors $directors | Out-Null
+    } catch { throw "Invalid .coord/directors.json: $($_.Exception.Message)" }
     $versionText = [IO.File]::ReadAllText((Join-Path $Root 'docs/loop.md'))
     $versionMatch = [regex]::Match($versionText, '(?im)\bLoop version:\s*(v\d+\.\d+\.\d+)\b')
     if (-not $versionMatch.Success) { throw 'Loop version missing from docs/loop.md' }

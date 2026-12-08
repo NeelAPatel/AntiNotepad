@@ -7,26 +7,27 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-08 | Loop44a-directors-table | Approve | judgment | approve.ps1 | - | parked Loop33 files blocked Approve again (see Loop42); parked items have no exemption | - |
+| 2026-12-08 | Loop44a-directors-table | Check | code | chat probe | selftest | broken list let a non-director titled "Master ..." merge; its warning printed unseen; probe failure paths | - |
+| 2026-12-08 | Loop44a-directors-table | Check | plan | chat probe | Plan | READY check threw until the list reached the main checkout | - |
+| 2026-12-08 | Loop44a-directors-table | Check | code | chat grep | Files | a page still stated director numbers | - |
+| 2026-12-08 | Loop44a-directors-table | Check | env | gate | gate | app selftest shortcut-map hit a locked index.json.tmp | - |
+| 2026-12-08 | Loop44a-directors-table | Check (Codex review) | code | codex-review | selftest | unreadable card let a non-director push; READY named the wrong director | - |
+| 2026-12-08 | Loop44a-directors-table | Ready check | judgment | merge-preflight | Check | a file added by a round brief was not added to the card Files | - |
 | 2026-12-07 | Loop42-checks-by-changed-files | Build | plan | Codex report | Plan | card said never launch yet required a full gate; say which side runs it | - |
 | 2026-12-07 | Loop42-checks-by-changed-files | Approve | judgment | approve.ps1 | - | user override ("Yes, override"): shared merge-preflight.ps1 with parked Loop33, which has no paused exemption | - |
 | 2026-12-07 | Loop39-chat-size-guard | Check (live test) | plan | live test | self-test | spec did not cover a chat with no log yet, so a new chat showed a false error; run one live turn before review | - |
 | 2026-12-07 | Loop39-chat-size-guard | Check (Codex review) | code | codex-review | codex-review | parallel calls lost refused messages and a large log beat the hook timeout; brief shared-state and timing cases up front | - |
 | 2026-12-07 | Loop32-chat-start-rule | Check | code | item chat diff read | Plan | loosely worded plan line gave a stray word and a lost opt-out; state the exact new line in the card | - |
-| 2026-12-06 | T30-headless-visual-selftest | Merge (preflight) | test | merge-preflight | item chat gate | new exit-fade check had a 300 ms deadline and failed on a stalled clean build though it passed in the worktree; run a new timing check from a clean build several times before READY | - |
-| 2026-12-06 | Loop31-codex-launch-preview | Check (Codex review) | code | codex-review | brief | guessing a brief's card from its file name failed three rounds (suffix strip ate real names); give briefs an explicit `Card:` line instead of guessing | Card line in brief templates |
-| 2026-12-05 | A39-modularity-audit | Medium | per child (A39d stage 1 reworked; see child cards) | 0 | children: A39a, A39d accept; A39c waived (user); no umbrella review | A39c, A39d accept (nits fixed) | 0 | - |
 
 ## Scores
 One row per merged item: what each check found. Empty rows on items that later had misses mean the reviewer is not earning its run.
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-08 | Loop44a-directors-table | Medium | 3 (r2-r4: guard faults, review findings) | 1 (flaky, passed on rerun) | 2 proven, 2 minor | - | 0 | - |
 | 2026-12-07 | Loop42-checks-by-changed-files | Medium | 0 | 0 | 0 | - | 0 | - |
 | 2026-12-07 | Loop40-director-chat-limits | Low | 0 | 0 | - | - | 0 | - |
 | 2026-12-07 | Loop39-chat-size-guard | Medium | 1 (r2: lost messages, timeout, five check findings) | 0 | 3 major, 1 minor | - | 0 | - |
 | 2026-12-07 | Loop32-chat-start-rule | Low | 1 (r2: wording) | 0 | - | - | 0 | - |
-| 2026-12-06 | Loop30-merge-chat-guard | Medium | 4 (r2-r5: false blocks, untitled chat, role names) | 0 | n/a (r5 review skipped by user) | - | 0 | - |
-| 2026-12-06 | T30-headless-visual-selftest | Medium | 1 (b5 review fix, then deadline fix) | 0 | 2 | - | 0 | - |
-| 2026-12-06 | Loop31-codex-launch-preview | Medium | 5 (r2-r6: review findings, then explicit Card line) | 0 | 6 | - | 0 | - |
-| 2026-12-06 | Loop29-ready-hook | Medium | 1 (r2: stamp write best effort, wrong-worktree call keeps stamp) | 0 | 2 | - | 0 | - |
 Older rows: `.coord/lessons-archive.md`.

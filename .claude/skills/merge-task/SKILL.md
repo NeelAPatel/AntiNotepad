@@ -21,6 +21,8 @@ The umbrella chat acts as the director for its children, with the user's go to s
 !`git rev-list --count dev..HEAD`
 !`git status --short`
 
+Current director roles, chat numbers and item-prefix ownership come from `.coord/directors.json`. The guard reads its working copy before the committed fallback. A replacement director updates the list first.
+
 Branch, commits ahead of dev and changed files are above; steps below need not re-run them.
 
 Phase 8 (Merge) of `docs/loop.md` (.claude/skills/merge-task/branches.md). Only for an item whose card has `## Check` accepted
@@ -61,6 +63,6 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
    `--force`): if it refuses because of any other leftover files, stop, list them for the user and wait. Then delete the branch: `git branch -d <branch>` (it works
    because the merge marks the branch merged) and `git push origin --delete <branch>`.
 8. **Version bump:** if this item bumped the loop version (`docs/loop.md`, .claude/skills/merge-task/branches.md), the merging director also (a)
-   updates the STATUS "Loop vX.Y.Z is live" line and the three director names in STATUS "Working rules", and (b) renames
-   the three live director chats (Master 8, Loop Hub 5, Roadmap Hub 2) to the new `LP<vX.Y.Z>`.
+   updates the STATUS "Loop vX.Y.Z is live" line and replaces director names in STATUS "Working rules" with a pointer to `.coord/directors.json`, and (b) renames
+   the current director chats listed there to the new `LP<vX.Y.Z>`.
 9. Reply with the status card at Merge ✓: the merge commit hash, gate result, and the next plan item (offer `/next-task`).
