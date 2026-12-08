@@ -99,6 +99,7 @@ Report `.coord/reports/Loop44b-1-run-report.md`, short: 1 Summary; 2 Change list
 - Noticed (proposals): preview takes the newest-modified session with a reading, which may not hold the newest reading; Codex's own output lines can still trip the limit search (Loop44b-2); no early warning for low 5-hour usage (not asked yet).
 - Not checked: an alert on a real Codex run; an alert with the app closed; a real usage limit.
 - Verdict: accepted
+- Open, not READY: `merge-preflight -Ready` fails only on the STATUS row (main checkout still says "building"). The item chat sits in the worktree and cannot edit it; user, 2026-12-08: "no, just finish working on the task at hand for now. I'll talk to loophub about how to handle this specific discrepancy".
 
 ## Hand test
 User, 2026-12-08, after seeing the four views on real and simulated runs (and the added "run ended" line), to "does the hand test pass, for all four asks?": "Passes"
