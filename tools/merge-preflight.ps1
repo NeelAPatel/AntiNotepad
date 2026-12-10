@@ -50,6 +50,7 @@ function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
     $built = 0
     $skipped = 0
     $oldTelemetry = $env:AVALONIA_TELEMETRY_OPTOUT
+    $oldBuildServer = $env:DOTNET_CLI_USE_MSBUILD_SERVER
     $oldData = $env:ANTINOTEPAD_DATA
     $oldDev = $env:ANTINOTEPAD_DEV
     $oldSlot = $env:ANTINOTEPAD_SLOT
@@ -89,6 +90,7 @@ function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
             $out = Join-Path $temp 'out'
             $data = Join-Path $temp 'data'
             $env:AVALONIA_TELEMETRY_OPTOUT = '1'
+            $env:DOTNET_CLI_USE_MSBUILD_SERVER = '0'
             Remove-Item Env:ANTINOTEPAD_DEV, Env:ANTINOTEPAD_DATA, Env:ANTINOTEPAD_SLOT -ErrorAction SilentlyContinue
             $arguments = @('build', (Join-Path $scratch 'product/AntiNotepad/AntiNotepad.csproj'), '-c', 'Debug', '-o', $out, '-nodeReuse:false', '-p:UseSharedCompilation=false')
             if ($Offline) { $arguments += '-p:NuGetAudit=false' }
@@ -116,6 +118,7 @@ function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
     }
     finally {
         $env:AVALONIA_TELEMETRY_OPTOUT = $oldTelemetry
+        $env:DOTNET_CLI_USE_MSBUILD_SERVER = $oldBuildServer
         $env:ANTINOTEPAD_DATA = $oldData
         $env:ANTINOTEPAD_DEV = $oldDev
         $env:ANTINOTEPAD_SLOT = $oldSlot

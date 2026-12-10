@@ -7,6 +7,7 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-10 | Loop53-reset-tidy | Build (run 1) | plan | Codex | Claude before launch | launched before Claude's own edits and the script yes; the worktree write guard blocked those edits | - |
 | 2026-12-10 | Loop52-intent-library | Build (run 1) | env | run result | - | run ended after step 1 with no blocker; rerun as -r2 | - |
 | 2026-12-10 | Loop52-intent-library | Gate (item and merge) | env | gate | gate | build failed: access denied with build servers on; passed with them off (twice) | idea: gate-build-servers-off |
 | 2026-12-10 | Loop52-intent-library | Check (review) | code | codex-review | - | wrong source in one entry | - |
@@ -30,6 +31,8 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | Loop53-reset-tidy | Low | 0 | 0 | 0 (accepted; 1 minor fixed) | - | 0 (none needed) | - |
+| 2026-12-10 | Loop trial (rules 9-10) | - | PASS: Loop51b-launch-check and Loop52-intent-library ran the full new process (0 and 1 rework, 4 stops each, 0 card-fault build stops). User: "Record as passed". Separate review stays until one UI item passes | - | - | - | - | - |
 | 2026-12-10 | Loop52-intent-library | Medium | 1 rework, 1 fix run | 2 (env, build servers) | 1 major (wrong source) | - | 0 | - |
 | 2026-12-10 | Loop51b-launch-check | Medium | 0 | 0 | 0 (accepted first review) | - | 0 (none needed) | - |
 | 2026-12-10 | Loop51a-plan-quality | Medium | 3 rework verdicts (majors 4, 2, 1), fix runs per stop rule; 0 build stops from card faults | 0 | 4 + 2 + 1 majors | - | 0 (none needed) | - |

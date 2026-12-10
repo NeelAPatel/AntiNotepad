@@ -75,7 +75,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 - **One asker:** the user answers the item chat; it shows next-step buttons only for its own item decisions. The director asks only about merges, releases, rule changes and cross-item matters. Decisions are recorded verbatim.
 
 #### Loop version
-**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and the live director names recorded in `.coord/directors.json`; a replacement director updates that list first.
+**Loop version: v6.1.0** (LP<vX.Y.Z> in director names). Roles or ownership change: major; new checks, scripts or routes: minor; chat output only: patch. On a bump the merging director updates STATUS and the live director names recorded in `.coord/directors.json`; a replacement director updates that list first.
 
 #### Side tasks
 - **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.

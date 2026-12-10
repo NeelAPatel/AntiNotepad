@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop53-reset-tidy | One batch from the reset audit and Opus advice: planning-doc carry-forwards, merge step stages all status files, dead pointers, second-chat lines, pending row fixes and restored Loop44 m/p/n/o/j rows, gate build servers off. Card in `.coord/tasks/` | Low | Small | done |
 | Loop52-intent-library | Named intent entries in `docs/intent/`; card in its worktree | Medium | Medium | done |
 | Loop51b-launch-check | Read-only "changed since planning" check at launch, plus the rule for running pstack skills. Card on branch `chore/Loop51b-launch-check` | Medium | Small | done |
 | Loop51a-plan-quality | Part A of Loop51: planning process (playback, sharpen, interview sheet, card check) and staged delivery. North star 2 | Medium | Medium | done |

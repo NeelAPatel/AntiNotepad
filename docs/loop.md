@@ -4,7 +4,7 @@ Who does what, and what each phase leaves behind. Start/resume: .coord/STATUS.md
 
 Every item has one **item card**, `.coord/tasks/<ID-slug>.md` (from `.coord/templates/item.md`) that grows phase by phase.
 
-**Loop version: v6.0.0** (LP<vX.Y.Z> in director names). Bump rules: `docs/loop-sessions.md` § Loop version.
+**Loop version: v6.1.0** (LP<vX.Y.Z> in director names). Bump rules: `docs/loop-sessions.md` § Loop version.
 
 **One chat per item.** The director writes the Request, starts the item chat (trusted main checkout, `use_worktree: false`) and steps back; that chat runs Findings through Hand test and the user answers it. The director merges.
 

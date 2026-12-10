@@ -7,8 +7,6 @@ Codex writes or changes product code, tests, scripts and rework; Codex `reviewer
 
 During Plan, optionally use read-only `quick` to fetch files, snippets and callers into a short report, or read-only Codex `terra` (Terra medium) to advise on a draft's gaps, risks and alternative shape; use task suffix `-plan`. Claude decides; Approve stays unchanged.
 
-On the third feedback round on the same plan or lab, after 5 recorded decisions, or when the nudge hook fires, ask the user one question with buttons: "Hand the bulk to Codex?" / "Keep it here". Nothing moves without yes. On yes, keep a Decisions list on the card and include it in the Codex brief. For labs use `terra` for a page and `quick` for variants; Claude still serves and checks them.
-
 ## Launch
 Run `pwsh -NoProfile -File .coord/tools/codex-preview.ps1 preview <role> <ID-slug> <brief>` and paste its Markdown unchanged, outside a code block. It starts with `## Plan for approval`, a two-column summary and the numbered Steps table; if the brief has no Steps table, it shows a whole-brief row with a warning. The summary includes the goal, role/model/effort, no automatic model changes, next run number for the item from `usage.tsv`, sandbox, network, time estimate and drift flags. After the user's own yes in this chat, record it verbatim with `pwsh -NoProfile -File .coord/tools/codex-preview.ps1 ok <role> <ID-slug> <brief> -Said "<user's yes>"`, then run the wrapper below. An unchanged brief may reuse its OK for a retry; changes require a new preview and OK. Drift flags are warnings to resolve with the user. A brief that is not the item card names it on a `Card:` line.
 
@@ -67,7 +65,6 @@ Role defaults: `quick` Terra low; `terra` Terra medium; `worker` Terra high; `di
 ## Lab pages and inventories
 - Lab HTML (new page or about 150+ lines): `terra` for a new page, `quick` for a variant. Read-and-grep inventories over
   more than about 5 files: `quick` with `CODEX_SANDBOX=read-only`. Claude serves labs and checks them in the browser pane.
-  Details: `.coord/research/pstack-director-playbook.md`, section 3.
 
 ## What Codex can and cannot check
 The sandbox cannot bind ports, open a browser, see the screen or launch AntiNotepad. **A brief's "Done means" lists only

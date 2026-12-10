@@ -10,6 +10,8 @@ Always run `/pstack:how`: Medium and High use Codex; Low uses the chat's own sco
 
 After Findings, draft one interview sheet with a works example, never/keep, what is not included, and UI look where relevant. A doubtful or extra question gets its own reply. Ask an extra question only when its answer changes Files, a Never line or the Run table, code cannot answer it, and a wrong guess costs more than one fix round. The planner settles paths, sandbox, old names, formats and model defaults.
 
+Before Plan, search for old names and their callers. Check every never/always line against today's behavior and name the command that checks it. If a run edits `codex-run.sh`, launch a copy placed beside it so the running wrapper stays intact. Never write a bare "no git": say whether Codex or scripts it runs may use read-only git.
+
 ## Plan and Approve
 
 Intent entries live in [docs/intent/](intent/README.md). The user may say just the name; the card’s Like line writes the entry’s path and the part meant. Add an entry only by the library’s grow rule.

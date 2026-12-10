@@ -54,7 +54,7 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
    gate fails, Codex review proven findings, design review findings, hand-test fails). If a Misses cause and "should
    have caught" pair now appears twice without a rule change, add an unnumbered `idea:` plan row naming the rule or bot
    file to change (e.g. `.agents/skills/lens-review/SKILL.md`) and tell the user; never edit the rule yourself here.
-6. Commit once: `git add .coord/STATUS.md .coord/lessons.md` and `git commit`, subject `<ID-slug>: <what changed>` (72
+6. Commit once: `git add .coord/STATUS.md .coord/lessons.md .coord/status-archive.md .coord/pending.md` and `git commit`, subject `<ID-slug>: <what changed>` (72
    characters or fewer), body of 3-6 short lines: why, what changed, the gate result, the hand test. This merge commit
    carries every STATUS edit since the last commit to dev; the branch's own commits stay as they are, and dev gets no
    separate `chore: status` commit.

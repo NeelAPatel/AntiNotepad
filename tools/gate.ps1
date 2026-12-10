@@ -301,10 +301,10 @@ try {
     try {
         Clear-BuildTarget -LiteralPath $script:buildPath
         Clear-BuildTarget -LiteralPath $script:dataPath
-        $buildArguments = @('build', $script:projectPath, '-c', 'Debug', '-o', $script:buildPath)
+        $buildArguments = @('build', $script:projectPath, '-c', 'Debug', '-o', $script:buildPath, '-p:UseSharedCompilation=false')
         if ($Offline) { $buildArguments += '-p:NuGetAudit=false' }
         $build = Invoke-CapturedProcess -FileName 'dotnet' -Arguments $buildArguments `
-            -WorkingDirectory $script:repoRoot -Environment @{ AVALONIA_TELEMETRY_OPTOUT = '1' } -RemoveEnvironment @('ANTINOTEPAD_DEV', 'ANTINOTEPAD_DATA', 'ANTINOTEPAD_SLOT')
+            -WorkingDirectory $script:repoRoot -Environment @{ AVALONIA_TELEMETRY_OPTOUT = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0' } -RemoveEnvironment @('ANTINOTEPAD_DEV', 'ANTINOTEPAD_DATA', 'ANTINOTEPAD_SLOT')
         $script:buildExitCode = $build.ExitCode
         $buildOutput = Get-CombinedOutput $build
         $warningSummary = [regex]::Matches($buildOutput, '(?im)^\s*(\d+)\s+Warning\(s\)\s*$')

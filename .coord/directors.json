@@ -1,8 +1,8 @@
 {
   "directors": [
-    { "role": "Master", "number": 8, "items": ["A", "D"] },
-    { "role": "Loop Hub", "number": 7, "items": ["Loop", "T", "L"] },
-    { "role": "Roadmap Hub", "number": 2, "items": [] },
+    { "role": "Master", "number": 9, "items": ["A", "D"] },
+    { "role": "Loop Hub", "number": 9, "items": ["Loop", "T", "L"] },
+    { "role": "Roadmap Hub", "number": 3, "items": [] },
     { "role": "PStack Manager", "number": null, "items": [] }
   ]
 }
