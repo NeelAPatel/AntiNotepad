@@ -1,5 +1,7 @@
 # Playbook: the loop as a habit
 
+Planning, launch approval and waiting: [planning](planning.md).
+
 One page. Rules and reasons are in `docs/loop.md`; this is only what you do. Words: an **item** is one change; a
 **director** is a top-level chat; its current title and owned item prefixes are in `.coord/directors.json`. A replacement
 director updates that list first. The **item chat** is the one chat
@@ -12,7 +14,7 @@ My hooks are optional: set `ANTINOTEPAD_LOOP=1` to enable them; see [Claude hook
 | Step | You do | Then |
 |---|---|---|
 | 1 | Type `/next-task` (or describe the change) in the right director chat | Director writes the Request and starts the item chat; open that chat, it is the one you talk to |
-| 2 | In the item chat: read the plan; answer "Approve?" | Item chat runs `approve.ps1` (branch and worktree) and builds with Codex |
+| 2 | In the item chat: read the plan; answer "Approve?" or say "wait" | On Approve, item chat creates the worktree and builds; on wait, it holds the card until you say `launch <ID-slug>` |
 | 3 | Stay in the item chat while it checks (`/review-task`) | It hands you a hand test, or "None" for non-visible items |
 | 4 | Do the hand test; say **pass** or **fail** (your own words) | Item chat records it on the card and says it is ready |
 | 5 | Tell the director `/merge-task <ID-slug>` | Director merges to dev, re-checks, pushes, cleans up |

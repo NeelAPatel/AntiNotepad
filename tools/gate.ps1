@@ -584,7 +584,7 @@ try {
         foreach ($name in (Get-GitNames @('diff', '--cached', '--name-only', '--'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
         foreach ($name in (Get-GitNames @('ls-files', '--others', '--exclude-standard'))) { [void]$loopChangedNames.Add($name.Replace('\', '/')) }
         $loopFiles = @($loopChangedNames | Sort-Object | Where-Object {
-            $_ -match '^(AGENTS\.md|docs/(loop|glossary|agents|coding|dev-loop)\.md|\.claude/skills/[^/]+/SKILL\.md|\.claude/agents/[^/]+\.md|\.coord/templates/[^/]+\.md|\.agents/skills/[^/]+/SKILL\.md|\.codex/agents/[^/]+\.toml|tools/[^/]+\.(ps1|sh)|\.coord/tools/[^/]+\.sh)$'
+            $_ -match '^(AGENTS\.md|docs/(intent/[^/]+\.md|(loop|glossary|agents|coding|dev-loop|planning)\.md)|\.claude/skills/[^/]+/SKILL\.md|\.claude/agents/[^/]+\.md|\.coord/templates/[^/]+\.md|\.agents/skills/[^/]+/SKILL\.md|\.codex/agents/[^/]+\.toml|tools/[^/]+\.(ps1|sh)|\.coord/tools/[^/]+\.sh)$'
         })
         if ($Ci -or $loopFiles.Count -gt 0) {
             $lint = Invoke-CapturedProcess -FileName 'pwsh' -Arguments @('-NoProfile', '-File', (Join-Path $script:repoRoot 'tools/loop-lint.ps1')) -WorkingDirectory $script:repoRoot

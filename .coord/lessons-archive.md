@@ -229,3 +229,25 @@ Scores:
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-08 | Loop44a-directors-table | Medium | 3 (r2-r4: guard faults, review findings) | 1 (flaky, passed on rerun) | 2 proven, 2 minor | - | 0 | - |
+
+## Moved at the Loop51a-plan-quality merge (2026-12-10)
+
+| Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
+|---|---|---|---|---|---|---|---|
+| 2026-12-08 | Loop44b-2-limit-resume | Approve | env | approve.ps1 | - | files-overlap counted a merged worktree | idea: parked-items-exemption |
+| 2026-12-08 | Loop44b-2-limit-resume | Build (run 1) | plan | codex | Plan | brief required Git Bash, which the sandbox cannot start | - |
+| 2026-12-08 | Loop44b-2-limit-resume | Check (run 2) | code | chat probe | selftest | selftests passed while the alert never printed; run the real wrapper | planned: Loop44c |
+| 2026-12-08 | Loop44b-2-limit-resume | Check (Codex reviews) | plan | codex-review | Plan | reset, approval and timer rules were not in the brief | idea: plan-lines-have-steps |
+| 2026-12-08 | Loop44b-2-limit-resume | Hand-over | plan | item chat | Plan | offered to skip a review the ready check requires | - |
+| 2026-12-08 | Loop44b-2-limit-resume | Check (r6) | plan | chat probe | Plan | brief did not say which reader trusts each kept field | idea: plan-lines-have-steps |
+| 2026-12-08 | Loop44b-2-limit-resume | Hand-over | code | item chat | Plan | a Plan line had no step; the takeover rule was missed | idea: plan-lines-have-steps |
+| 2026-12-08 | Loop44b-1-run-report | Build | env | item chat | - | Terra build ended early with 3 of 5 steps not started; Luna xhigh finished | - |
+| 2026-12-08 | Loop44b-1-run-report | Check (r2 probe) | code | chat probe | selftest | fixtures passed while five bugs showed on a real recorded feed; test against a real recording | planned: Loop44c |
+| 2026-12-08 | Loop44b-1-run-report | Check (Codex review) | code | codex-review | selftest | eight faults in watcher, result and preview, mostly failure paths | planned: Loop44c |
+| 2026-12-08 | Loop44b-1-run-report | Check (final review) | code | codex-review | selftest | the word "quota" in a task or folder name turned a crash into model failover | planned: Loop44c |
+| 2026-12-08 | Loop44b-1-run-report | Ready check | plan | merge-preflight | Plan | a chat inside its worktree cannot update its STATUS row | planned: Loop44k |
+
+| Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-08 | Loop44b-2-limit-resume | Medium | 5 (r2-r6) and 1 small Claude fix | 0 | 10 major across 4 rework verdicts (1 accepted as a limit) | - | 0 | - |
+| 2026-12-08 | Loop44b-1-run-report | Medium | 2 Codex fix rounds (r3, r4) after r2, 4 small Claude fixes | 0 | 6 proven in first review, 1 major in final | - | 0 | - |

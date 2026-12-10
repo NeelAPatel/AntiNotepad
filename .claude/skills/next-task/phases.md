@@ -34,6 +34,7 @@ Where file deleted, requires a fresh scout or audit; Medium/High audits still ru
 - **Size**: more than about 400 lines of product code (generated files, tests and docs not counted) means lettered steps
   (`A1a`, `A1b`), each its own loop run and commit.
 - **Needs from you**: decisions, screenshots, a live check, or "Nothing".
+- **Interview, card check, wait, staging**: `docs/planning.md`.
 - **Files**: exact paths (the gate reads `## Files`).
 The master asks one question: approve, change, or drop. Nothing is built, and no branch exists, before approval.
 

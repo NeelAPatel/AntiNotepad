@@ -1,5 +1,7 @@
 ## Umbrellas
 
+Planning, launch approval and waiting: [planning](planning.md).
+
 Follow `docs/loop.md` "One chat per item" for child starts, reporting and depth, and its merging rule for who merges and typed commands. Start each chat from the trusted main checkout, never with its working directory in a worktree; use absolute paths for worktree files. Each dispatching parent prints `DISPATCHED: <ID-slug> ready`.
 
 Start any child chat only on the user's explicit words; a brief or the chat's judgment is not permission. Dispatch requires a parent row and each child row (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), plus `.coord/tasks/<umbrella>-board.md` for queue, order and landed. Children rebase when ready; the parent re-runs its gate after children land. Message only at READY, when a major task is done, when asked, or for a block only the parent can clear; keep it to one line. No turn-by-turn or phase reports. At review/merge ready print `READY: <ID-slug>` and follow the command format in `docs/loop.md` (or `/review-task` here).

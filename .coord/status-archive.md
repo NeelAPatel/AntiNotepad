@@ -235,6 +235,9 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop52-intent-library | Named intent entries in `docs/intent/`; card in its worktree | Medium | Medium | done |
+| Loop51b-launch-check | Read-only "changed since planning" check at launch, plus the rule for running pstack skills. Card on branch `chore/Loop51b-launch-check` | Medium | Small | done |
+| Loop51a-plan-quality | Part A of Loop51: planning process (playback, sharpen, interview sheet, card check) and staged delivery. North star 2 | Medium | Medium | done |
 | Loop50-spiral-stop | Reviews judge only the card; written stop rule and ask-the-user list (`docs/stop-rules.md`); accept-with-limits READY path; approve and preview refusals proven on past misses (user, 2026-12-10). Card `.coord/tasks/Loop50-spiral-stop.md` | Medium | Medium | done |
 | Loop49-codex-first-routing | Claude orchestrates, Codex does the rest when cheaper: Terra role defaults (Sol and Opus on request only), routing table and step-up rule, no usage or chat-size notices (user, 2026-12-10). Card `.coord/tasks/Loop49-codex-first-routing.md` | Medium | Small | done |
 | Loop47-lean-text | Lean plan text: Ticket block, Failure rules, Scenarios, Run table in the item template; severity bar in the review template; stopgap rules into `docs/loop.md` (user, 2026-12-09). Card `.coord/tasks/Loop47-lean-text.md` | Medium | Small | done |

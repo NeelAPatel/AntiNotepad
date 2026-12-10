@@ -6,6 +6,8 @@ Level: <n>
 Goal: <goal>
 Done: <done condition>
 
+The Skill tool refuses pstack skills except the first-line `/pstack:poteto-mode`. For any other pstack skill, find its `SKILL.md` under the versioned pstack plugin folder (look up the version; never hard-code it), read it and follow it.
+
 Use dev loop, pstack and Codex unless the user says otherwise. Build means brief Codex (`docs/agents.md`, "When Codex runs"); poteto build, delegate and swarm mean Codex. No Claude subagent writes product code; Haiku fixes only as house rules say.
 Start any chat (child, helper, demo or test) only on the user's explicit words; a brief or your judgment is not permission. Start every chat from the trusted main checkout (the repo directory with `dev` checked out), never with its working directory in a worktree (a second directory of the same repo, on the item's branch), so pstack loads; use absolute paths for worktree files. Use this template and name yourself as Parent. See `docs/loop.md`.
 Message Parent only at READY, when a major task is done, when asked, or for a block only Parent can clear; keep it to one line. Never send turn-by-turn or phase reports. Never merge. Directors merge on typed `/merge-task`.

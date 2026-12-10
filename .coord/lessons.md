@@ -7,6 +7,12 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-10 | Loop52-intent-library | Build (run 1) | env | run result | - | run ended after step 1 with no blocker; rerun as -r2 | - |
+| 2026-12-10 | Loop52-intent-library | Gate (item and merge) | env | gate | gate | build failed: access denied with build servers on; passed with them off (twice) | idea: gate-build-servers-off |
+| 2026-12-10 | Loop52-intent-library | Check (review) | code | codex-review | - | wrong source in one entry | - |
+| 2026-12-10 | Loop51b-launch-check | Findings | plan | user | planning doc | chat asked the user to start sharpen instead of reading its SKILL.md | done: Loop51b rule in docs/planning.md and subchat template |
+| 2026-12-10 | Loop51a-plan-quality | Check (review) | plan | codex-review | Plan review | format check listed bad forms; specify what it accepts | - |
+| 2026-12-10 | Loop51a-plan-quality | Check (re-review) | code | codex-review | selftest | block end matched any bold bullet; test where a parsed block ends | - |
 | 2026-12-10 | Loop50-spiral-stop | Build (run 1) | plan | Codex | Plan review | brief banned all git; `.agents/` read-only to the sandbox (3rd protected-folder miss) | done: Loop50 preview refuses restricted Files |
 | 2026-12-10 | Loop50-spiral-stop | Build (run 2) | plan | gate | Claude before launch | Files not in the gate's list-item format | - |
 | 2026-12-10 | Loop50-spiral-stop | Build (run 3) | plan | Codex | Claude | a fix-wording line contradicted the plan | - |
@@ -18,29 +24,18 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 | 2026-12-10 | Loop49-codex-first-routing | Build (run 1) | plan | Claude | Plan review | a "never" failure rule contradicted today's behavior | - |
 | 2026-12-10 | Loop49-codex-first-routing | Fix run 1 | plan | lens review | Findings | Files missed two docs with old role names; search old names before Plan | - |
 | 2026-12-10 | Loop49-codex-first-routing | Check (review) | plan | codex-review | Plan review | step-up rule said "resume", which the wrapper cannot do | - |
-| 2026-12-08 | Loop44b-2-limit-resume | Approve | env | approve.ps1 | - | files-overlap counted a merged worktree | idea: parked-items-exemption |
-| 2026-12-08 | Loop44b-2-limit-resume | Build (run 1) | plan | codex | Plan | brief required Git Bash, which the sandbox cannot start | - |
-| 2026-12-08 | Loop44b-2-limit-resume | Check (run 2) | code | chat probe | selftest | selftests passed while the alert never printed; run the real wrapper | planned: Loop44c |
-| 2026-12-08 | Loop44b-2-limit-resume | Check (Codex reviews) | plan | codex-review | Plan | reset, approval and timer rules were not in the brief | idea: plan-lines-have-steps |
-| 2026-12-08 | Loop44b-2-limit-resume | Hand-over | plan | item chat | Plan | offered to skip a review the ready check requires | - |
-| 2026-12-08 | Loop44b-2-limit-resume | Check (r6) | plan | chat probe | Plan | brief did not say which reader trusts each kept field | idea: plan-lines-have-steps |
-| 2026-12-08 | Loop44b-2-limit-resume | Hand-over | code | item chat | Plan | a Plan line had no step; the takeover rule was missed | idea: plan-lines-have-steps |
-| 2026-12-08 | Loop44b-1-run-report | Build | env | item chat | - | Terra build ended early with 3 of 5 steps not started; Luna xhigh finished | - |
-| 2026-12-08 | Loop44b-1-run-report | Check (r2 probe) | code | chat probe | selftest | fixtures passed while five bugs showed on a real recorded feed; test against a real recording | planned: Loop44c |
-| 2026-12-08 | Loop44b-1-run-report | Check (Codex review) | code | codex-review | selftest | eight faults in watcher, result and preview, mostly failure paths | planned: Loop44c |
-| 2026-12-08 | Loop44b-1-run-report | Check (final review) | code | codex-review | selftest | the word "quota" in a task or folder name turned a crash into model failover | planned: Loop44c |
-| 2026-12-08 | Loop44b-1-run-report | Ready check | plan | merge-preflight | Plan | a chat inside its worktree cannot update its STATUS row | planned: Loop44k |
 
 ## Scores
 One row per merged item: what each check found. Empty rows on items that later had misses mean the reviewer is not earning its run.
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | Loop52-intent-library | Medium | 1 rework, 1 fix run | 2 (env, build servers) | 1 major (wrong source) | - | 0 | - |
+| 2026-12-10 | Loop51b-launch-check | Medium | 0 | 0 | 0 (accepted first review) | - | 0 (none needed) | - |
+| 2026-12-10 | Loop51a-plan-quality | Medium | 3 rework verdicts (majors 4, 2, 1), fix runs per stop rule; 0 build stops from card faults | 0 | 4 + 2 + 1 majors | - | 0 (none needed) | - |
 | 2026-12-10 | Loop50-spiral-stop | Medium | 3 rework verdicts, 2 fix runs; 3 build runs stopped on card faults | 0 | 3 + 1 + 1 majors; 1 accepted as a limit | - | 0 (none needed) | - |
 | 2026-12-10 | Loop49-codex-first-routing | Medium | 1 fix run, 1 review rework (r2 accepted) | 0 | 1 major (step-up "resume") | - | 0 (none needed) | - |
 | 2026-12-09 | Loop47-lean-text | Medium | 3 review rounds (r1-r3 rework, r4 accepted) | 0 | majors found in r1, r2, r3, all text | - | 0 | - |
 | 2026-12-09 | Loop46-reply-format-lock | Medium | 3 review fix rounds (text) | 0 | see review report | - | 0 | - |
 | 2026-12-09 | Loop45-remove-phone-tailscale | Low | 0 | 0 | - | - | 0 | - |
-| 2026-12-08 | Loop44b-2-limit-resume | Medium | 5 (r2-r6) and 1 small Claude fix | 0 | 10 major across 4 rework verdicts (1 accepted as a limit) | - | 0 | - |
-| 2026-12-08 | Loop44b-1-run-report | Medium | 2 Codex fix rounds (r3, r4) after r2, 4 small Claude fixes | 0 | 6 proven in first review, 1 major in final | - | 0 | - |
 Older rows: `.coord/lessons-archive.md`.

@@ -1,5 +1,7 @@
 # Codex agents
 
+Planning, launch approval and waiting: [planning](planning.md).
+
 ## When Codex runs
 Codex writes or changes product code, tests, scripts and rework; Codex `reviewer` reviews Medium and High builds. Use read-only Codex for scouts reading over about 5 files, test runs and inventories. Claude keeps user conversation, Plan, Approve, labs, work needing ports, browser or screen, and questions involving about 5 files. Exceptions: docs-only text (say so in the report) and a few-line Haiku fix only with the user's yes. In item chats, poteto-mode build, delegate, swarm and arena-for-code steps mean brief Codex.
 

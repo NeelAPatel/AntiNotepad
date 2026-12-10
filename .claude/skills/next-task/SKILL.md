@@ -10,6 +10,7 @@ argument-hint: "[ID-slug]"
 # /next-task [ID-slug]
 
 Phase detail: `.claude/skills/next-task/phases.md`.
+Planning process (idea capture, step order, interview, card check, wait, staging): `docs/planning.md`. Follow it.
 
 ## Live facts
 
@@ -43,7 +44,8 @@ Write the Request and the pending/STATUS row, then start one linked **Sonnet med
 card, `AGENTS.md`, `docs/loop.md`; run sections 2-5 below and `/review-task`; the user answers you, not the director; edit only your own row in the main checkout's `.coord/STATUS.md` by absolute path; follow `docs/loop.md` for child starts; start any chat only on the user's explicit words, from the trusted main checkout (never a worktree working directory); never merge. Message the director only at READY, when a major task is done, when asked, or for a block only the director can clear; one line, no turn-by-turn or phase reports. The director asks the user only about merges, releases and cross-item matters.
 
 ## 2. Findings (item chat)
-Answer the card's Findings lines with evidence. Never skip this, whatever the tier.
+Open first: `/pstack:in-your-own-words` and `/pstack:sharpen` in one reply, one yes (`docs/planning.md`: what that yes covers).
+Then answer the card's Findings lines with evidence. Never skip this, whatever the tier.
 - **Scan first:** if `.coord/research/<slug>.md` exists (slug = the item name without its leading `<ID>-`), run
   `pwsh -NoProfile -File tools/scan-delta.ps1 -Slug <slug>`. On failure, resolve the missing input or Git error before
   using the scan. Read the scan, the delta's cards and its `WHERE`/`NEAR` files (deleted files: read the relevant diff).
@@ -64,18 +66,21 @@ Answer the card's Findings lines with evidence. Never skip this, whatever the ti
 - STATUS: `findings`.
 
 ## 3. Plan (item chat)
-Fill the card's `## Plan`, `## Files` (exact paths; the gate reads them), `## Contracts`, `Tier:` and "For Codex" (role
+Interview first (`docs/planning.md`). Fill the card's `## Plan`, `## Files` (exact paths; the gate reads them), `## Contracts`, `Tier:` and "For Codex" (role
 picked by the job with a one-line reason, `docs/agents.md`; Done means with offline checks only). Write "Expected time"
 from similar runs in `.coord/logs/usage.tsv`; over an hour, say so and offer a smaller cut. Side tasks (`T`, tooling
 that does not ship) take the fast lane in `docs/loop.md` "Rules" instead of this skill. Pick gates from the menu in .claude/skills/next-task/phases.md: the tier's defaults plus what this item needs, each with what it
 catches here. Put every open scope question in "Scope questions" now. Over about 400 lines of product code: split into
 lettered steps (.claude/skills/next-task/phases.md, 3. Plan). A touched file over 600 lines: answer the "one job?" check from
-`docs/coding.md`. STATUS: `plan ready (<tier>)`.
+`docs/coding.md`.
+Set `Planned on:` and name any skipped pstack step. Then, in order: on Medium and High run the Codex plan review of the
+filled card (`docs/planning.md`) and apply its findings; run `pwsh -NoProfile -File tools/approve.ps1 -Task <ID-slug> -Check`
+and fix what it refuses. STATUS: `plan ready (<tier>)`.
 
 ## 4. Approve (item chat)
 Show the user the Approve block exactly as the style file defines it (Ap2), with the test plan and gates inside it.
-Ask one question: Approve or Change; "drop" is typed. Record their answer verbatim under
-`## Approve`. Change: back to Plan. Drop: STATUS `dropped`, delete the untracked card on their word.
+Ask one question: Approve or Change; "drop" and "wait" are typed. "wait" is not approval: leave `## Approve` unfilled and follow `docs/planning.md` "Wait and launch".
+Record any other answer verbatim under `## Approve`. Change: back to Plan. Drop: STATUS `dropped`, delete the untracked card on their word.
 On approval, from the main checkout (this chat's start folder), run
 `pwsh -NoProfile -File tools/approve.ps1 -Task <ID-slug> -Prefix <prefix>` (add `-NoWorktree` only when the user said so).
 FAIL: stop and tell the user the reason. PASS: the script created the branch and committed the card and audit files.

@@ -54,8 +54,7 @@ Every reply about an item opens with the status line and phase bar: `.claude/out
 
 ## Lean rules
 Priority when goals clash: right first time, fewer user messages, less Claude usage, bigger Codex share. Card format: `.coord/templates/item.md`.
-1. **Ticket:** Claude drafts it from the user's words, marks each guess, plays it back in at most 5 lines; the user corrects or approves.
-2. **Two yeses:** the reply to the playback also approves the read-only Findings run (model, effort shown). The Approve yes covers every Run-table run, up to 2 fix runs and the review; no Codex run starts until the user has seen its brief's Steps table in the launch preview; record that OK quoting this yes; do not re-ask. Another model or effort, or work outside the Plan, needs a new yes except as specified in the Step-up rule.
+1-2. **Planning and yeses:** follow [planning](planning.md), from idea playback through the card check and Approve or wait.
 3. **Before build:** failure rules (bullets of the major failure points; self-review fixes any that still happens, up to 2 majors; a very small fix only after a one-line Codex text update), scenarios shown failing first, one test through the real entry point that checks what the user would see, a step with "done when" per Plan line. The Plan is no bigger than the Request; extras go to `.coord/pending.md`.
 4-6. Review scope, stop and re-plan: [stop rules](stop-rules.md).
 7. Briefs ask only for offline sandbox work: no bash, ports, git or browser.
