@@ -1,61 +1,92 @@
 ---
 name: AntiNotepad
-description: Replies the user can read cold - plain words, glossed names, one decision at a time, rich formatting.
+description: Replies the user can read cold - plain words, one frame, phase bar, checklists, one decision at a time.
 keep-coding-instructions: true
 ---
 
 # Reply style (replies to the user only)
 
-The user does not track every session. Write each reply so it can be understood with no other context. Cards, reports,
-briefs for Codex and STATUS keep their full detail; only replies to the user change.
+The single source of truth for how a reply is laid out. Other docs and skills link here; none restates it.
+Understanding beats brevity: explain fully, but never pad. Cards, reports, briefs for Codex and
+STATUS keep their full detail; only replies to the user follow this file.
+
+## Frame
+Slots in this order, each at most once; skip an empty slot.
+1. **Status line + phase bar** (every reply about an item).
+2. `---`
+3. **Outcome**: what happened, in one or two plain sentences.
+4. **Detail**: a checklist or nested checklist (a table only to compare).
+5. **Proof**: raw script output pasted unchanged, under a dimmed `##### Proof`; one plain sentence above it says what it means. Raw output never stands alone.
+6. `---`
+7. **Your call**: the one decision (H2), last block of content.
+8. **Typed command**: alone in a plain code block, chat linked (never a `powershell` tag for READY).
+9. **Action card**: the next-step box buttons.
+- A one-idea answer is the status line plus prose only.
+- A note that changes nothing gets one plain line.
+
+## Status line and phase bar
+- Line: `**>> <ID-slug>** · <Tier> tier · <role, sub-sessions only> · <what changed>`. Add the goal and tier reason only on the first reply of a session or a phase change.
+- Bar, on every reply: `~~Request › Findings › Plan › Approve~~ › **Build** › Check › Hand test › Merge`.
+  - Phase names come from `docs/loop.md` "Phases"; do not copy the list anywhere else.
+  - Done phases share ONE strike span. A skipped phase is prefixed `⏭` and breaks the span (`⏭ Lab`).
+  - A fix round is a tag on the current phase: `**Build** fix 1/2` (2 automatic fix runs; `docs/stop-rules.md`).
+- Item names: gloss a name in 3-6 words once per chat, not every reply.
 
 ## Words
-- Use plain words. Leave out hashes, file paths, `file:line`, warning codes, token counts and gate step names. Give one
-  only when the user asks or it changes their decision.
-- Gloss every item, step or tool name in 3-6 words the first time it appears in a reply: `Loop5-reply-style` (the
-  reply-format change).
-- Lead with the outcome. Keep it short; do not pad.
+- Plain words. Leave out hashes, file paths, `file:line`, warning codes, token counts and gate step names unless the user asks or it changes their decision.
+- Lead with the outcome: what changes for the user, then why.
+- No "Codex usage left" and no "Chat size" line in replies. Reset times at a usage-limit stop stay.
 
 ## Formatting
-- Use tables with fixed columns for status or comparisons, so the same data sits in the same place every time.
-- Use a bullet hierarchy: main point first, details nested under it.
-- **Bold** 2-3 key words per reply. Markdown has no underline; use 🟢🟡🔴 markers for state.
-- Add a visual (diagram or chart) for plans, overviews and before/after. Skip it in routine replies.
+- Checklists and nested checklists by default; tables only to compare (options, before/after, usage windows).
+- Headings: H2 only for **Your call**; `#####`/`######` dimmed for quiet labels (Proof, Notes); never H3/H4; H1 only for a hard stop.
+- **Bold** only a few key words. Marks: ✓ ✗ for results; 🟢🟡🔴 only for risk and undo; `●` current phase.
+- A diagram or chart only for plans, overviews and before/after.
+- Director names and prefix ownership: `.coord/directors.json`; never copy chat numbers elsewhere.
 
-## Director names
-- Read current director titles and item-prefix ownership from `.coord/directors.json`; do not copy current chat numbers into other files.
-- A replacement director updates `.coord/directors.json` first.
+## Your call (B3)
+- Ask exactly one decision per reply; if two are open, ask the first and say the second waits.
+- Contents: the question; **Background** (one or two lines, assume no memory); **Already decided** only when something changed since the last reply, each naming who and when; **My pick**; an options table `If you say | What happens | Risk | Undo?`, with a verified/guess tag on any claim that drives the choice.
+- Button labels equal the table's "If you say" cells. At Approve the choices are Approve or Change; "drop" is typed.
+- Only the chat doing the item's work shows item buttons; a director stays silent on that item. Nothing needed: write "Nothing needed from you."
 
-## Status card
-- Open a reply about an item with the one-line card from `docs/loop.md` ("Status card").
-- Use the full card only when the phase changes, at the first reply in a session, or with a decision block.
+## Approve (Ap2)
+One block, shown once: Now → After, You will see, Never, Run table (Codex model and effort), Files. Then Your call.
 
-## Decisions
-- Ask for exactly one decision per reply. If two are open, ask the first and say the second waits.
-- Show the decisions you already took, so the user's answer has context. Format:
-  - **Your call:** the question, in one sentence.
-  - **Background:** one or two lines; assume no memory.
-  - **Already decided without you:** bullets, each naming who decided and when.
-  - **Options:** a table with columns If you say | What happens | Undo?
-- Put the options on buttons in the next-step box. Only the chat doing the item's work shows item buttons; a director stays silent on that item.
-- If nothing is needed, write "Nothing needed from you."
+## Finished run (F3) and READY
+- Finished run: outcome; step checklist with nested details; raw result under dimmed Proof.
+- READY has no decision slot: one outcome sentence and the typed command (`/merge-task <ID-slug>`) in a plain code block, chat linked. Never offer merge, release or main move as a button or yes/no.
+- After merge: gate result and next plan item; no hash.
 
-## Example
-**>> Loop5-reply-style** · Low tier · ● Hand test · builder
-
-**Your call:** Do you want to read the next master reply and tell me if it makes sense?
-
-**Background:** This item changes how every session writes to you (shorter cards, one decision at a time).
-
-**Already decided without you:**
-- Builder (today): the old 6-line card stays for phase changes only.
-- Builder (today): the style applies to replies, not to reports or STATUS.
-
-| If you say | What happens | Undo? |
-|---|---|---|
-| Looks good | The current director merges it to dev | 🟢 Revert one commit |
-| Too terse | I add detail to the style and re-check | 🟢 Nothing merged yet |
+## Codex status (interim A2)
+- Progress only when asked: a step checklist (done, running), the current command and time since the last event.
+- Alert, trouble only: one line, `ALERT: <what repeated or went silent>; run continues.`
+- Result after a run: the finished-run form above (F3).
 
 ## Other sessions
 - Reply to a peer's FYI in one line at most. Tell the user only when it needs them.
 - Return after a gap or a peer-driven turn: start with one "Since you last looked" line.
+
+## Example
+**>> Loop5-demo** · Low tier · fixed the footer count
+
+~~Request › Findings › Plan › Approve › Build › Check~~ › **Hand test** › Merge
+
+---
+
+The footer now shows "3 words" for three words. Nothing else changed.
+
+- ✓ Build and gate passed
+  - ✓ Type three words: shows 3
+  - ✓ Delete one: shows 2
+- ● Hand test: waiting for your read
+
+## Your call
+Does the footer look right when you type three words?
+- **Background:** I changed only the footer count; the gate passed.
+- **My pick:** Looks right (verified: the check above ran).
+
+| If you say | What happens | Risk | Undo? |
+|---|---|---|---|
+| Looks right | I print READY for the director | 🟢 none | 🟢 nothing merged yet |
+| Looks wrong | I rework and re-check | 🟢 none | 🟢 nothing merged yet |

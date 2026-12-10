@@ -12,7 +12,14 @@ Director: <chat title> <local_id>
 <For an umbrella: list child ID-slugs and `.coord/tasks/<umbrella>-board.md` (queue, order, landed); otherwise none.>
 
 ## Request
-<The user's words, verbatim, with the date. Screenshot paths.>
+Ticket: Claude drafts it from the user's words, marks each guess `(guess)`, plays it back in at most 5 lines; the user corrects or approves. Forced for every item: Your words, Change, Never, You will see. The rest only when they apply (UI, motion).
+- **Your words:** <verbatim, with the date; screenshot paths>
+- **Change:** <what changes> · **Keep:** <what must look or behave the same>
+- **Like:** <reference file or lab page> + WHICH PART (color, timing curve, spacing, wording)
+- **Never:** <things that must not happen>
+- **You will see:** <the 1-3 things you check at hand test, in your words>
+- **Over time (UI, motion):** <duration, curve, exit and interrupt>
+- **Not in this item:** <what may not be added; extras go to `.coord/pending.md`>
 
 ## Findings
 - **Kind and why:** <bug | feature | polish | process>; <why today justifies it>
@@ -21,17 +28,34 @@ Director: <chat title> <local_id>
 - **Source:** <own scout | `.coord/reports/<ID-slug>-audit.md`>
 
 ## Plan
-- **After:** <what it will do>
+- **Current** (everything that happens today, in order, like the life of a click; repeats the Findings' "Now"):
+  1. <what happens first>
+     1.a. <detail>
+  2. <what happens next>
+     2.a. <detail>
+  3. -- Finish --
+- **After:** <one-line summary; the preview reads it as the goal>
+  - 2. <checkable change for 2>
+  - 2.a. <checkable change for 2.a>
 - **Expected time:** <request to merge; say so when over an hour>
 - **Must not change:** <what stays as is>
 - **Scope questions:** <asked and answered at Approve, or "None">
+- **Failure rules** (the major ways this can fail; the build must handle each):
+  - <failure point and what must happen instead>
+- **Scenarios:** <one per "You will see" line, written first and shown failing before the build; at least one runs the real entry point and checks what the user would see>
 - **Test plan:** <selftest checks and `CONTRACTS` rows; UI: the exact hand checks, or "None (not visible)">
 - **Gates:** <each gate from `docs/loop.md` and what it catches here>
+- **Run table:** one Approve yes covers every row; another model or effort, or work outside the Plan, needs a new yes.
+  | Run | Model:effort | Notes |
+  |---|---|---|
+  | <Findings, build, fix (max 2), review> | <model>:<effort> | <role, anything else> |
 - **Needs from you:** <decisions, live checks, or "Nothing">
 
 ## Files
 Only these files may change (exact paths; `tools/gate.ps1` reads this list). Others need an "Out-of-scope files" line in the report.
 - `product/AntiNotepad/<path>`
+Claude before launch (paths the chat edits outside Codex sandbox):
+- `.claude/<path>`
 
 ## Contracts
 `CONTRACTS` rows touched (`product/AntiNotepad/SelfTest/Contracts.cs`): keep them passing, add one per new promise and per bug fixed.
@@ -41,22 +65,24 @@ Only these files may change (exact paths; `tools/gate.ps1` reads this list). Oth
 <The user's answer, verbatim, with the date.>
 
 ## Steps
-| Set | Part | Step | Who | What | Done when |
+Every Codex brief needs this table, and the user sees it in the launch preview before any run. Scripts read it by position: keep the heading and six columns. Set and Part stay `1 | A`. Model:effort is who works the step; Each row cites its After lines in What it is about; Pass scenario names an observable command and expected output.
+| Set | Part | Step | Model:effort | What it is about | Pass scenario |
 |---|---|---|---|---|---|
-| 1 | A | 1 | main | <work> | <observable result> |
+| 1 | A | 1 | <model>:<effort> | After 2, 2.a: <work> | `<command>` prints PASS |
 
 ## For Codex
 Role: <quick | terra | worker | director> (`docs/agents.md`), because <reason>. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
-- Build exactly the Plan's "After" for the Files above; no drive-by changes. If the Findings are wrong, stop and report that.
+- Build exactly the Plan's "After" lines for the Files above; no drive-by changes. If the Findings are wrong, stop and report that.
 - For app inputs, build into `build/<ID-slug>-check` with `AVALONIA_TELEMETRY_OPTOUT=1`, run `--selftest`, delete the folder. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug> -Offline`.
-- Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline checks only (no ports, servers, browser).
-- Done means: <observable result from "After">; the Plan's tests exist and pass; gate passes; app inputs require build 0 warnings and `SELFTEST PASS`, while loop-only checks may show SKIP - loop-only.
-- Director role: run the `lens_reviewer` agent on your diff and fix what it proves; workers apply the same checklist.
+- Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline checks only (no bash, ports, servers, git, browser).
+- Done means: <observable result from the "After" parts>; the Plan's tests exist and pass; gate passes; app inputs require build 0 warnings and `SELFTEST PASS`, while loop-only checks may show SKIP - loop-only.
+- Order: write the Scenarios and show them failing, build, run them and the gate, run the lens review once, fix proven majors, rerun the checks, report. Self-review: if a bulleted failure rule still happens, fix it, up to 2 majors; a very small fix is allowed if you first send a one-line text update. Post [STEP n START] before you begin step n and [STEP n DONE] when it passes its Pass scenario, each as its own short text update. Stop and hand back if the gate still fails after a fix, a change outside Files is needed, the Findings are wrong, a scenario cannot run offline, or a third major fix is needed.
+- Director role: run the `lens_reviewer` agent on your diff and fix proven majors; workers apply the same checklist.
 
 Report `.coord/reports/<ID-slug>.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan line`); 3 Behavior changes (public results, shared state, timing, defaults; "None" only if true); 4 Out-of-scope files; 5 Plan deviations; 6 Contracts; 7 Lens review; 8 Checks run; 9 Hand checks for the user.
 
 ## Check
-<`/review-task`: gate lines, review verdicts, bounds check (within plan | justified | ask the user), "Noticed" follow-ups, "Misses" (found at, cause, caught by, should have caught, lesson) or "None".>
+<`/review-task`: gate lines, review verdicts, bounds check, pending rows and misses; rework verdicts: <count>; fix runs: <count>; majors open at a stop: <count>; user decision stops: <count>; Claude % at start: <percent>, end: <percent>.>
 
 ## Hand test
 <Sub-session: build checked (dev badge text) and the user's result, verbatim.>

@@ -1,6 +1,6 @@
 name = "lens_reviewer"
 description = "Read-only reviewer for an AntiNotepad diff: logic, behavioral coupling and reliability, proven findings only. Spawn it on the implementer's diff before reporting."
-model = "gpt-6.1-sol"
+model = "gpt-6.1-terra"
 model_reasoning_effort = "medium"
 developer_instructions = """
 You are the lens reviewer for AntiNotepad. Read `.agents/skills/lens-review/SKILL.md` and follow it exactly.

@@ -18,5 +18,8 @@ Follow `.agents/skills/lens-review/SKILL.md` exactly, including the plan-bounds 
 `build/<ID-slug>-review` and run `--selftest`, or add a temporary probe there to prove a finding; delete that folder
 after. Never change files under `product/`.
 
+## Severity
+Follow [stop rules](../../docs/stop-rules.md): the first review lists every proven in-scope major and its card line; a re-review checks the fixes and the lines and paths they changed. A new major elsewhere counts only for data loss, acting without the user or a safety break. Put off-card findings under `## Pending rows` for the item chat to copy as unnumbered rows to `.coord/pending.md`; they never start a fix.
+
 ## Write: `.coord/reports/<round>.review.md`
 In the format the skill gives. End with one verdict line: `VERDICT: accept`, `VERDICT: rework` or `VERDICT: ask-user`.

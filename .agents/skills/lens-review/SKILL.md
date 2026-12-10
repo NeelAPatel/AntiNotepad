@@ -46,6 +46,8 @@ risks", at most five, one line each. Never edit files under `product/`.
 # <ID-slug> lens review
 ## Findings (proven)
 1. [blocker|major|minor] file:line - what breaks, how proven, suggested smallest fix
+## Pending rows
+- findings outside the card's criteria, one line each (they go to `.coord/pending.md`, never into a fix)
 ## Behavior changes check
 Report's list vs the diff: matches | missing: ...
 ## Scope and plan check
@@ -57,3 +59,7 @@ In plan | unrelated hunks or unlisted deviations: file:line ...
 VERDICT: accept | rework | ask-user
 ```
 `rework` if any blocker or major finding. `ask-user` only for a design question the brief does not settle.
+Severity and scope (`docs/stop-rules.md`): major only if it breaks a card criterion or written failure rule, acts without
+the user, or loses data; cite the card line. A first review lists every major it can prove. A re-review checks the earlier
+findings' fixes and the lines and paths each fix changed; a new major elsewhere counts only for data loss, acting without
+the user or a safety break. Anything outside the card's criteria goes under Pending rows.

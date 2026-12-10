@@ -13,14 +13,13 @@ Type `/scan-backlog [slug ...]` in the master chat to research named ideas, or o
 `idea:` rows marked `needs you` or `planned`. A batch above about ten ideas needs your selection first. Scanning assigns
 no IDs and makes no plan or fix (`.claude/skills/scan-backlog/SKILL.md`, steps 1–2).
 
-The master makes one detached worktree snapshot of dev, stamps its full commit SHA, then starts one linked Haiku
-`scout` sub-chat per idea. All scouts read that same absolute snapshot path; `use_worktree: false` avoids another
-implicit worktree. Each receives a filled `.coord/templates/scan.md`, its Plan row, screenshot references, SHA, and
-absolute report path (`.claude/skills/scan-backlog/SKILL.md`, steps 2–3).
+The master makes one detached worktree snapshot of dev, stamps its full commit SHA, then, after your yes, runs one
+read-only Codex `quick` run (Terra low) over all selected ideas. It receives one filled `.coord/templates/scan.md`
+with the Plan rows, screenshot references, SHA and snapshot path (`.claude/skills/scan-backlog/SKILL.md`, steps 2–3).
 
 ## What the research file holds
 
-The only allowed scout write is the idea's research report in the main checkout. The report format in
+The scout writes no files; its final message is the report, and the master saves each idea's section in the main checkout. The report format in
 `.coord/templates/scan.md` contains:
 
 | Field | Meaning |
@@ -35,7 +34,7 @@ The only allowed scout write is the idea's research report in the main checkout.
 | Questions | Missing screenshots or user decisions; no plan or fix |
 
 The master verifies reports and SHAs, shows a comparison table, and proposes an order. STATUS changes only on your word.
-Reports remain untracked until their item is approved. Once every scout stops reading, the master removes the snapshot
+Reports remain untracked until their item is approved. Once the scout run is done, the master removes the snapshot
 without force; it reports failures and preserves completed research (`.claude/skills/scan-backlog/SKILL.md`, steps 4–5).
 
 ## At task time: compare before trusting

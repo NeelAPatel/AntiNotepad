@@ -31,7 +31,7 @@ My hooks are optional: set `ANTINOTEPAD_LOOP=1` to enable them; see [Claude hook
 | **Poteto gate** (Loop16, `tools/poteto-gate.ps1`) | Warns on incomplete starts in this repo and logs verdicts; nudges once if a first turn misses pstack | Use `.coord/templates/subchat.md`; see `docs/claude-hooks.md` and `docs/loop.md` |
 | **Ask rules** (L1, `.claude/settings.json`) | Claude Code asks you before editing `.coord/STATUS.md`, `.coord/lessons.md` or `docs/loop.md` | Say yes when it is the director doing a planned edit; no otherwise |
 | **Worktree check** (L2, `tools/worktree-check.ps1`) | At session start, logs a worktree whose path or branch is not `<prefix>/<ID-slug>` or that was cut from main, to `.coord/logs/worktree-check.log` | Create worktrees only through `approve.ps1`. The native setting `worktree.baseRef` is `head` |
-| **Agents** (L3, `.claude/agents`) | `builder`, `reviewer` (cannot edit files), `auditor` (read-only, Haiku) have fixed model, effort and tool limits | Nothing; directors pick them |
+| **Agents** (L3, `.claude/agents`) | `builder`, `reviewer` (cannot edit files), `auditor` (read-only, Haiku, only on request) have fixed model, effort and tool limits | Nothing; directors pick them |
 | **Typed-only skills** (L4) | `/next-task`, `/merge-task`, `/scan-backlog` no longer start from plain words ("merge X" does nothing) and no longer cost context each turn. They pre-load git facts | **Type the slash command yourself** |
 | **Status line + start-up note** (L5) | The bottom of the chat shows `loop: [WT] branch, item, in flight`. At session start the chat prints the item's phase and next step | Glance at it; it replaces asking "where are we" |
 | **Slimmer docs** (L6) | Directors read about 18 KB at start instead of 39 KB; phase detail loads inside the skill that needs it; coding rules load only when product files are touched | Nothing |
@@ -51,7 +51,6 @@ Still entirely yours: approving the plan, hand test pass/fail, "release" at a ma
 ## A hook or rule stopped something
 | What you see | Why | Do | Turn it off |
 |---|---|---|---|
-| Chat size notice | The chat reached 160k tokens | Continue normally; the assistant will include the size notice at the end of its reply | Unset `ANTINOTEPAD_LOOP` |
 | A Bash command refused with a short reason such as "Merging in an item worktree is blocked" (only after the guard is switched to `block`) | The command was run in the wrong place for the loop | Hand the step to the director chat, which owns merges, or run it from the main dev checkout | Put `log` in `tools/guard.mode` |
 | "Installed-copy command requires ANTINOTEPAD_DATA" | The command mentions `--quit` or the installed folder | Use `tools/dev.ps1`, which sets the dev data folder; never touch the installed copy | Same one-word change |
 | Claude Code asks "edit STATUS.md?" | Ask rule on loop files | Answer yes only for a planned edit | Delete that line under `permissions.ask` in `.claude/settings.json` |

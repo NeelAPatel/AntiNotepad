@@ -1,12 +1,12 @@
-# Backlog scan: <slug>
+# Backlog scan: <selected slugs>
 
-Brief for one Haiku scout (role `scout`), read-only, no Codex. Work only in the detached snapshot
-`<absolute snapshot path>` at `<full sha>`. Read the idea's Plan row in `.coord/STATUS.md` and any screenshots named
-there; report missing screenshots as a question. Use absolute paths for all reads and the one allowed write:
-`<absolute main checkout>/.coord/research/<slug>.md`. Do not edit the snapshot or any other file, plan a fix, or commit.
-Keep the report short, with evidence over prose. End your turn with the absolute report path.
+Task: Loop0-backlog-scan-audit
+Work folder: <absolute snapshot path>
 
-Write that report in this format:
+Brief for one read-only Codex `quick` run (Terra low), covering all selected ideas. Work only in the detached snapshot
+`<absolute snapshot path>` at `<full sha>`. Read each idea's Plan row and named screenshots in the snapshot; report missing screenshots as questions. Do not edit files, plan a fix, or commit. Return a short report with evidence for each idea in your final message; the chat saves each section to `.coord/research/<slug>.md`.
+
+For each idea, use this format:
 
 Scanned at: <full sha>
 

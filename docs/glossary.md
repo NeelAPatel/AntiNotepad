@@ -20,8 +20,7 @@ UI region names (the parts of the window) come with `D1-ui-region-names`.
 - **Hand test**: the user trying the change by hand in the dev copy.
 - **Lab build**: a build that shows a design before the user approves it.
 - **Triage**: naming one cause for a failure (`code`, `test`, `plan`, `env`, `conflict`, `judgment`) and routing it.
-- **Status card**: the line every reply about an item opens with: one line by default, the full block (tier, phase
-  strip, goal, now, decision block or "nothing") on a phase change, a session's first reply, or a decision.
+- **Status card**: the status line and phase bar every reply about an item opens with; defined in `.claude/output-styles/antinotepad.md`.
 - **Loop version**: the version of these rules, written `v5.4.0` (in chat names `LPv5.4.0`); patch increments cover chat output only, not a `Loop` item ID.
 - **Catch-up**: merging `dev` into an item branch with `tools/catch-up.ps1`.
 - **Overlap check**: compares an item's Files with other in-flight items (`tools/files-overlap.ps1`).

@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Route one headless Codex run: model by role, failover on usage limits, log + ledger.
-# Usage: .coord/tools/codex-run.sh <quick|worker|terra|director|backup|reviewer> <task-id> <task-file> [extra codex args]
+# Run or resume one headless Codex session, with a shared event log and usage ledger.
+# Usage: .coord/tools/codex-run.sh <role> <task-id> <task-file> [extra codex args]
+#        .coord/tools/codex-run.sh resume <role> <task-id> <task-file>
 # Env:   CODEX_BUDGET_TAG  ledger tag (default: today). CODEX_EFFORT overrides the role's effort. CODEX_REVIEW_EFFORT (medium)
 #        CODEX_TIMEOUT_MIN per-run wall limit (default 45). CODEX_WORKDIR (default: repo root). CODEX_DRY=1 prints the plan only.
 #        CODEX_SANDBOX workspace-write (default) or read-only. CODEX_NETWORK=1 opts into network.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"
+MODE=run
+if [[ "${1:-}" == resume ]]; then MODE=resume; shift; fi
 role="${1:?role: quick|worker|terra|director|backup|reviewer}"; task="${2:?task id, e.g. Loop24-loop-check-fixes}"; file="${3:?task file}"; shift 3
 EXTRA=("$@")
 BRIEF_SOURCE="$(cd "$(dirname "$file")" && pwd -W)/$(basename "$file")"
@@ -26,19 +29,19 @@ MAIN="$(cd "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2
 [ -n "$MAIN" ] || MAIN="$ROOT"; LOGS="$MAIN/.coord/logs"
 LEDGER="$LOGS/usage.tsv"; mkdir -p "$LOGS" "$ROOT/.coord/reports"; touch "$LEDGER"
 
-# Only Codex's own usage limits cap runs; the ledger records each run's time for planning.
+# Record each run in the usage ledger; automatic launches never change models.
 tier() { case "$1" in
-  quick)    echo "gpt-6-luna ${CODEX_EFFORT:-medium}";;
-  worker)   echo "gpt-6-luna ${CODEX_EFFORT:-xhigh}";;
+  quick)    echo "gpt-6.1-terra ${CODEX_EFFORT:-low}";;
+  worker)   echo "gpt-6.1-terra ${CODEX_EFFORT:-high}";;
   terra)    echo "gpt-6.1-terra ${CODEX_EFFORT:-medium}";;
-  director) echo "gpt-6.1-sol ${CODEX_EFFORT:-medium}";;
-  backup)   echo "gpt-5.6-luna ${CODEX_EFFORT:-xhigh}";;
-  reviewer) echo "gpt-6.1-sol ${CODEX_REVIEW_EFFORT:-medium}";;
+  director) echo "gpt-6.1-terra ${CODEX_EFFORT:-medium}";;
+  backup)   echo "gpt-5.6-luna ${CODEX_EFFORT:-medium}";;
+  reviewer) echo "gpt-6.1-terra ${CODEX_REVIEW_EFFORT:-medium}";;
   *) return 1;; esac; }
-next() { case "$1" in quick|worker|reviewer) echo backup;; terra|director) echo worker;; *) echo "";; esac; }  # failover chain
 tier "$role" >/dev/null || { echo "unknown role $role (expected quick|worker|terra|director|backup|reviewer)" >&2; exit 2; }
 
-if [[ "${CODEX_DRY:-0}" != 1 ]]; then
+before_file=""; encoded_args=(); encoded='x'
+if [[ "$MODE" == run && "${CODEX_DRY:-0}" != 1 ]]; then
   brief_copy="$(mktemp "${TMPDIR:-/tmp}/codex-brief.XXXXXXXX")" || exit 3
   before_file=""
   trap 'rm -f -- "$brief_copy" ${before_file:+"$before_file"}' EXIT
@@ -71,16 +74,15 @@ if [[ "${CODEX_DRY:-0}" != 1 ]]; then
 fi
 
 json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
-failover_count=0
 write_result() {
   local r="$1" rc="$2" result="$LOGS/$task.$1.result.md"
   local timeout_arg=()
   [ "$rc" -eq 124 ] && timeout_arg=(-Timeout)
   printf '%s\n' "--- run result: $task / $r ---"
   if [ -n "${before_file:-}" ]; then
-    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" result "$task" "$r" -ExitCode "$rc" -Failovers "$failover_count" "${timeout_arg[@]}" -BeforeFile "$before_file" | tee "$result"
+    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" result "$task" "$r" -ExitCode "$rc" "${timeout_arg[@]}" -BeforeFile "$before_file" | tee "$result"
   else
-    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" result "$task" "$r" -ExitCode "$rc" -Failovers "$failover_count" "${timeout_arg[@]}" | tee "$result"
+    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" result "$task" "$r" -ExitCode "$rc" "${timeout_arg[@]}" | tee "$result"
   fi
 }
 finish_run() {
@@ -91,39 +93,61 @@ finish_run() {
   write_result "$r" "$rc"
 }
 
-attempt() {  # $1=role -> 0 ok, 4 limit-type failure (try next tier), else codex exit code
-  local r="$1" model effort log out start rc started
-  read -r model effort <<<"$(tier "$r")"
-  log="$LOGS/$task.$r.log"; out="$LOGS/$task.$r.last.md"
-  echo "PLAN: role=$r model=$model effort=$effort sandbox=$SANDBOX workdir=$WORKDIR task=$file log=$log report=$out timeout=${TMIN}m ${NETWORK_ARGS[*]}"
-  [ "${CODEX_DRY:-0}" = 1 ] && return 0
-  start=$(date +%s)
-  started="$(date -u +%FT%TZ)"
-  printf '{"type":"codex_wrapper.start","task":"%s","role":"%s","brief":"%s","workdir":"%s","started":"%s","run_id":"%s"}\n' \
-    "$(json_escape "$task")" "$(json_escape "$r")" "$(json_escape "$BRIEF_SOURCE")" "$(json_escape "$WORKDIR")" "$started" "$$-$RANDOM" > "$log"
-  [ -n "${CODEX_TRACE:-}" ] && set -x
-  # ANTINOTEPAD_CODEX lets the user's shell profile skip prompt setup (starship) in Codex's own commands.
-  ANTINOTEPAD_CODEX=1 timeout "${TMIN}m" codex exec --json -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="unelevated"' \
-    "${NETWORK_ARGS[@]}" -C "$WORKDIR" --sandbox "$SANDBOX" --output-last-message "$out" "${EXTRA[@]}" - < "$file" >> "$log" 2>&1
-  rc=$?
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%ss\n' "$TAG" "$(date +%FT%T)" "$r" "$model" "$task" "exit=$rc" "$(( $(date +%s) - start ))" >> "$LEDGER"
-  [ $rc -eq 0 ] && return 0
-  [ $rc -eq 124 ] && { echo "TIMEOUT after ${TMIN}m ($r)" >&2; return 124; }
-  # The wrapper's own records carry the task name and paths; only Codex's lines can report a limit.
-  if grep -v '^{"type":"codex_wrapper\.' "$log" | grep -qiE "usage limit|rate limit|quota|model is at capacity|try again (at|in)|limit reached"; then
-    return 4
-  fi
-  return $rc
-}
+if [[ "$MODE" == resume && "${CODEX_DRY:-0}" == 1 ]]; then
+  echo "PLAN: resume role=$role task=$task brief=$file"
+  exit 0
+fi
 
-r="$role"
-while :; do
-  attempt "$r"; rc=$?
-  case $rc in
-    0) [ "${CODEX_DRY:-0}" = 1 ] || finish_run "$r" "$rc"; echo "DONE via $r. Last message: $LOGS/$task.$r.last.md  Log: $LOGS/$task.$r.log"; exit 0;;
-    4) n="$(next "$r")"; [ -z "$n" ] && { finish_run "$r" "$rc"; echo "STOP: no further tier after $r (rc=$rc). Write HANDOFF.md, do not loop." >&2; exit $rc; }
-         finish_run "$r" "$rc"
-         echo "FAILOVER: $r -> $n" >&2; failover_count=$((failover_count + 1)); r="$n";;
-    *) finish_run "$r" "$rc"; echo "FAIL: $r exit=$rc. Not retrying (see log). Revert or fix manually." >&2; exit $rc;;
-  esac
-done
+if [[ "$MODE" == resume ]]; then
+  plan_file="$(mktemp "${TMPDIR:-/tmp}/codex-resume.XXXXXXXX")" || exit 3
+  trap 'rm -f -- "$plan_file"' EXIT
+  resume_args=()
+  ((${#EXTRA[@]})) && resume_args=(-ExtraArgsUsed)
+  pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" resume "$task" "$role" -BriefFile "$BRIEF_SOURCE" -OutputPlan "$plan_file" "${resume_args[@]}" || exit 3
+  plan=(); mapfile -d '' -t plan < "$plan_file"
+  if ((${#plan[@]} < 9)); then echo "Refused: incomplete resume plan." >&2; exit 3; fi
+  model="${plan[0]}"; effort="${plan[1]}"; SANDBOX="${plan[2]}"; network="${plan[3]}"; thread_id="${plan[4]}"; WORKDIR="${plan[5]}"; out="${plan[6]}"; resume_prompt="${plan[7]}"; extra_count="${plan[8]}"
+  if [[ "$extra_count" != 0 ]]; then echo "Refused: resume plan contains extra arguments." >&2; exit 3; fi
+  NETWORK_ARGS=(); [[ "$network" == 1 ]] && NETWORK_ARGS=(-c sandbox_workspace_write.network_access=true)
+  log="$LOGS/$task.$role.log"; start=$(date +%s); cd "$WORKDIR" || exit 3
+  ANTINOTEPAD_CODEX=1 timeout "${TMIN}m" codex exec resume --json -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="unelevated"' -c approval_policy="never" -c sandbox_mode="$SANDBOX" \
+    "${NETWORK_ARGS[@]}" --output-last-message "$out" "$thread_id" - <<< "$resume_prompt" >> "$log" 2>&1
+  rc=$?
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%ss\t%s\n' "$TAG" "$(date +%FT%T)" "$role" "$model" "$task" "exit=$rc" "$(( $(date +%s) - start ))" "$effort" >> "$LEDGER"
+  if [[ $rc -ne 0 ]]; then
+    pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" limit "$task" "$role" -ExitCode "$rc" -Workdir "$WORKDIR" -BriefFile "$BRIEF_SOURCE" -Model "$model" -Effort "$effort" -Sandbox "$SANDBOX" -Network "$network" -Resuming
+    limit_rc=$?
+    if [[ $limit_rc -eq 0 ]]; then exit "$rc"; fi
+    if [[ $limit_rc -ne 1 ]]; then echo "LIMIT-ERROR: $log: limit handling failed; nothing will resume by itself." >&2; exit 3; fi
+    finish_run "$role" "$rc"; pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" resume-failed "$task" "$role" -ExitCode "$rc"; echo "FAIL: $role exit=$rc. Record retained for manual resume (see log)." >&2; exit "$rc"
+  fi
+  finish_run "$role" 0; pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" clear "$task" "$role"; echo "DONE via resume. Last message: $out  Log: $log"; exit 0
+fi
+
+if [[ "${CODEX_DRY:-0}" == 1 ]]; then
+  read -r model effort <<<"$(tier "$role")"
+  echo "PLAN: role=$role model=$model effort=$effort sandbox=$SANDBOX workdir=$WORKDIR task=$file timeout=${TMIN}m ${NETWORK_ARGS[*]}"
+  exit 0
+fi
+
+r="$role"; log="$LOGS/$task.$r.log"; out="$LOGS/$task.$r.last.md"
+read -r model effort <<<"$(tier "$r")"
+echo "PLAN: role=$r model=$model effort=$effort sandbox=$SANDBOX workdir=$WORKDIR task=$file log=$log report=$out timeout=${TMIN}m ${NETWORK_ARGS[*]}"
+pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" retire "$task" "$r" || exit 3
+start=$(date +%s); started="$(date -u +%FT%TZ)"
+printf '{"type":"codex_wrapper.start","task":"%s","role":"%s","brief":"%s","workdir":"%s","started":"%s","run_id":"%s"}\n' \
+  "$(json_escape "$task")" "$(json_escape "$r")" "$(json_escape "$BRIEF_SOURCE")" "$(json_escape "$WORKDIR")" "$started" "$$-$RANDOM" > "$log"
+[ -n "${CODEX_TRACE:-}" ] && set -x
+ANTINOTEPAD_CODEX=1 timeout "${TMIN}m" codex exec --json -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="unelevated"' \
+  "${NETWORK_ARGS[@]}" -C "$WORKDIR" --sandbox "$SANDBOX" --output-last-message "$out" "${EXTRA[@]}" - < "$file" >> "$log" 2>&1
+rc=$?
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%ss\t%s\n' "$TAG" "$(date +%FT%T)" "$r" "$model" "$task" "exit=$rc" "$(( $(date +%s) - start ))" "$effort" >> "$LEDGER"
+if [[ $rc -ne 0 ]]; then
+  resume_args=(); [[ "$MODE" == resume ]] && resume_args=(-Resuming)
+  pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" limit "$task" "$r" -ExitCode "$rc" -BeforeFile "$before_file" -BriefFile "$BRIEF_SOURCE" -PromptBriefFile "$file" -Workdir "$WORKDIR" -EncodedArgs "$encoded" -Model "$model" -Effort "$effort" -Sandbox "$SANDBOX" -Network "${CODEX_NETWORK:-0}" "${resume_args[@]}"
+  limit_rc=$?
+  if [[ $limit_rc -eq 0 ]]; then exit "$rc"; fi
+  if [[ $limit_rc -ne 1 ]]; then echo "LIMIT-ERROR: $log: limit handling failed; nothing will resume by itself." >&2; exit 3; fi
+  finish_run "$r" "$rc"; echo "FAIL: $r exit=$rc. Not retrying (see log)." >&2; exit "$rc"
+fi
+finish_run "$r" 0; pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" clear "$task" "$r"; echo "DONE via $r. Last message: $out  Log: $log"; exit 0

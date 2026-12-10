@@ -1,6 +1,6 @@
 ---
 name: auditor
-description: Scout Findings for an AntiNotepad item and report evidence without editing files.
+description: Scout Findings for an AntiNotepad item and report evidence without editing files. Only when the user asks for a Claude scout; Findings normally go to read-only Codex (docs/agents.md routing table).
 tools: Read, Grep, Glob, Bash
 model: haiku
 effort: medium

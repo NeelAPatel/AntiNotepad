@@ -30,6 +30,17 @@ function Get-CardFiles([string]$CardPath) {
         ForEach-Object { $_.Groups[1].Value.Trim().Replace('\', '/') } | Where-Object { $_.Length -gt 0 })
 }
 
+# Only a branch merged into dev with no changes in its declared files may be ignored.
+function Test-MergedClean([string]$Root, [string]$Path, [string]$Branch, [string[]]$Files) {
+    & git --no-optional-locks -C $Root merge-base --is-ancestor $Branch dev 2>$null
+    if ($LASTEXITCODE -eq 1) { return $false }
+    if ($LASTEXITCODE -ne 0) { throw "cannot check merged branch $Branch" }
+    if (!$Files.Count) { return $true }
+    $changes = @(& git --no-optional-locks -C $Path status --porcelain --untracked-files=all -- @Files 2>$null)
+    if ($LASTEXITCODE -ne 0) { throw "cannot check worktree changes for $Branch" }
+    return $changes.Count -eq 0
+}
+
 if ($SelfTest) {
     $test = Join-Path ([IO.Path]::GetTempPath()) ('overlap-' + [guid]::NewGuid().ToString('N'))
     try {
@@ -40,8 +51,28 @@ if ($SelfTest) {
         $files = Get-CardFiles $test
         if ($null -eq $files -or @($files).Count -ne 0) { throw 'empty Files section' }
         if ($null -ne (Get-CardFiles "$test-missing")) { throw 'missing card' }
+        # S5: use a real temporary repository; this fixture requires Git writes.
+        Remove-Item -LiteralPath $test -Force
+        New-Item -ItemType Directory -Path $test | Out-Null
+        & git -C $test init -q -b dev
+        & git -C $test config user.name Test
+        & git -C $test config user.email test@example.invalid
+        [IO.File]::WriteAllText((Join-Path $test 'shared.txt'), 'base')
+        & git -C $test add shared.txt
+        & git -C $test commit -qm base
+        $other = Join-Path $test 'other'
+        & git -C $test worktree add -q -b chore/T1-demo $other dev
+        if ($LASTEXITCODE -ne 0) { throw 'cannot create S5 worktree' }
+        if (!(Test-MergedClean $test $other 'chore/T1-demo' @('shared.txt'))) { throw 'merged clean not skipped' }
+        [IO.File]::WriteAllText((Join-Path $other 'shared.txt'), 'dirty')
+        if (Test-MergedClean $test $other 'chore/T1-demo' @('shared.txt')) { throw 'dirty merged skipped' }
+        & git -C $other add shared.txt
+        & git -C $other commit -qm active
+        if (Test-MergedClean $test $other 'chore/T1-demo' @('shared.txt')) { throw 'active branch skipped' }
+        try { Test-MergedClean $test $other 'missing-branch' @('shared.txt'); throw 'git error passed' }
+        catch { if ($_.Exception.Message -notmatch 'cannot check merged branch') { throw } }
         'FILES OVERLAP SELFTEST PASS'; exit 0
-    } finally { Remove-Item -LiteralPath $test -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-Item -LiteralPath $test -Recurse -Force -ErrorAction SilentlyContinue }
 }
 if (-not $Task) { throw 'Task is required' }
 
@@ -61,7 +92,12 @@ foreach ($line in $worktrees) {
         $slug = $Matches.slug
         if ($slug -ceq $Task) { continue }
         $files = Get-CardFiles (Join-Path $path ".coord/tasks/$slug.md")
-        if ($null -ne $files) { $others[$slug] = $files }
+        if ($null -ne $files) {
+            try {
+                if (Test-MergedClean $repoRoot $path $line.Substring(7) $files) { continue }
+            } catch { Write-Host "FILES-OVERLAP: FAIL ($($_.Exception.Message))"; exit 1 }
+            $others[$slug] = $files
+        }
     }
 }
 

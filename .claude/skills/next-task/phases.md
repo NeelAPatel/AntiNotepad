@@ -15,8 +15,8 @@ Read by /next-task (the item chat) when Findings, Plan or Approve needs detail.
 - Low items get the master's own scout (a few `rg` and reads, at most about ten tool calls). Anything that needs more
   becomes a Codex audit, and the item is at least Medium.
 
-**Backlog scans:** `/scan-backlog [slug ...]` runs one read-only Haiku scout per idea in a shared detached dev snapshot
-and proposes an order for the user. Reports stay untracked in `.coord/research/<slug>.md`, stamped with the full scanned
+**Backlog scans:** `/scan-backlog [slug ...]` runs one read-only Codex `quick` run over all selected ideas in a detached dev
+snapshot, after a yes, and proposes an order for the user. Reports stay untracked in `.coord/research/<slug>.md`, stamped with the full scanned
 SHA, until Approve moves and commits them with the card. At task time Findings reads the scan plus `tools/scan-delta.ps1`:
 commits, changed Where files and their neighbors, and the related cards. More than half the Where files changed, or any
 Where file deleted, requires a fresh scout or audit; Medium/High audits still run with the scan and delta as inputs.
@@ -54,8 +54,8 @@ Commit the card and reports first so the tree is clean, run the gate, then commi
 ## Widgets (Claude app features)
 Priority (user, 2026-10-29): good development and a good understanding of the codebase first, then saving usage. Wasted
 usage is back-and-forth to get things right, so use whatever cuts that:
-- **Question cards** (`AskUserQuestion`) for decisions with clear options: scope questions, Approve, rework or accept.
-- **Next-step box** (`wrap_up`) at the end of every reply that did work: a short recap and one question with buttons.
+- **Question cards** (`AskUserQuestion`) for decisions with clear options: scope questions, rework or accept. Approve is Approve or Change (style file).
+- **Next-step box** (`wrap_up`) at the end of every reply that did work: a short recap and one question with buttons. Exception: READY has no question (style file).
 - **Task list** (`update_plan`) for the steps of the current phase.
 - **Inline visuals** where a picture helps: layouts, flows, lab-first designs, Findings that are hard to say in words.
-- The Markdown **status card** above stays text: it costs about the same as plain lines.
+- The status line and phase bar stay text (`.claude/output-styles/antinotepad.md`): they cost about the same as plain lines.

@@ -2,7 +2,7 @@
 
 Card: .coord/tasks/<ID-slug>.md
 
-Role: director (gpt-6.1-sol medium), read-only. Product `product/AntiNotepad`. You run in the main checkout on `dev`
+Role: quick (gpt-6.1-terra low), read-only. Product `product/AntiNotepad`. You run in the main checkout on `dev`
 (no item branch exists before Approve): never switch, merge, commit, or write any files. Never launch or kill AntiNotepad.
 Read `AGENTS.md`, then the item card `.coord/tasks/<ID-slug>.md` (its Request is what the user asked for).
 

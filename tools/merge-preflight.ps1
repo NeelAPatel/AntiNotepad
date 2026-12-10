@@ -210,6 +210,19 @@ if ($SelfTest) {
         if (Test-Path -LiteralPath $stamp) { throw 'failed ready stamp was not removed' }
         $r = Run-Fixture $card '| T1-demo | x | Medium | Medium | building |' 'VERDICT: rework'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'STATUS row' -or $r.Output -notmatch 'review rework') { throw "status/review fixture failed: $($r.Output)" }
+        # S1: only a complete, exact-round user limits line permits a non-accept review.
+        $limited = $card -replace 'Verdict: accepted\.', 'Verdict: accepted (limits accepted: T1-demo)' -replace '## Hand test', "Limits accepted (user, 2026-12-10, T1-demo): `"yes`"; findings: 1, 2`n## Hand test"
+        $openReview = "## Findings (proven)`n1. **[major]** first`n2. [blocker] second`n3. [minor] other`nVERDICT: rework"
+        $r = Run-Fixture $limited $status $openReview
+        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARNING.*limits') { throw "limits acceptance fixture failed: $($r.Output)" }
+        foreach ($numbers in @('999', '1')) {
+            $r = Run-Fixture ($limited.Replace('findings: 1, 2', "findings: $numbers")) $status $openReview
+            if ($r.Code -eq 0) { throw "incorrect findings $numbers passed" }
+        }
+        foreach ($bad in @($limited.Replace('"yes"','yes'), $limited.Replace('2026-12-10, T1-demo','2026-12-10, T1-demo-r2'), $limited.Replace('findings: 1, 2','findings: '))) {
+            $r = Run-Fixture $bad $status 'VERDICT: rework'
+            if ($r.Code -eq 0) { throw 'malformed limits fixture passed' }
+        }
         $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High') $status 'VERDICT: accept'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'design review') { throw "design fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123\n','') $status 'VERDICT: accept'
@@ -278,7 +291,7 @@ try {
     foreach ($problem in @(Get-CardSectionProblems $text)) { $problems.Add("$problem; fill the card") }
     if ($text -notmatch '(?im)^State:\s*accepted\s*$') { $problems.Add('card state is not accepted; set State: accepted') }
     $checkSection = [regex]::Match($text, '(?ms)^## Check\s*\r?\n(.*?)(?=^##\s|\z)').Groups[1].Value
-    if ($checkSection -notmatch '(?im)^\s*[-*]?\s*Verdict:\s*accepted\.?\s*$') { $problems.Add('Check verdict is not accepted; record Verdict: accepted') }
+    if ($checkSection -notmatch '(?im)^\s*[-*]?\s*Verdict:\s*accepted(?:\s*\(limits accepted:\s*[^)]+\))?\.?\s*$') { $problems.Add('Check verdict is not accepted; record Verdict: accepted') }
     Check-Item {
         $status = [IO.File]::ReadAllText((Join-Path $main '.coord/STATUS.md'))
         $row = @($status -split '\r?\n' | Where-Object { $_ -match ('^\|\s*(?:&nbsp;|\s)*`?' + [regex]::Escape($Task) + '`?\s*\|') })
@@ -297,7 +310,16 @@ try {
             $verdict = [regex]::Match($review, '(?im)^VERDICT:\s*(accept|rework|ask-user)\s*$')
             if (-not $verdict.Success) { throw "Codex review verdict missing for ${round}; record VERDICT" }
             Write-Host "CHECK: $round Codex review VERDICT: $($verdict.Groups[1].Value)"
-            if ($verdict.Groups[1].Value -ne 'accept') { throw "Codex review $($verdict.Groups[1].Value) for ${round}; resolve it and review again" }
+            if ($verdict.Groups[1].Value -ne 'accept') {
+                $exact = [regex]::Escape($round)
+                $line = '(?m)^\s*(?:[-*]\s*)?Limits accepted \(user, \d{4}-\d{2}-\d{2}, ' + $exact + '\): "[^"\r\n]+"; findings: (?<numbers>\d+(?:\s*,\s*\d+)*)\s*$'
+                $handoff = '(?im)^\s*[-*]?\s*Verdict:\s*accepted\s*\(limits accepted:\s*' + $exact + '\)\.?\s*$'
+                $limits = [regex]::Match($checkSection, $line)
+                $open = @([regex]::Matches($review, '(?im)^\s*(\d+)\.\s*(?:\*\*)?\[(?:major|blocker)\]') | ForEach-Object { $_.Groups[1].Value.TrimStart('0') } | Sort-Object -Unique)
+                $recorded = if ($limits.Success) { @($limits.Groups['numbers'].Value -split '\s*,\s*' | ForEach-Object { $_.TrimStart('0') } | Sort-Object -Unique) } else { @() }
+                if (-not $limits.Success -or $checkSection -notmatch $handoff -or -not $open.Count -or (Compare-Object $open $recorded)) { throw "Codex review $($verdict.Groups[1].Value) for ${round}; record the user's limits acceptance and exact open findings in Check" }
+                Write-Host "WARNING: limits accepted for $round with open findings"
+            }
         }
     }
     if ($tier -eq 'High' -and ($checkSection -match '(?im)^\s*(?:-\s*)?Design review[^\r\n]*\brework\b' -or $checkSection -notmatch '(?im)^\s*(?:-\s*)?Design review:?\s+[^\r\n]*\baccept(?:-with-followup)?\b[^\r\n]*$')) { $problems.Add('design review missing or not accepted; record its accepted verdict in Check') }

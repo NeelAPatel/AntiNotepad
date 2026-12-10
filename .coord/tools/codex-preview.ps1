@@ -19,6 +19,24 @@ function Section([string]$text, [string]$name) {
     if ($m.Success) { return $m.Groups[1].Value.Trim() }
     return ''
 }
+function Assert-LaunchBounds([string]$name, [string]$card, [string]$brief, [bool]$readOnly, [string]$cardId) {
+    if ($name -cmatch ('^' + [regex]::Escape($cardId) + '-r([0-9]+)$') -and [long]$Matches[1] -ge 4) {
+        $round = [long]$Matches[1]; $covered = $false
+        foreach ($raise in [regex]::Matches($card, '(?m)^Rounds raised \(user, \d{4}-\d{2}-\d{2}, up to -r(\d+)\): "[^"\r\n]+"\s*$')) {
+            if ([long]$raise.Groups[1].Value -ge $round) { $covered = $true }
+        }
+        if (!$covered) { throw 'Round needs a bounded Rounds raised line with the user quote in the card.' }
+    }
+    if ($readOnly) { return }
+    foreach ($source in @($card, $brief)) {
+        $claudeSection = $false
+        foreach ($line in ((Section $source 'Files') -split '\r?\n')) {
+            if ($line -match '^\s*(?:[-*]\s*)?Claude before launch\b') { $claudeSection = $true; continue }
+            if ($line -match '^\S.*:\s*$') { $claudeSection = $false; continue }
+            if (!$claudeSection -and $line -match '(?i)^\s*[-*]\s+`?\.(?:claude|codex|agents)[/\\]') { throw 'Move restricted paths to a Claude before launch Files line.' }
+        }
+    }
+}
 function SharedLines([string]$path) {
     $stream = $null; $reader = $null; $lines = [Collections.Generic.List[string]]::new()
     try {
@@ -34,22 +52,13 @@ function Folder([string]$path) {
 function Context {
     if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'Invalid task name.' }
     $wrapper = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'codex-run.sh') -Raw
-    $tiers = @(); $tierRole = $Role; $seen = @{}
-    $nextTable = [regex]::Match($wrapper, '(?m)^next\(\)\s*\{\s*case "\$1" in (.*?)\s*esac;\s*\}').Groups[1].Value
-    if (!$nextTable) { throw 'Cannot read failover table.' }
-    while ($tierRole) {
-        if ($seen.ContainsKey($tierRole)) { throw 'Failover cycle in wrapper.' }; $seen[$tierRole] = $true
-        $line = [regex]::Match($wrapper, '(?m)^\s*' + [regex]::Escape($tierRole) + '\)\s+echo "([^ ]+) \$\{(CODEX_(?:REVIEW_)?EFFORT):-([^}]+)\}";;')
-        if (!$line.Success) { throw "Unknown role: $tierRole" }
-        $effort = [Environment]::GetEnvironmentVariable($line.Groups[2].Value)
-        if (!$effort) { $effort = $line.Groups[3].Value }
-        $tiers += [ordered]@{ role=$tierRole; model=$line.Groups[1].Value; effort=$effort }
-        $nextRole = ''
-        foreach ($entry in [regex]::Matches($nextTable, '([^\s()]+)\)\s*echo\s+([^;]+);;')) {
-            if ($tierRole -cin ($entry.Groups[1].Value -split '\|')) { $nextRole = $entry.Groups[2].Value.Trim('"'); break }
-        }
-        $tierRole = $nextRole
-    }
+    $tierTable = [regex]::Match($wrapper, '(?ms)^tier\(\)\s*\{\s*case "\$1" in(.*?)\s*esac;\s*\}').Groups[1].Value
+    if (!$tierTable) { throw 'Cannot read the role table.' }
+    $line = [regex]::Match($tierTable, '(?m)^\s*' + [regex]::Escape($Role) + '\)\s+echo "([^ ]+) \$\{(CODEX_(?:REVIEW_)?EFFORT):-([^}]+)\}";;')
+    if (!$line.Success) { throw "Unknown role: $Role" }
+    $effort = [Environment]::GetEnvironmentVariable($line.Groups[2].Value)
+    if (!$effort) { $effort = $line.Groups[3].Value }
+    $tiers = @([ordered]@{ role=$Role; model=$line.Groups[1].Value; effort=$effort })
     $model = $tiers[0].model; $effort = $tiers[0].effort
     $network = if ($env:CODEX_NETWORK -ceq '1') { '1' } else { '0' }
     $sandbox = if ($env:CODEX_SANDBOX) { $env:CODEX_SANDBOX } else { 'workspace-write' }
@@ -62,6 +71,10 @@ function Context {
     $main = if ($LASTEXITCODE -eq 0 -and $common) { Split-Path $common -Parent } else { $root }
     $cardLine = [regex]::Match($briefText, '(?m)^Card:\s*`?([^`\r\n]+?)`?\s*$')
     $cardPath = $briefPath
+    $roundItem = if ($Task -cmatch '^(.+)-r[0-9]+$') { $Matches[1] } else { '' }
+    if ($Mode -ne 'check' -and $roundItem -and !$cardLine.Success) {
+        throw "Round brief needs Card: .coord/tasks/$roundItem.md naming its item card."
+    }
     if ($cardLine.Success) {
         $namedCard = $cardLine.Groups[1].Value.Trim()
         $cardPath = $null
@@ -74,12 +87,16 @@ function Context {
         }
         if (!$cardPath) { throw 'Card must be a file under .coord/tasks of this checkout; fix the Card: line.' }
     }
+    if ($Mode -ne 'check' -and $roundItem -and [IO.Path]::GetFileNameWithoutExtension($cardPath) -cne $roundItem) {
+        throw "Round brief needs Card: .coord/tasks/$roundItem.md naming its item card."
+    }
     $card = [IO.File]::ReadAllText($cardPath)
     $files = Section $card 'Files'; $plan = Section $card 'Plan'
     $readOnlyTask = $Task -match '(?:-audit|-plan|-review)(?:-r[0-9]+|-review|-audit|-plan)*$'
     $briefFiles = Section $briefText 'Files'
     $listedPaths = @([regex]::Matches($briefFiles, '`([^`]+)`') | ForEach-Object { $_.Groups[1].Value })
     if ($listedPaths.Count -gt 0 -and @($listedPaths | Where-Object { $_ -notmatch '^\.coord/reports/[^/]+$' }).Count -eq 0) { $readOnlyTask = $true }
+    if ($Mode -ne 'check') { Assert-LaunchBounds $Task $card $briefText $readOnlyTask ([IO.Path]::GetFileNameWithoutExtension($cardPath)) }
     if ($card -notmatch '(?m)^## Files\s*$' -and !$readOnlyTask) { throw 'Item card has no Files section; add a Card: line naming the item card.' }
     $declared = [regex]::Match($briefText, '(?im)\bWork folder:\s*`?((?:[A-Za-z]:[/\\]|/)[^`\r\n]+?)(?:`|\.\s+(?:Never|Read)\b|\s*$)')
     $folder = if ($declared.Success) { $declared.Groups[1].Value.Trim().TrimEnd('.') } else { '' }
@@ -131,51 +148,6 @@ function PreviewSteps([string]$text) {
     }
     return @{ Rows=$rows; Warning='' }
 }
-function UsageSummary {
-    $path = $env:CODEX_USAGE_RECORD
-    $recordFiles = @()
-    if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) { $recordFiles = @(Get-Item -LiteralPath $path) }
-    if (!$recordFiles.Count) {
-        $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.codex' } else { Join-Path $HOME '.codex' }
-        $sessions = Join-Path $codexHome 'sessions'
-        if (Test-Path -LiteralPath $sessions) { $recordFiles = @(Get-ChildItem -LiteralPath $sessions -Filter '*.jsonl' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 10) }
-    }
-    # A session that just started has no reading yet, so take the newest file that has one.
-    $limits = $null; $recordTime = $null
-    foreach ($recordFile in $recordFiles) {
-        $recordTime = $recordFile.LastWriteTimeUtc
-        foreach ($line in (SharedLines $recordFile.FullName)) {
-            try { $row = $line | ConvertFrom-Json -DateKind String -Depth 80 -ErrorAction Stop } catch { continue }
-            $candidate = $null
-            if ($row.type -eq 'event_msg' -and $row.payload.type -eq 'token_count') { $candidate = $row.payload.rate_limits }
-            elseif ($row.type -eq 'token_count') { $candidate = $row.rate_limits }
-            if ($candidate -and $null -ne $candidate.primary.used_percent) {
-                $limits = $candidate
-                if ($row.timestamp) { try { $recordTime = [DateTimeOffset]::Parse([string]$row.timestamp).UtcDateTime } catch {} }
-            }
-        }
-        if ($limits) { break }
-    }
-    if (!$limits) { return 'unknown (record age unknown)' }
-    $parts = @()
-    foreach ($key in @('primary','secondary')) {
-        $window = $limits.$key
-        if (!$window -or $null -eq $window.used_percent) { continue }
-        $left = [math]::Max(0,[math]::Min(100,100-[double]$window.used_percent))
-        $reset = 'unknown'
-        if ($window.resets_at) {
-            try {
-                if ([string]$window.resets_at -match '^\d+$') { $reset = [DateTimeOffset]::FromUnixTimeSeconds([long]$window.resets_at).ToLocalTime().ToString('yyyy-MM-dd HH:mm zzz') }
-                else { $reset = [DateTimeOffset]::Parse([string]$window.resets_at).ToLocalTime().ToString('yyyy-MM-dd HH:mm zzz') }
-            } catch {}
-        }
-        $label = if ($key -eq 'primary') { '5h' } else { 'weekly' }
-        $parts += ('{0}: {1:N0}% left; resets {2}' -f $label,$left,$reset)
-    }
-    if (!$parts.Count) { return 'unknown (record age unknown)' }
-    $age = [math]::Max(0,([DateTimeOffset]::UtcNow - [DateTimeOffset]$recordTime).TotalMinutes)
-    return (($parts -join '; ') + ('; record age {0:N0} min' -f $age))
-}
 function MdCell([string]$value) { return ($value -replace '\|','\|').Replace("`r",' ').Replace("`n",' ') }
 function TimeEstimate($ctx) {
     $ledger = Join-Path $ctx.Main '.coord/logs/usage.tsv'; $times = @(); $itemRuns = 0
@@ -200,7 +172,7 @@ function Run {
             if (!(Test-Path -LiteralPath $ok)) { throw 'No recorded OK for this brief.' }
             $record = Get-Content -LiteralPath $ok -Raw | ConvertFrom-Json
             if ($record.fingerprint -cne $ctx.Hash) { throw 'Recorded OK does not match this brief or launch settings.' }
-            Write-Output 'Launch approval matches.'
+            Write-Output (ConvertTo-Json -Compress @{ model=$ctx.Model; effort=$ctx.Effort; sandbox=$ctx.Sandbox; network=$ctx.Network; workdir=$ctx.Work })
         }
         'ok' {
             if ([string]::IsNullOrWhiteSpace($Said)) { throw 'Supply the exact user yes with -Said.' }
@@ -219,7 +191,7 @@ function Run {
             $mayTouch = if ($ctx.Files) { "`n$($ctx.Files)" } else { ' none listed (read-only task)' }
             $usage = TimeEstimate $ctx; $steps = PreviewSteps $ctx.Brief
             $primaryTier = $ctx.Tiers[0]
-            $fallbacks = if ($ctx.Tiers.Count -gt 1) { ($ctx.Tiers | Select-Object -Skip 1 | ForEach-Object { "$($_.role): $($_.model) $($_.effort)" }) -join '; ' } else { 'none' }
+            $fallbacks = 'none'
             $tierLine = "$($primaryTier.role): $($primaryTier.model) $($primaryTier.effort)"
             $network = if ($ctx.Network -eq '1') { 'on' } else { 'off' }
             Write-Output '## Plan for approval' '' '| Summary | Plan |' '|---|---|' `
@@ -229,7 +201,6 @@ function Run {
                 "| Run number for this item | $($usage.RunNumber) |" `
                 "| Sandbox / network | $($ctx.Sandbox) / $network |" `
                 "| Time estimate | $($usage.Estimate) |" `
-                "| Codex usage left | $(UsageSummary) |" `
                 "| Drift flags | $(if ($flags.Count) { MdCell ($flags -join ', ') } else { 'none detected' }) |" '' '## Steps'
             if ($steps.Warning) { Write-Output "> $($steps.Warning)" }
             Write-Output '| Set | Part | Step | Who | What | Done when |' '|---|---|---|---|---|---|'
@@ -240,21 +211,41 @@ function Run {
     }
 }
 if ($SelfTest) {
+    # S2/S4: refusal checks operate on the card and brief without altering fingerprint inputs.
+    $safe = "## Files`n- ``tools/a.ps1```n"
+    foreach ($name in @('Loop1-example-r2', 'Loop1-example-r3', 'Loop1-example-r4-audit')) {
+        Assert-LaunchBounds $name $safe $safe ($name -like '*-audit') 'Loop1-example'
+    }
+    try { Assert-LaunchBounds 'Loop1-example-r4' $safe $safe $false 'Loop1-example'; throw 'expected round refusal' }
+    catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
+    $raised = $safe + "`nRounds raised (user, 2026-12-10, up to -r4): `"yes`"`n"
+    Assert-LaunchBounds 'Loop1-example-r4' $raised $safe $false 'Loop1-example'
+    try { Assert-LaunchBounds 'Loop1-example-r5' $raised $safe $false 'Loop1-example'; throw 'expected bounded round refusal' }
+    catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
+    $restricted = "## Files`n- ``.claude/skills/x/SKILL.md```n"
+    try { Assert-LaunchBounds 'Loop1-example' $restricted $restricted $false 'Loop1-example'; throw 'expected sandbox refusal' }
+    catch { if ($_.Exception.Message -notmatch 'Claude before launch') { throw } }
+    $claude = "## Files`nClaude before launch:`n- ``.claude/skills/x/SKILL.md```n"
+    Assert-LaunchBounds 'Loop1-example' $claude $claude $false 'Loop1-example'
+    Assert-LaunchBounds 'Loop1-example-review' $restricted $restricted $true 'Loop1-example'
+    Assert-LaunchBounds 'Loop1-example' $safe ($safe + 'Requires Git Bash') $false 'Loop1-example'
+    try { Assert-LaunchBounds 'Loop1-example-r4' $safe $safe $true 'Loop1-example'; throw 'expected inferred read-only round refusal' }
+    catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
+    $ownCardPath = Join-Path $root '.coord/tasks/Loop50-spiral-stop.md'
+    if (Test-Path -LiteralPath $ownCardPath) {
+        $ownCard = [IO.File]::ReadAllText($ownCardPath)
+        Assert-LaunchBounds 'Loop50-spiral-stop' $ownCard $ownCard $false 'Loop50-spiral-stop'
+    }
     # Exercise the real parser and approval record in an isolated temporary checkout-shaped fixture.
     $test = Join-Path $env:TEMP ('codex-preview-' + [guid]::NewGuid())
     try {
         New-Item -ItemType Directory -Force (Join-Path $test '.coord/tasks'),(Join-Path $test '.coord/tools'),(Join-Path $test '.coord/logs') | Out-Null
         Copy-Item (Join-Path $PSScriptRoot 'codex-run.sh') (Join-Path $test '.coord/tools/codex-run.sh')
         Set-Content (Join-Path $test '.coord/tasks/Loop24-loop-check-fixes.md') "## Plan`n- **After:** First sentence. Second sentence.`n## Files`n- ``tools/a.ps1```n"
-        Set-Content (Join-Path $test 'brief-r2.md') "## Plan`n- **After:** First sentence. Second sentence.`n- **Must not change:** settings.`n## Files`n- ``tools/a.ps1```n## Steps`n| Set | Part | Step | Who | What | Done when |`n|---|---|---|---|---|---|`n| 1 | A | 1 | main | parse | output exists |`n"
+        Set-Content (Join-Path $test 'brief-r2.md') "Card: .coord/tasks/Loop24-loop-check-fixes.md`n## Plan`n- **After:** First sentence. Second sentence.`n- **Must not change:** settings.`n## Files`n- ``tools/a.ps1```n## Steps`n| Set | Part | Step | Who | What | Done when |`n|---|---|---|---|---|---|`n| 1 | A | 1 | main | parse | output exists |`n"
         Set-Content (Join-Path $test '.coord/logs/usage.tsv') "2026-12-01`t2026-12-01T00:00:00`tquick`tgpt-6-luna`tLoop24-loop-check-fixes-r2`texit=0`t45s"
-        $usageRecord = Join-Path $test 'usage-record.jsonl'
-        $usageAt = [DateTimeOffset]::Now.AddMinutes(-2)
-        $usageEvent = @{ type='event_msg'; timestamp=$usageAt.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ'); payload=@{ type='token_count'; rate_limits=@{ primary=@{ used_percent=20; resets_at=[DateTimeOffset]::Now.AddHours(2).ToUnixTimeSeconds() }; secondary=@{ used_percent=35; resets_at=[DateTimeOffset]::Now.AddDays(3).ToUnixTimeSeconds() } } } }
-        [IO.File]::WriteAllText($usageRecord, (ConvertTo-Json -InputObject $usageEvent -Compress -Depth 20))
-        $oldRoot=$root; $oldScript=$PSScriptRoot; $oldWork=$env:CODEX_WORKDIR; $oldNetwork=$env:CODEX_NETWORK; $oldEffort=$env:CODEX_EFFORT; $oldUsageRecord=$env:CODEX_USAGE_RECORD
+        $oldRoot=$root; $oldScript=$PSScriptRoot; $oldWork=$env:CODEX_WORKDIR; $oldNetwork=$env:CODEX_NETWORK; $oldEffort=$env:CODEX_EFFORT; $oldReviewEffort=$env:CODEX_REVIEW_EFFORT
         $root=$test; $PSScriptRoot=Join-Path $test '.coord/tools'; $env:CODEX_WORKDIR=$test
-        $env:CODEX_USAGE_RECORD=$usageRecord
         $Role='quick'; $Task='Loop24-loop-check-fixes-r2'; $Brief=Join-Path $test 'brief-r2.md'; $Mode='check'
         try { Run; throw 'Expected missing folder refusal' } catch { if ($_.Exception.Message -notmatch 'Missing Work folder') { throw } }
         Add-Content $Brief "`n## Instructions`nWork folder: $test`n``tools/extra.ps1```nMust not touch:`n- ``tools/untouched.ps1```n- ``~/private/file```n## Next`n``chore/branch-name``"
@@ -263,27 +254,25 @@ if ($SelfTest) {
         if (@(Drift (Context)) -contains 'tools/untouched.ps1') { throw 'Must-not-touch path flagged' }
         $Mode='preview'; $baseHash=(Context).Hash; $preview = @(Run); $previewText=$preview -join "`n"
         if ($preview[0] -cne '## Plan for approval' -or $preview[-1] -notmatch '^Fingerprint: ') { throw 'Approval heading or final fingerprint is missing.' }
-        if ($previewText -notmatch '\| Run number for this item \| 2 \|' -or $previewText -notmatch '5h: 80% left' -or $previewText -notmatch 'weekly: 65% left' -or $previewText -notmatch 'record age [12] min') { throw 'Run number or remaining-usage summary is wrong.' }
+        if ($previewText -notmatch '\| Fallbacks \| none \|' -or $previewText -notmatch '\| Run number for this item \| 2 \|' -or $previewText -match 'Codex usage left') { throw 'Fallback, run number, or remaining-usage summary is wrong.' }
         if ($previewText -notmatch 'First sentence\. Second sentence\.') { throw 'Goal was truncated.' }
-        foreach ($name in @('Loop24-loop-check-fixes','Loop24-loop-check-fixes-r3','Loop24-loop-check-fixes-audit','Loop24-loop-check-fixes-plan','Loop24-loop-check-fixes-review','Loop24-loop-check-fixes-other')) { Add-Content (Join-Path $test '.coord/logs/usage.tsv') "d`tdate`tquick`tmodel`t$name`texit=0`t1s" }
+        foreach ($name in @('Loop24-loop-check-fixes','Loop24-loop-check-fixes-r3','Loop24-loop-check-fixes-audit','Loop24-loop-check-fixes-plan','Loop24-loop-check-fixes-review','Loop24-loop-check-fixes-other')) { Add-Content (Join-Path $test '.coord/logs/usage.tsv') "d`tdate`tquick`tmodel`t$name`texit=0`t1s`tmedium" }
         if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Item run count included another item or missed a round.' }
         $savedTask = $Task; $Task = 'Loop24-loop-check-fixes-r4-review'
         try { if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Run count of a round review lost the item runs.' } } finally { $Task = $savedTask }
         if ($previewText -notmatch '\| 1 \| A \| 1 \| main \| parse \| output exists \|') { throw 'Steps table was not rendered.' }
         if ((Context).Hash -cne $baseHash) { throw 'Preview changed fingerprint inputs.' }
-        # A session that just started has no reading yet; the next newest one must be used.
-        $oldHome = $env:CODEX_HOME
-        try {
-            $env:CODEX_HOME = Join-Path $test 'home'; $env:CODEX_USAGE_RECORD = ''
-            $sessions = New-Item -ItemType Directory -Force (Join-Path $env:CODEX_HOME 'sessions')
-            Copy-Item $usageRecord (Join-Path $sessions 'older.jsonl')
-            (Get-Item (Join-Path $sessions 'older.jsonl')).LastWriteTimeUtc = [datetime]::UtcNow.AddMinutes(-5)
-            Set-Content (Join-Path $sessions 'newer.jsonl') '{"type":"session_meta"}'
-            if ((UsageSummary) -notmatch '5h: 80% left') { throw 'Usage was lost behind a newer session with no reading.' }
-        } finally { $env:CODEX_HOME = $oldHome; $env:CODEX_USAGE_RECORD = $usageRecord }
         $Mode='ok'; $Said='yes'; Run | Out-Null; $Mode='check'; Run | Out-Null
+        # An unchanged previously approved round remains valid even if new launch bounds would refuse it.
+        $savedTask=$Task; $Task='Loop24-loop-check-fixes-r4'; $Mode='check'
+        $roundContext=Context
+        $roundOk=Join-Path $roundContext.Main ".coord/logs/codex-ok/$Task.$Role.ok"
+        @{ fingerprint=$roundContext.Hash; quote='yes' } | ConvertTo-Json | Set-Content -LiteralPath $roundOk -Encoding utf8
+        Run | Out-Null
+        $Task=$savedTask
+        $env:CODEX_EFFORT=if ((Context).Effort -eq 'high') { 'low' } else { 'high' }; try { Run; throw 'Expected changed effort approval refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }; $Mode='ok'; $Said='standing Approve'; Run | Out-Null; $Mode='check'; Run | Out-Null; $env:CODEX_EFFORT=$oldEffort; $Mode='ok'; Run | Out-Null; $Mode='check'
         $env:CODEX_NETWORK='0'; $baseHash=(Context).Hash; $env:CODEX_NETWORK='1'; if ((Context).Hash -ceq $baseHash) { throw 'Network change did not change fingerprint' }; $env:CODEX_NETWORK='0'
-        $Role='reviewer'; $env:CODEX_EFFORT='low'; $baseHash=(Context).Hash; $env:CODEX_EFFORT='xhigh'; if ((Context).Hash -ceq $baseHash) { throw 'Failover effort change did not change fingerprint' }; $Role='quick'; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_NETWORK=$oldNetwork
+        $Role='reviewer'; $env:CODEX_REVIEW_EFFORT='low'; $baseHash=(Context).Hash; $env:CODEX_REVIEW_EFFORT='xhigh'; if ((Context).Hash -ceq $baseHash) { throw 'Role effort change did not change fingerprint' }; $Role='quick'; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_REVIEW_EFFORT=$oldReviewEffort; $env:CODEX_NETWORK=$oldNetwork
         # A brief without Card is its own card, including real names ending in -audit.
         $Mode='preview'; $output=@(Run)
         if (($output -join "`n") -notmatch 'tools/a.ps1') { throw 'Brief as card failed' }
@@ -292,6 +281,22 @@ if ($SelfTest) {
         $Brief=$audit; $Task='Loop24-loop-check-fixes-audit'; $output=@(Run); $outputText=$output -join "`n"
         if ($outputText -notmatch 'tools/audit.ps1') { throw 'Audit card did not resolve as itself' }
         if ($outputText -notmatch 'whole brief' -or $outputText -notmatch 'No Steps table in the brief') { throw 'Missing Steps table fallback warning was not rendered.' }
+        $suffixCard = Join-Path $test '.coord/tasks/Loop1-example.md'
+        Set-Content $suffixCard "## Request`nItem.`n## Files`n- ``tools/a.ps1```nWork folder: $test"
+        $Brief=$suffixCard; $Task='Loop1-example'; Run | Out-Null
+        $suffixBrief = Join-Path $test 'suffix-brief.md'
+        Set-Content $suffixBrief "Card: .coord/tasks/Loop1-example.md`nWork folder: $test"
+        $Brief=$suffixBrief; $Task='Loop1-example-r4'
+        try { Run; throw 'Expected round refusal' } catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
+        Set-Content $suffixBrief "Card: .coord/tasks/Loop24-loop-check-fixes.md`nWork folder: $test"
+        try { Run; throw 'Expected wrong card refusal' } catch { if ($_.Exception.Message -notmatch 'Loop1-example\.md') { throw } }
+        Set-Content $suffixBrief "Card: .coord/tasks/Loop1-example.md`nWork folder: $test"
+        Add-Content $suffixCard 'Rounds raised (user, 2026-12-10, up to -r4): "yes"'
+        Run | Out-Null
+        Set-Content $suffixBrief "## Files`n- ``tools/a.ps1```nWork folder: $test"
+        $Task='Loop1-example-r2'
+        try { Run; throw 'Expected missing round Card refusal' } catch { if ($_.Exception.Message -notmatch 'Loop1-example\.md') { throw } }
+        $Task='Loop1-example-r4-review'; Run | Out-Null
         $review = Join-Path $test 'review.md'
         Set-Content $review "# Review`nCard: .coord/tasks/Loop24-loop-check-fixes.md`nWork folder: $test"
         $Brief=$review; $Task='Loop24-loop-check-fixes-review'; $output=@(Run)
@@ -305,17 +310,18 @@ if ($SelfTest) {
         Set-Content $review "Card: .coord/tasks/../../outside-card.md`nWork folder: $test"
         try { Run; throw 'Expected outside tasks card refusal' } catch { if ($_.Exception.Message -notmatch 'Card must be a file under \.coord/tasks of this checkout') { throw } }
         Set-Content $review "# Brief`nWork folder: $test"
-        $Task='Loop24-loop-check-fixes-r2'
+        $Task='Loop24-loop-check-fixes'
         try { Run; throw 'Expected missing Files refusal' } catch { if ($_.Exception.Message -notmatch 'add a Card: line naming the item card') { throw } }
+        Set-Content (Join-Path $test '.coord/tasks/Loop24-loop-check-fixes.md') "## Plan`n- **After:** First sentence. Second sentence.`n## Files`n- ``tools/a.ps1```n"
         $Brief=Join-Path $test 'brief-r2.md'
         $Task='Loop24-loop-check-fixes-r2'; $Mode='check'
         $ExtraArgs=@('--example', 'changed'); try { Run; throw 'Expected changed arguments refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }; $ExtraArgs=@()
         $copy = Join-Path $test 'brief-copy.md'; Copy-Item $Brief $copy; $Brief=$copy; Run | Out-Null
         Add-Content $Brief 'edit'
         try { Run; throw 'Expected stale OK refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }
-        Write-Output 'PASS: folder and approval checks, drift, explicit cards, network and failover fingerprints'
+        Write-Output 'PASS: folder and approval checks, drift, explicit cards, network and role fingerprints'
     } finally {
-        $root=$oldRoot; $PSScriptRoot=$oldScript; $env:CODEX_WORKDIR=$oldWork; $env:CODEX_NETWORK=$oldNetwork; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_USAGE_RECORD=$oldUsageRecord
+        $root=$oldRoot; $PSScriptRoot=$oldScript; $env:CODEX_WORKDIR=$oldWork; $env:CODEX_NETWORK=$oldNetwork; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_REVIEW_EFFORT=$oldReviewEffort
         if (Test-Path $test) { Remove-Item -LiteralPath $test -Recurse -Force }
     }
     exit 0

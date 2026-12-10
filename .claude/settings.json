@@ -69,16 +69,6 @@
           {
             "type": "command",
             "shell": "powershell",
-            "command": "pwsh -NoProfile -File \"$env:CLAUDE_PROJECT_DIR/tools/chat-guard.ps1\" -Mode Prompt",
-            "timeout": 15
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
             "command": "pwsh -NoProfile -File \"$env:CLAUDE_PROJECT_DIR/tools/merge-guard.ps1\" -Mode Prompt",
             "timeout": 15
           }

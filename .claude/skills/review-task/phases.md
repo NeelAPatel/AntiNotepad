@@ -16,6 +16,7 @@ Strictness is cheap by design: scripts first (zero model tokens), model judgment
 - **Triage on every failure** (gate fail, review rework, hand-test fail), done by the Check session that already has the
   context, no extra agent: one cause, `code`, `test`, `plan`, `env`, `conflict` or `judgment`, routed by the table in
   `/review-task` step 4a. Only `code` and `test` go back to Codex; `plan` and `judgment` go to the user, who answers this chat.
+  Fix-run model and effort follow `docs/loop.md` "Step-up rule".
 - **Lessons:** each failure leaves one "Misses" line on the card; the director copies them into `.coord/lessons.md` at Merge
   with one Scores row per item (what each check found). Master-owned on dev, like STATUS.
 - **Self-improvement, user-approved:** when the same cause and "should have caught" pair appears twice without a rule
@@ -27,9 +28,11 @@ Strictness is cheap by design: scripts first (zero model tokens), model judgment
   session already open; the retro is one row written at Merge.
 
 - A failed gate, a `rework` verdict or a user scope change goes back to Build as `<ID-slug>-r2`, `-r3` (STATUS `rework rN`),
-  with the round's brief listing what changed and why, written by the item chat (it saw the failure).
+  with the round's brief listing what changed and why, written by the item chat (it saw the failure). Every fix gets a
+  round name, including Claude's own text fix, so no review report is overwritten.
   Counting: the first build is round 1 (no suffix), so two rework rounds (`-r2`, `-r3`) run without asking; a fourth
-  round (`-r4`) needs the user's go. A round's gate and review run under the round's name (`-Task <ID-slug>-rN`): the gate allows the Files of the base card and every round's brief, and the
+  round (`-r4`) needs the user's go, recorded as a `Rounds raised` line (`docs/stop-rules.md`). Stop and re-plan
+  earlier by the same rules. A round's gate and review run under the round's name (`-Task <ID-slug>-rN`): the gate allows the Files of the base card and every round's brief, and the
   reviews read that round's report plus the base report.
 
 - Gate reports (`.coord/reports/*.gate.md`) are regenerated on every run and not committed; the result lines go into the

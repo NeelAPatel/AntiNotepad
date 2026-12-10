@@ -27,7 +27,7 @@ Branch, commits ahead of dev and changed files are above; steps below need not r
 
 Phase 8 (Merge) of `docs/loop.md` (.claude/skills/merge-task/branches.md). Only for an item whose card has `## Check` accepted
 and, if it had UI checks, `## Hand test` with the user's pass in their own words. Not for release markers: moving `main`
-and tagging happen only on the user's explicit go. Every reply opens with the status card.
+and tagging happen only on the user's explicit go. Reply frame: `.claude/output-styles/antinotepad.md`.
 `<branch>` is `<prefix>/<ID-slug>`; `<wt>` is `.claude/worktrees/<prefix>/<ID-slug>`.
 
 The director sets the item chat title to `[Merged] <ID-slug>` when merging.
@@ -65,4 +65,4 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
 8. **Version bump:** if this item bumped the loop version (`docs/loop.md`, .claude/skills/merge-task/branches.md), the merging director also (a)
    updates the STATUS "Loop vX.Y.Z is live" line and replaces director names in STATUS "Working rules" with a pointer to `.coord/directors.json`, and (b) renames
    the current director chats listed there to the new `LP<vX.Y.Z>`.
-9. Reply with the status card at Merge ✓: the merge commit hash, gate result, and the next plan item (offer `/next-task`).
+9. Reply at Merge ✓ in the reply frame: gate result and the next plan item (offer `/next-task`); no commit hash.

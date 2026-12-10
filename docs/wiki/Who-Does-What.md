@@ -37,24 +37,16 @@ The master uses `start_session` with `use_worktree: false`: the session works in
 
 ### Scout
 
-- **Kind/model:** Claude sub-chat, Haiku; no effort is fixed. A small Low scout stays in the master; a separate scout is rare. Backlog scans use one Haiku scout per idea.
-- **Started by:** `start_session` for backlog research.
-- **Given:** a filled `.coord/templates/scan.md` with snapshot absolute path, full commit SHA, idea row, screenshots and the one report path. Its opening sentence is exactly: "Brief for one Haiku scout (role `scout`), read-only, no Codex."
-- **May/may not:** read the detached snapshot; write only the specified research report in the main checkout. No snapshot edits, fix plan, commit or Codex launch.
-- **Leaves:** a research Markdown file under .coord/research/, stamped `Scanned at: <full sha>`, and its absolute path as the completion note.
-
-Source: `.coord/templates/scan.md`; `.claude/skills/scan-backlog/SKILL.md`, steps 2–5; `docs/loop.md`, "Sessions". The rare separate Low scout has no distinct fixed opening prompt in those rules; do not infer the backlog template is mandatory for it.
+Backlog scouting uses one read-only Codex `quick` run at Terra low per scan after a user yes. The chat supplies `.coord/templates/scan.md` for all selected ideas and saves the final report sections. See `.claude/skills/scan-backlog/SKILL.md`.
 
 ### Auditor
 
-- **Kind/model:** Claude sub-chat, Haiku; no effort is fixed.
-- **Started by:** the master's `start_session` for Medium/High Findings.
-- **Given:** the master's launch-and-copy instructions in `.claude/skills/next-task/SKILL.md`, step 2, plus the filled findings brief. There is no fixed auditor opening sentence; the skill specifies its payload and actions.
-- **Does:** launches `CODEX_SANDBOX=read-only bash .coord/tools/codex-run.sh director <ID-slug>-audit .coord/tasks/<ID-slug>-audit.md` in the background. It copies only the report named by this invocation's successful `DONE via <role>. Report: <path>` line to the item audit report. No DONE line means no copy.
+- **Kind/model:** Medium and High Findings are one read-only Codex `quick` run (Terra low) in the item chat; there is no audit sub-chat. The Claude `auditor` agent (Haiku) is used only when you ask for it.
+- **Does:** launches `CODEX_SANDBOX=read-only bash .coord/tools/codex-run.sh quick <ID-slug>-audit .coord/tasks/<ID-slug>-audit.md` in the background and copies only the report named by that run's `DONE via <role>. Report: <path>` line. No DONE line means no copy.
 - **May/may not:** no product edits or commits before Approve; no report reuse from an earlier run.
-- **Leaves:** the audit report path, its `READY:` line and the wrapper's last lines.
+- **Leaves:** the audit report path and its `READY:` line.
 
-Source: `.claude/skills/next-task/SKILL.md`, step 2. The auditor commits nothing; the report stays untracked until Approve (`docs/loop.md`, "Sessions" and "Branches").
+Source: `.claude/skills/next-task/SKILL.md`, step 2. The report stays untracked until Approve (`docs/loop.md`, "Sessions" and "Branches").
 
 ### Builder
 
@@ -99,11 +91,11 @@ codex exec -m "$model" -c model_reasoning_effort="$effort" -c 'windows.sandbox="
 
 The default sandbox is `workspace-write`; only `workspace-write` and `read-only` are accepted. Findings explicitly selects `read-only`. A fresh review uses the default sandbox but its brief forbids product edits. Codex never commits, switches branches, launches or kills AntiNotepad. Temporary build/selftest work uses the task's build folder and is cleaned up (`.coord/tools/codex-run.sh`, sandbox validation and `attempt`; `docs/agents.md`, "Briefs"; `.coord/templates/review.md`).
 
-### Findings director
+### Findings run
 
-- **Kind/model:** headless Codex run, `gpt-6.1-sol` medium, with launcher failover below.
-- **Started by:** the auditor's read-only command above.
-- **Given/opening:** filled `.coord/templates/findings.md` via stdin. Its role line starts exactly: "Role: director (gpt-6.1-sol medium), read-only. Product `product/AntiNotepad`."
+- **Kind/model:** headless Codex `quick` run, `gpt-6.1-terra` low.
+- **Started by:** the item chat after the user's yes.
+- **Given/opening:** filled `.coord/templates/findings.md` via stdin. Its role line starts exactly: "Role: quick (gpt-6.1-terra low), read-only. Product `product/AntiNotepad`."
 - **May/may not:** reads the master checkout on dev and answers seven evidence questions; cannot write files, build probes that write, switch, merge or commit. The wrapper captures its final message outside the agent's file-writing work.
 - **Leaves:** final-message audit ending `READY: yes` or `READY: no - <what is missing>`; the wrapper stores the last message, log and run-counter row.
 
@@ -111,7 +103,7 @@ Source: `.coord/templates/findings.md`; `.claude/skills/next-task/SKILL.md`, ste
 
 ### Build director
 
-- **Kind/model:** headless Codex run, `gpt-6.1-sol` medium, delegating to Luna workers.
+- **Kind/model:** headless Codex run, `gpt-6.1-terra` medium, delegating to Luna medium workers.
 - **Started by:** builder runs `bash .coord/tools/codex-run.sh director <ID-slug> .coord/tasks/<ID-slug>.md` from the item worktree.
 - **Given/opening:** the whole card on stdin, including its For Codex instructions. The template role line asks for a role picked by the job with a one-line reason: "Role: <quick | terra | worker | director> (`docs/agents.md`), because <one-line reason>." The filled card selects the role; the template is not an additional hidden prompt.
 - **May/may not:** implements only the approved After and Files; stops if Findings proves wrong; never edits STATUS or the card. Before reporting it spawns `lens_reviewer`, fixes proven issues or explains why not.
@@ -121,7 +113,7 @@ Source: `.coord/templates/item.md`, "For Codex"; `docs/agents.md`, "Briefs"; `.c
 
 ### Codex workers
 
-- **Kind/model:** Codex subagents delegated by the director, or a direct headless run in a role picked by the job: `quick` (Luna medium), `terra` (Terra medium), `worker` (Luna xhigh).
+- **Kind/model:** Codex subagents delegated by the director, or a direct headless run in a role picked by the job: `quick` (Terra low), `terra` (Terra medium), `worker` (Terra high).
 - **Started by/given:** the director delegates a bounded task; the rules fix neither a per-worker command nor an exact opening prompt. A direct worker run uses `bash .coord/tools/codex-run.sh worker <ID-slug> <brief-file>` and the same stdin mechanism.
 - **May/may not:** obey the parent/card scope and Codex restrictions. A worker without spawning performs the same lens checklist itself and says so.
 - **Leaves:** delegated results to the director, or the card-format report for a direct worker run.
@@ -130,7 +122,7 @@ Source: `docs/agents.md`, Launch table; `.coord/templates/item.md`, "Before you 
 
 ### In-run `lens_reviewer`
 
-- **Kind/model:** Codex subagent, `gpt-6.1-sol` medium.
+- **Kind/model:** Codex subagent, `gpt-6.1-terra` medium.
 - **Started by/given:** director spawns project role `lens_reviewer` on its diff before reporting. It receives the card, reports and diff as defined by `.agents/skills/lens-review/SKILL.md`, "Inputs".
 - **Exact opening:** "You are the lens reviewer for AntiNotepad. Read `.agents/skills/lens-review/SKILL.md` and follow it exactly."
 - **May/may not:** no product edits, commits, app launches/kills or `--quit`. May build and run selftest in a temporary review folder to prove a finding, then deletes it. Findings require a failing test/probe or an exact code path; guesses remain Unproven risks.
@@ -140,7 +132,7 @@ Source: `.codex/agents/lens-reviewer.toml`; `.agents/skills/lens-review/SKILL.md
 
 ### Fresh reviewer
 
-- **Kind/model:** separate headless Codex run, `gpt-6.1-sol` medium by default; `CODEX_REVIEW_EFFORT` overrides effort. It did not implement this round.
+- **Kind/model:** separate headless Codex run, `gpt-6.1-terra` medium by default; `CODEX_REVIEW_EFFORT` overrides effort. It did not implement this round.
 - **Started by:** Claude reviewer runs `bash .coord/tools/codex-run.sh reviewer <round>-review .coord/tasks/<round>-review.md` for Medium/High or a planned extra gate.
 - **Given/opening:** filled `.coord/templates/review.md` via stdin: "Role: reviewer (fresh run, read-only for product code). Product `product/AntiNotepad`." Inputs include card/round briefs, implementation and gate reports, committed and uncommitted product diffs.
 - **May/may not:** follows the lens checklist; may use temporary proof builds, never edits product code, switches, merges or commits. This is a brief restriction within `workspace-write`, not the audit's `read-only` sandbox.
@@ -148,17 +140,13 @@ Source: `.codex/agents/lens-reviewer.toml`; `.agents/skills/lens-review/SKILL.md
 
 Source: `.claude/skills/review-task/SKILL.md`, step 3; `.coord/templates/review.md`; `.coord/tools/codex-run.sh`, `tier`.
 
-### Backup and failover
+### Backup and limits
 
-The backup is a headless `gpt-5.6-luna` xhigh run with the same brief and sandbox as the attempt it replaces. It has no separate role opening: stdin still contains the original card/audit/review brief. `.coord/tools/codex-run.sh`, `next`, defines quick, worker and reviewer → backup; terra and director → worker; backup → stop.
-
-Failover happens only on a matching usage/rate-limit/capacity error; there are no run caps (user, 2026-10-30). Other failures, including the timeout, stop rather than retry. `CODEX_EFFORT` overrides one run's effort; `CODEX_BUDGET_TAG` changes the ledger tag. `CODEX_TIMEOUT_MIN` defaults to 45 minutes; `CODEX_DRY=1` prints the plan without a run (`.coord/tools/codex-run.sh`, `tier`, `attempt` and main loop).
-
-The ledger and logs are under the main checkout's .coord/logs/, found through Git's common directory so worktree removal does not lose them. Last-message output goes under the invoking checkout's `.coord/reports/`. The successful role determines the output suffix, so a failover audit must use the DONE line rather than assume a director filename (`.coord/tools/codex-run.sh`, `MAIN`, `LEDGER`, `attempt`; `.claude/skills/next-task/SKILL.md`, step 2).
+The `backup` role is older Luna medium and is selected manually. The wrapper never changes models automatically; usage limits follow the reset and resume procedure in `docs/agents.md`. The ledger and logs are under the main checkout's `.coord/logs/`, and each row ends with effort.
 
 ## Claude design reviewer
 
-- **Kind/model:** Claude subagent, Opus; no effort is fixed. Tools: Read, Grep, Glob, Bash.
+- **Kind/model:** Claude subagent, Sonnet high. Tools: Read, Grep, Glob, Bash.
 - **Started by:** reviewer uses the Agent tool with `subagent_type: design-reviewer` and exactly "Design review of <ID-slug>, latest round <round>." High requires it; Medium can add it.
 - **Given:** card/round briefs, implementation report, gate report, Codex review, then diff summary and only necessary hunks.
 - **Exact opening:** "You review one finished AntiNotepad task for architecture and design."
@@ -173,7 +161,7 @@ These entries have **no model, reasoning effort or agent opening prompt**. A com
 
 | File / kind | Started by | Given | Allowed work and result |
 |---|---|---|---|
-| `.coord/tools/codex-run.sh` / Bash launcher | Builder, auditor or reviewer with role, task and brief arguments | Brief file on stdin to Codex; environment overrides | Validates sandbox/name, routes models and failover; writes logs, last message and ledger; never commits |
+| `.coord/tools/codex-run.sh` / Bash launcher | Builder, auditor or reviewer with role, task and brief arguments | Brief file on stdin to Codex; environment overrides | Validates sandbox/name, routes models and limit handling; writes logs, last message and ledger; never commits |
 | `tools/scan-delta.ps1` / PowerShell script | `/next-task` Findings: `pwsh -NoProfile -File tools/scan-delta.ps1 -Slug <slug>` | Research scan SHA and Where paths, dev history | Read-only delta, related cards, WHERE/NEAR labels and RESCAN decision; no files written |
 | `tools/approve.ps1` / PowerShell script | Master at Approve: `pwsh -NoProfile -File tools/approve.ps1 -Task <ID-slug> -Prefix <prefix>` | Untracked card, STATUS, worktrees; optional authorized `-NoWorktree` | Checks cap/overlap and checkout; creates branch/worktree and moves/commits planning files. `-DryRun` checks and prints without mutation |
 | `tools/files-overlap.ps1` / PowerShell script | Approve calls `pwsh -NoProfile -File tools/files-overlap.ps1 -Task <ID-slug>` | Item Files and cards in other item checkouts | Reads and prints FAIL for shared non-hot paths; WARN only for hot paths |
@@ -201,7 +189,7 @@ Hook wiring is explicit in `.claude/settings.json`: UserPromptSubmit has a 15-se
 - `.coord/templates/item.md`, `.coord/templates/findings.md`, `.coord/templates/review.md`, `.coord/templates/scan.md` — exact payload openings.
 - `.codex/agents/lens-reviewer.toml`, `.agents/skills/lens-review/SKILL.md` — in-run reviewer and proof rule.
 - `.claude/agents/design-reviewer.md` — design-review role and restrictions.
-- `.coord/tools/codex-run.sh` — actual stdin launch, roles, failover and outputs.
+- `.coord/tools/codex-run.sh` — actual stdin launch, roles, limit handling and outputs.
 - `.claude/settings.json`, `tools/loop-card.ps1`, `tools/roadmap-serve.ps1` — hook wiring and outputs.
 - `tools/approve.ps1`, `tools/files-overlap.ps1`, `tools/catch-up.ps1`, `tools/merge-preflight.ps1` — handoff checks.
 - `tools/gate.ps1`, `tools/check-platform-seam.ps1`, `tools/loop-lint.ps1`, `tools/loop-lint.allow` — scripted validation.

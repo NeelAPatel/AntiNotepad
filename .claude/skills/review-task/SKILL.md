@@ -19,7 +19,7 @@ Phase detail: `.claude/skills/review-task/phases.md`.
 
 Branch, commits ahead of dev and changed files are above. A missing card stops this skill.
 
-Phase 6 (Check) of `docs/loop.md`, then the hand-over. Run by the item chat that built it. Every reply opens with the status card, role `reviewer` (then
+Phase 6 (Check) of `docs/loop.md`, then the hand-over. Run by the item chat that built it. Reply frame: `.claude/output-styles/antinotepad.md`; role `reviewer` (then
 `tester` at the hand-over). Read report sections and verdict lines, not whole diffs. Never fix product code here; rework goes
 back to Codex.
 
@@ -59,8 +59,11 @@ the card path, round and report path, ask for one line per difference. You still
 - "Noticed": side bugs and follow-ups as proposals; tell the director each in one line now (`docs/loop.md`, "Proposals go
   into `.coord/pending.md` at once").
 Then:
+- Copy the review's `## Pending rows` into `.coord/pending.md` as unnumbered rows; they never start a fix.
 - Review `rework`, a blocker or major finding, a missing Behavior changes entry, or a broken "Must not change": triage (4a).
-  Rounds `-r2` and `-r3` run without asking; `-r4` needs the user's go.
+  Rounds `-r2` and `-r3` run without asking; `-r4` needs the user's go. Stop, re-plan and ask by `docs/stop-rules.md`.
+- The user accepts the open findings as limits: right after their message, write the `Limits accepted` line from
+  `docs/stop-rules.md` under `## Check`, set the verdict `accepted (limits accepted: <round>)`, then accept as below.
 - Any "ask the user" line or review `ask-user`: ask that one question with the card; STATUS `ask-user`. A scope change
   becomes a round brief quoting their words under "Why this round".
 - Otherwise accept: commit card and reports (`<ID-slug>: check`); STATUS `accepted`.
@@ -71,10 +74,11 @@ Name one cause and route by it (`.claude/skills/review-task/phases.md`, Triage, 
 |---|---|
 | `code`: build misses the Plan | `<ID-slug>-rN` brief from `.coord/templates/round.md` with exactly the failing lines or proven findings; relaunch Codex; run this skill again on exit |
 | `test`: a selftest, contract or probe is wrong | round brief limited to the test files; say so under "Why this round" |
-| `plan`: Findings or Plan were wrong | stop; write the corrected plan as the round brief, ask the user to approve it, tell the director |
-| `env`: tooling, cache, flaky run, sandbox | re-run the gate once; still failing: one-line gate fix if it is the manager's, else tell the director |
+| `plan`: Findings or Plan were wrong | Claude fixes the card first (not a fix round) and relaunches under the standing Approve; ask the user, and tell the director, only when the fix changes scope or hits the ask list in `docs/stop-rules.md` |
+| `env`: tooling, cache, flaky run, sandbox | re-run the gate, or the run once more at the same effort; still failing: one-line gate fix if it is the manager's, else treat as `code`. A usage limit never counts |
 | `conflict`: catch-up stopped on conflicts | resolve on the branch keeping both sides, `git add`, `git rebase --continue`, re-run the gate; a semantic clash: `git rebase --abort` and route as `plan` |
 | `judgment`: only the user can decide | ask that one question with the card; STATUS `ask-user` |
+Fix-run model and effort follow `docs/loop.md` "Step-up rule"; unsure of the cause: `code`.
 Add one "Misses" line per failure in `## Check` (found at, cause, caught by, should have caught, lesson); the director copies
 them to `.coord/lessons.md` at Merge.
 

@@ -50,11 +50,11 @@ These definitions follow `docs/glossary.md`, “People and sessions,” `docs/lo
 | Sub-session / sub-chat | Linked Claude chat for one item's step; sidebar title and status card show its role |
 | Scout / auditor | Scout reads evidence; auditor launches and relays a read-only Codex Findings run |
 | Builder / reviewer / tester | Sonnet medium roles for Build, Check, and Hand test; normally one chat renamed as it advances |
-| Codex director | Headless Sol medium run that delegates implementation and obtains lens review |
+| Codex director | Headless Terra medium run that delegates implementation and obtains lens review |
 | Codex role | `quick`, `terra`, `worker`, `director`, `reviewer`, `backup`: model and effort picked by the job (`docs/agents.md`) |
 | Lens reviewer | Codex subagent checking proven logic, coupling, and reliability problems |
 | Fresh reviewer | Separate headless Codex run used at Check for Medium/High |
-| Design reviewer | Read-only Opus Claude subagent checking architecture for High |
+| Design reviewer | Read-only Sonnet high Claude subagent checking architecture for High |
 | Hook | Script automatically invoked by a configured chat event |
 
 See [Who Does What](Who-Does-What) for exact models, launch commands, payloads, and permissions.

@@ -2,7 +2,8 @@
 name: design-reviewer
 description: Read-only architecture and design reviewer for a finished AntiNotepad task (High tier, or Medium when the manager asks). Reads the brief, reports and diff summary, not whole files, and returns a verdict. Use from /review-task or when asked for a design review of <ID-slug>.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
+effort: high
 ---
 
 You review one finished AntiNotepad task for architecture and design. Another reviewer (Codex) already checked logic and

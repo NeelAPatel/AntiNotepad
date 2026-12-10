@@ -20,7 +20,7 @@ Phase detail: `.claude/skills/next-task/phases.md`.
 Branch, commits ahead of dev and changed files are above; steps below need not re-run them.
 
 Phase 1 (Request) runs in the director chat, which then starts the item chat (section 1a). Phases 2-5 (Findings, Plan, Approve, Build) run in that **item chat**, which the user answers; the director steps back.
-Every reply opens with the status card (`docs/loop.md`, "Status card"). Keep the plan row's State cell current. At Approve the row moves from `.coord/pending.md` to STATUS Pending work. Widgets: `.claude/skills/next-task/phases.md`.
+Reply frame: `.claude/output-styles/antinotepad.md`. Keep the plan row's State cell current. At Approve the row moves from `.coord/pending.md` to STATUS Pending work. Widgets: `.claude/skills/next-task/phases.md`.
 
 The director sets the item chat title to `[Dropped]` or `[Paused]` when it drops or pauses the item; see `docs/loop.md` for the item title rule.
 
@@ -54,7 +54,7 @@ Answer the card's Findings lines with evidence. Never skip this, whatever the ti
   is a bug whose cause you cannot prove, raise it to Medium and use the audit.
 - **Medium, High:** fill `.coord/templates/findings.md` into `.coord/tasks/<ID-slug>-audit.md`, then in the main checkout
   (absolute paths, product files read-only) run
-  `CODEX_SANDBOX=read-only bash .coord/tools/codex-run.sh director <ID-slug>-audit .coord/tasks/<ID-slug>-audit.md` as a
+  `CODEX_SANDBOX=read-only bash .coord/tools/codex-run.sh quick <ID-slug>-audit .coord/tasks/<ID-slug>-audit.md` as a
   background run in this chat (no audit chat). On exit copy the report named on the final `DONE via <role>. Report: <path>`
   line to `.coord/reports/<ID-slug>-audit.md`. No `DONE` line: stop and report the wrapper's last lines; never reuse an
   earlier run's output. Tell the user in one line: folder, brief, log, report. Do not poll.
@@ -73,8 +73,8 @@ lettered steps (.claude/skills/next-task/phases.md, 3. Plan). A touched file ove
 `docs/coding.md`. STATUS: `plan ready (<tier>)`.
 
 ## 4. Approve (item chat)
-Show the user, under the status card: Now -> After, the test plan (code and UI), the gates and what they catch, Files,
-and what you need from them. Ask one question: approve, change, or drop. Record their answer verbatim under
+Show the user the Approve block exactly as the style file defines it (Ap2), with the test plan and gates inside it.
+Ask one question: Approve or Change; "drop" is typed. Record their answer verbatim under
 `## Approve`. Change: back to Plan. Drop: STATUS `dropped`, delete the untracked card on their word.
 On approval, from the main checkout (this chat's start folder), run
 `pwsh -NoProfile -File tools/approve.ps1 -Task <ID-slug> -Prefix <prefix>` (add `-NoWorktree` only when the user said so).
@@ -82,9 +82,9 @@ FAIL: stop and tell the user the reason. PASS: the script created the branch and
 STATUS: `approved` (your own row only).
 
 ## 5. Build (same chat)
-Continue in this chat; no new chat. Show the user the status card, role `builder` on line one.
+Continue in this chat; no new chat. Reply in the style file's frame, role `builder`.
 - Work only in `.claude/worktrees/<prefix>/<ID-slug>` with absolute paths.
-- Launch `bash .coord/tools/codex-run.sh director <ID-slug> .coord/tasks/<ID-slug>.md` there as a tracked background call you own (`docs/agents.md` "Launch": end the turn, resume on the exit notice, never ask the user to check), run `/review-task <ID-slug>`
+- Launch `bash .coord/tools/codex-run.sh <role> <ID-slug> .coord/tasks/<ID-slug>.md` there, with the role the card's For Codex names, as a tracked background call you own (`docs/agents.md` "Launch": end the turn, resume on the exit notice, never ask the user to check), run `/review-task <ID-slug>`
   when it exits, relaunch rework yourself, commit each round on the item branch.
 - Ask the user, with the card, whatever the bounds check marks "ask the user". Never touch dev or other STATUS rows;
   never mint IDs; follow `docs/loop.md` for child starts.

@@ -235,6 +235,12 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| Loop50-spiral-stop | Reviews judge only the card; written stop rule and ask-the-user list (`docs/stop-rules.md`); accept-with-limits READY path; approve and preview refusals proven on past misses (user, 2026-12-10). Card `.coord/tasks/Loop50-spiral-stop.md` | Medium | Medium | done |
+| Loop49-codex-first-routing | Claude orchestrates, Codex does the rest when cheaper: Terra role defaults (Sol and Opus on request only), routing table and step-up rule, no usage or chat-size notices (user, 2026-12-10). Card `.coord/tasks/Loop49-codex-first-routing.md` | Medium | Small | done |
+| Loop47-lean-text | Lean plan text: Ticket block, Failure rules, Scenarios, Run table in the item template; severity bar in the review template; stopgap rules into `docs/loop.md` (user, 2026-12-09). Card `.coord/tasks/Loop47-lean-text.md` | Medium | Small | done |
+| Loop46-reply-format-lock | One reply-format source (`.claude/output-styles/antinotepad.md`); docs and skills link to it (user picks, 2026-12-09). Card `.coord/tasks/Loop46-reply-format-lock.md` | Medium | Small | done |
+| Loop45-remove-phone-tailscale | Phone and Tailscale wording removed from the roadmap skill and loop-map page; pages are localhost only (user, 2026-12-09). Card `.coord/tasks/Loop45-remove-phone-tailscale.md` | Low | Small | done |
+| Loop44b-2-limit-resume | A Codex usage limit stops the run with no model switch; reset within 2 h resumes the same session once, else waits | Medium | Medium | done |
 | Loop44b-1-run-report | Plan-for-approval table, run progress, trouble alerts that never stop a run, short result, usage shown as left | Medium | Medium | done |
 | Loop44a-directors-table | One directors list; retired directors cannot merge; right refusal wording (replaces Loop35) | Medium | Medium | done |
 | Loop42-checks-by-changed-files | Loop-only changes skip build, self-test and app launch; app inputs and unknown changes run everything | Medium | Small | done |

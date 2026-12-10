@@ -6,19 +6,7 @@ Start any child chat only on the user's explicit words; a brief or the chat's ju
 
 ## Status card
 
-One line by default; use the full card when the phase changes, at a session's first reply, or with a decision block:
-```
-**>> <ID-slug>** · <Tier> tier · ● <phase>
-✓ Request | ✓ Findings | ● Plan | ○ Approve | ○ Build | ○ Check | ○ Hand test | ○ Merge
-**Tier:** <Tier> · <reason slug>
-**Goal:** <one line>
-**Now:** <one or two lines>
-
----
-
-**Waiting on you:** <the decision block, or "nothing">
-```
-Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. `✓` done, `●` current, `○` not reached, `–` skipped by tier; rework is `● Build (r2)`. Tier reason is the "Touches" column as a slug (`docs-tools`, `editor-feature`). One line per field, a blank line before `---`; one card per item in flight. A note that changes nothing gets one plain line.
+Reply frame, status line, phase bar, decision block and glosses: `.claude/output-styles/antinotepad.md` (single source). Phase list: `docs/loop.md` "Phases".
 
 ## Sessions: master, sub-sessions, names (user, 2026-10-29)
 
@@ -56,7 +44,7 @@ Reply body, decision block and glosses: `.claude/output-styles/antinotepad.md`. 
   word. It records the user's scope changes on the card in their words. Its **role** is shown in its status card.
   | Step | Role | When | Model | Does |
   |---|---|---|---|---|
-  | `scan` | `scout` | rarely: a Low scout too big for the master | Haiku | read-only findings, no Codex |
+  | `scan` | Codex `quick` | backlog scan after a yes | Terra low | one read-only run for all selected ideas; chat saves its final report |
   | `audit` | `auditor` | no longer a chat: the item chat runs the Codex audit itself | n/a | `.claude/agents/auditor.md` stays for an explicit ask |
   | `build` | `builder` | the item chat's role after Approve | Sonnet medium | runs Codex, then Check (`/review-task`) and the hand-test handover |
   | `review` | `reviewer` | Check; a fresh item chat only when it stalled | Sonnet medium | `/review-task` |
@@ -91,7 +79,7 @@ Item chats set or clear their own title in the same step as their STATUS row (pe
 - **Side tasks** (`T`, tooling): fast lane, a few-line card or none, no audit, only the checks the change touches. `Loop` and `D` items keep a short card and a branch.
 
 #### Item chat after Build
-- The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance, when UI checks are planned, runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
+- The item chat launches Codex, runs `/review-task` on exit, relaunches rework, and only after acceptance (including a user-recorded limits acceptance under [stop rules](stop-rules.md)), when UI checks are planned, runs `tools/dev.ps1`, verifies the dev badge and EXE/DATA/log paths, and hands over the UI checks. Never launch during review or rework.
 
 #### Who builds
 - **Who builds:** Codex, role by the job (`docs/agents.md`); pstack's build, delegate and swarm steps mean "brief Codex" here (`docs/pstack.md`); the item chat may write docs-only text itself and says so in the report. Codex checks are offline only.
@@ -106,7 +94,7 @@ Phases: `.claude/skills/{next-task/phases.md,review-task/phases.md,merge-task/br
 | `.editorconfig` | formatting rules the gate's Format step checks |
 | `.coord/templates/item.md` | the item card: Request, Findings, Plan, Approve, Codex brief, Check, Hand test |
 | `.coord/templates/findings.md` | brief for the read-only Codex audit (Findings) |
-| `.coord/templates/scan.md` | brief for one read-only Haiku backlog scout |
+| `.coord/templates/scan.md` | brief for one read-only Codex backlog scan |
 | `.coord/templates/review.md` | brief for the fresh Codex review |
 | `.coord/templates/round.md` | brief for a rework round |
 | `tools/gate.ps1` | build, selftest (LAYERS, CONTRACTS), seam, tokens, format, scope, loop-lint, size |
@@ -121,8 +109,8 @@ Phases: `.claude/skills/{next-task/phases.md,review-task/phases.md,merge-task/br
 | `product/AntiNotepad/SelfTest/Contracts.cs` | the `CONTRACTS` table of cross-feature promises |
 | `.agents/skills/lens-review/SKILL.md` | Codex review checklist (logic, coupling, reliability, plan bounds, proof rule) |
 | `.codex/agents/lens-reviewer.toml` | Codex role the director spawns before reporting |
-| `.coord/tools/codex-run.sh` | Codex wrapper: roles by job, failover on usage limits, ledger (`docs/agents.md`) |
-| `.claude/agents/design-reviewer.md` | Claude design reviewer (Opus, read-only) |
+| `.coord/tools/codex-run.sh` | Codex wrapper: roles by job, limit handling, ledger (`docs/agents.md`) |
+| `.claude/agents/design-reviewer.md` | Claude design reviewer (Sonnet high, read-only) |
 | `.claude/skills/next-task/SKILL.md` | `/next-task [ID-slug]`: Request, Findings, Plan, Approve, start Build |
 | `.claude/skills/scan-backlog/SKILL.md` | `/scan-backlog [slug ...]`: snapshot scouts and proposed backlog order |
 | `.claude/skills/review-task/SKILL.md` | `/review-task <ID-slug>`: Check (gates, bounds check, verdict), hand over |
