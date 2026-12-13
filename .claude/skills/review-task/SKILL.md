@@ -28,6 +28,8 @@ From `.coord/tasks/<ID-slug>.md`: `Tier:`, `## Request`, `## Plan` (After, Must 
 Missing Plan or Approve: stop, tell the director the item skipped phases. Missing tier: treat as Medium, say so.
 `<round>` is the round just finished: `<ID-slug>`, or `<ID-slug>-rN` after a rework. `.coord/reports/<round>.md` needs
 "Change list", "Behavior changes" and "Plan deviations"; if not, that is a rework.
+A director runs `pwsh -NoProfile -File tools/item-id.ps1 next <prefix> <slug> -Said "<the user's words>"` before
+starting an item's sub-chat; a fix round (`-rN`) takes no new number.
 
 ## 2. Gate (always)
 If `dev` is not an ancestor of HEAD, run `pwsh -NoProfile -File tools/catch-up.ps1 -Task <ID-slug>` (rebase only; no push,
