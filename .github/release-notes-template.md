@@ -1,10 +1,15 @@
 ## Highlights
 
-See the commits included in this release for changes.
+- Settings and the pad use a refreshed set of controls, including buttons, fields, menus, dialogs, and status feedback.
+- Settings includes an Experimental page with control color and top bar button size options.
 
 ## Fixes
 
-See the commits included in this release for fixes.
+- Settings controls and transitions have received alignment and interaction refinements.
+
+## Upgrading
+
+- Notes from the older Antipad app are no longer imported automatically. If you still have only that data, run version 0.7.2 once before upgrading.
 
 ## Install
 
