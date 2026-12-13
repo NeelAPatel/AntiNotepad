@@ -1,7 +1,7 @@
 # A45-release-e2e: full end-to-end test of dev, then release to main
 
 Tier: High · release of the whole product
-State: approved
+State: accepted
 Branch: `chore/A45-release-e2e` in `.claude/worktrees/chore/A45-release-e2e` (created at Approve)
 Overrides: user, 2026-12-10: this item chat (not the director) cuts the release once all tests pass; Codex Sol allowed for major bug fixes.
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -115,6 +115,7 @@ Report `.coord/reports/A45-release-e2e.md`, short: Summary; Change list; Behavio
 - Misses: found at hand test; cause: code (sidebar wash read before the button state updated); caught by user; should have been caught by the library review; lesson: hover and pressed looks follow properties, not pointer events.
 - Misses: found at hand test; cause: code (menu rebuilt without right-click reopen); caught by user; should have been caught by the menu item's hand test; lesson: a replaced control is compared with how Windows behaves, including a second right-click.
 - Tidy-up: branch commits folded to one per change; gate re-run at the tip.
+- Verdict: accepted.
 
 ## Hand test
 User, 2026-12-13, verbatim: "Typical windows applications have a animation when they minimize or unminimize a window. I'm not sure how do deal with that considering the app minimizes into the system tray, but has an entry in the task bar when visible. Right now it just pops in and out with no animation. Test 1 - feedback. 2 - passed. 3 - launch script doesnt work"
