@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AntiNotepad.Motion;
@@ -37,10 +36,12 @@ internal static class RowButton
             Template = new FuncControlTemplate<Button>((parent, _) => new ContentPresenter { Content = parent.Content })
         };
         AutomationProperties.SetName(button, name);
-        void Wash() { if (button.IsEffectivelyEnabled) face.Background = SettingsPaint.Wash(p, button.IsPointerOver, button.IsPressed); }
-        button.PointerEntered += (_, _) => Wash(); button.PointerExited += (_, _) => Wash();
-        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => Wash(), RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => Wash(), RoutingStrategies.Tunnel, true);
+        void Wash() => face.Background = SettingsPaint.Wash(p, button.IsEffectivelyEnabled && button.IsPointerOver,
+            button.IsEffectivelyEnabled && button.IsPointerOver && button.IsPressed);
+        button.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == InputElement.IsPointerOverProperty || e.Property == Button.IsPressedProperty || e.Property == InputElement.IsEffectivelyEnabledProperty) Wash();
+        };
         button.GotFocus += (_, e) => ring.Opacity = e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional ? 1 : 0;
         button.LostFocus += (_, _) => ring.Opacity = 0;
         return button;
