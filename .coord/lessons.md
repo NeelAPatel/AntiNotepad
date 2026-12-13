@@ -7,6 +7,10 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-13 | A45-release-e2e | Check (design review) | test | design-review | card inventory list | a data fixture names every container it must fill | - |
+| 2026-12-13 | A45-release-e2e | Hand test | code | user | codex-review (library review) | hover and pressed looks follow properties, not pointer events | - |
+| 2026-12-13 | A45-release-e2e | Hand test | code | user | hand-test (menu item) | compare a replaced control with Windows behavior, including a second right-click | - |
+| 2026-12-13 | A45-release-e2e | Merge (preflight) | env | merge-preflight | - | one selftest run failed, then passed; the failing check was not captured | idea: selftest-flake |
 | 2026-12-10 | Loop53-reset-tidy | Build (run 1) | plan | Codex | Claude before launch | launched before Claude's own edits and the script yes; the worktree write guard blocked those edits | - |
 | 2026-12-10 | Loop52-intent-library | Build (run 1) | env | run result | - | run ended after step 1 with no blocker; rerun as -r2 | - |
 | 2026-12-10 | Loop52-intent-library | Gate (item and merge) | env | gate | gate | build failed: access denied with build servers on; passed with them off (twice) | idea: gate-build-servers-off |
@@ -31,6 +35,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-13 | A45-release-e2e | High | 4 fix rounds (r2 to r5) | 0 | 0 (accepted; 1 minor fixed) | 3 (2 fixed by r3, 1 wording) | 2 (steps 6 and 9; fixed) | - |
 | 2026-12-10 | Loop53-reset-tidy | Low | 0 | 0 | 0 (accepted; 1 minor fixed) | - | 0 (none needed) | - |
 | 2026-12-10 | Loop trial (rules 9-10) | - | PASS: Loop51b-launch-check and Loop52-intent-library ran the full new process (0 and 1 rework, 4 stops each, 0 card-fault build stops). User: "Record as passed". Separate review stays until one UI item passes | - | - | - | - | - |
 | 2026-12-10 | Loop52-intent-library | Medium | 1 rework, 1 fix run | 2 (env, build servers) | 1 major (wrong source) | - | 0 | - |
@@ -41,4 +46,5 @@ One row per merged item: what each check found. Empty rows on items that later h
 | 2026-12-09 | Loop47-lean-text | Medium | 3 review rounds (r1-r3 rework, r4 accepted) | 0 | majors found in r1, r2, r3, all text | - | 0 | - |
 | 2026-12-09 | Loop46-reply-format-lock | Medium | 3 review fix rounds (text) | 0 | see review report | - | 0 | - |
 | 2026-12-09 | Loop45-remove-phone-tailscale | Low | 0 | 0 | - | - | 0 | - |
+Override (user, 2026-12-10): A45-release-e2e's item chat cuts the release; the director does not.
 Older rows: `.coord/lessons-archive.md`.

@@ -43,6 +43,7 @@ internal static partial class SelfTest
         });
         ContractRow[] rows =
         [
+            new("upgrade-v072", "Version 0.7.2 notes and settings load unchanged.", "A45-release-e2e", () => RunExistingCheck(UpgradeChecks, "upgrade: "), null),
             new("dispatcher-after-setup", "The UI dispatcher is accessed after platform setup and UI exceptions are logged.",
                 "A40j-hover-exit-fade", () => RunExistingCheck(DispatcherAfterSetupChecks, "startup: "),
                 "Dev copy: hover off a pad bar button and a Settings row; the wash fades out smoothly, side by side with lab out101."),

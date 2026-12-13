@@ -2,7 +2,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using AntiNotepad.Editor;
 using AntiNotepad.Model;
 using AntiNotepad.Platform;
@@ -21,7 +24,42 @@ internal static class PadMenu
     {
         var flyout = MenuStyle.CreateFlyout(palette, Map(entries), settings.MenuActionRow, settings.MenuColorIcons, ConfigurePopup);
         TextOptions.SetTextRenderingMode(anchor, TextRenderingMode.Antialias);
+        WatchReopen(flyout, anchor, entries, palette, settings);
         flyout.ShowAt(anchor, showAtPointer: true);
+    }
+
+    /// <summary>Reopens the editor menu on a right press without changing light dismissal for other input.</summary>
+    private static void WatchReopen(SkinFlyout flyout, Control anchor, IReadOnlyList<MenuEntry> entries,
+        Palette palette, Model.Settings settings)
+    {
+        TopLevel? window = null;
+        TopLevel? popup = null;
+
+        void Pressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (sender is not TopLevel root || e.Source is not Visual source ||
+                TopLevel.GetTopLevel(source) != root ||
+                e.GetCurrentPoint(root).Properties.PointerUpdateKind != PointerUpdateKind.RightButtonPressed) return;
+            var point = anchor.PointToClient(root.PointToScreen(e.GetPosition(root)));
+            if (!new Rect(anchor.Bounds.Size).Contains(point)) return;
+
+            e.Handled = true;
+            flyout.Hide();
+            Dispatcher.UIThread.Post(() => Show(anchor, entries, palette, settings));
+        }
+
+        flyout.Opened += (_, _) =>
+        {
+            window = TopLevel.GetTopLevel(anchor);
+            popup = TopLevel.GetTopLevel(flyout.PreviewPresenter);
+            window?.AddHandler(InputElement.PointerPressedEvent, Pressed, RoutingStrategies.Tunnel, true);
+            if (popup != window) popup?.AddHandler(InputElement.PointerPressedEvent, Pressed, RoutingStrategies.Tunnel, true);
+        };
+        flyout.Closed += (_, _) =>
+        {
+            window?.RemoveHandler(InputElement.PointerPressedEvent, Pressed);
+            if (popup != window) popup?.RemoveHandler(InputElement.PointerPressedEvent, Pressed);
+        };
     }
 
     /// <summary>Builds the shared presenter for deterministic menu design capture.</summary>
