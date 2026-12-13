@@ -119,7 +119,7 @@ Role: terra (`docs/agents.md`), because this is a build with offline tests. The 
 Report `.coord/reports/Loop54-item-numbering.md`, short: Summary; Change list (`file:lines | what | Plan line`); Behavior changes; Out-of-scope files; Plan deviations; Lens review; Checks run; D and T next numbers with their source.
 
 ## Check
-<filled by review>
+Stopped 2026-12-13 after the build and both fix runs ended incomplete (1.7, 1.4 and 1.7 minutes). Run 1 named a wrong sample, run 2 a missing skill sentence; runs 1 and 3 ended with no blocker. `tools/item-id.ps1` is an uncommitted stub. Re-plan with the user before any further run.
 
 ## Hand test
 <filled after Check>
