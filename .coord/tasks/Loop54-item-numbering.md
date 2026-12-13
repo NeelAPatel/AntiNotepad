@@ -3,7 +3,8 @@
 Tier: Medium · shared name checks across loop scripts
 State: pending
 Branch: `chore/Loop54-item-numbering` in `.claude/worktrees/chore/Loop54-item-numbering` (created at Approve)
-Overrides: none
+Overrides: build split into small runs after two fix runs (user, 2026-12-13: "Split it")
+Rounds raised (user, 2026-12-13, up to -r3): "Run it"
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
 Planned on: 0d72cf6a1e0dcfb295a5992d7e44ba84f203383a
 
