@@ -141,3 +141,6 @@ User, 2026-12-13: "Fix both" (steps 6 and 9; Codex Terra medium). Fix brief: `A4
 Rounds raised (user, 2026-12-13, up to -r4): "Allow up to r4"
 Rounds raised (user, 2026-12-13, up to -r5): "Yes, up to r5"
 Retest after r4/r5, user, 2026-12-13: "rightclick passed. run the review". Step 9: pass. Step 6: pass ("Tabs pass").
+
+## Release
+v0.8.0, published 2026-12-13: `main` and the tag on 63e2fd65 (same as dev); release workflow passed; zip and SHA256SUMS on the GitHub Release. The user upgraded the installed copy the same day.

@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 2026-12-13 · Product: AntiNotepad (`product/AntiNotepad`) · installed `v0.7.1`
+Updated: 2026-12-13 · Product: AntiNotepad (`product/AntiNotepad`) · installed `v0.8.0`
 - Only active work lives here. Pending: `.coord/pending.md`. Finished: `.coord/status-archive.md`. Detail: item card in `.coord/tasks/`.
 
 ## Working rules right now
@@ -13,16 +13,16 @@ Updated: 2026-12-13 · Product: AntiNotepad (`product/AntiNotepad`) · installed
 - Move rules: Approve = pending -> STATUS. Merge = STATUS -> archive.
 
 ## Where things are
-- `main` = releases only (tagged); `dev` = integration. Tags: `v0.7.1` (main = dev 3267e00, 2026-11-22), `v0.7.0` and `v0.7.0-rc1` to `rc4`, `v0.6.0-rc1` to `rc9`, `v0.5.0`, `v0.1.0`.
+- `main` = releases only (tagged); `dev` = integration. Tags: `v0.8.0` (main = dev 63e2fd65, 2026-12-13), `v0.7.2`, `v0.7.1`, `v0.7.0` and `v0.7.0-rc1` to `rc4`, `v0.6.0-rc1` to `rc9`, `v0.5.0`, `v0.1.0`.
 - History rewritten 2026-10-29 (623 commits to 156). Old hashes: tags `archive/full-history-2026-10-29`, `archive/main-2026-10-29`, bundle `AntiNotepad-history-backup-2026-10-29.bundle`.
-- Installed copy: `v0.7.1` (upgrade only on request, `tools/install.ps1`).
+- Installed copy: `v0.8.0` (upgraded by the user 2026-12-13; only on request, `tools/install.ps1`).
 - Locked choices: `docs/decisions.md`. Phases and states: `docs/loop.md`. Files: `docs/loop-sessions.md`.
 - Loop v6.1.0 is live (Loop45-53, 2026-12-10; `docs/loop.md`; Loop23: pstack engine + NeoStack frame, `docs/pstack.md`).
 - Roadmap page: http://localhost:47811 (`/roadmap`); reads STATUS + pending + archive.
 
 ## Now
 - In flight: none. T15-ffmpeg-frame-capture-trial paused (user, 2026-11-17).
-- Last finished: A45-release-e2e (dev 2026-12-13; 0.8.0 release to main still with its item chat), Loop53-reset-tidy (dev 2026-12-10), Loop52-intent-library (dev 2026-12-10), Loop51b-launch-check (dev 2026-12-10), Loop51a-plan-quality (dev 2026-12-10), Loop50-spiral-stop (dev 2026-12-10), Loop49-codex-first-routing (dev 2026-12-10), Loop47-lean-text (dev 2026-12-09), Loop46-reply-format-lock (dev 2026-12-09), Loop45-remove-phone-tailscale (dev 2026-12-09), Loop44b-2-limit-resume (dev 2026-12-08), Loop44b-1-run-report (dev 2026-12-08), Loop44a-directors-table (dev 2026-12-08), Loop42-checks-by-changed-files (dev 2026-12-07), Loop40-director-chat-limits (dev 2026-12-07), Loop39-chat-size-guard (dev 2026-12-07), Loop32-chat-start-rule (dev 2026-12-07), Loop31-codex-launch-preview (dev 2026-12-06), Loop29-ready-hook (dev 2026-12-06), A39-modularity-audit (dev 2026-12-05, with A39c and A39d), A44-dev-copy-identity, A40-ui-library (dev 2026-12-03, with A39a and A39b), Loop27-one-ready-check, Loop25-doc-budgets, Loop24-loop-check-fixes, T23-ci-gate-warn, Loop23-dev-loop-neostack (c pstack update, e Codex use, d chat tree, h cap by activity), Loop21-umbrella-items, A38-version-0-7-1, A35-ux-pass (A35a data safety, A35b icon registry, A35g labels, A35d spacing tokens, A35e targets and keyboard, A35f contrast, A35c design contract), T20-install-selftest-root, A37-version-0-7-0, A36-version-rc4, A34-pill-bar-per-mode, A33-help-toggle-f1, A31-list-default-type, A29-shortcut-map, A32-selection-convert-menu, T18-roadmap-parent-rows, Loop20-codex-labs-and-scout, Loop19-review-task-chat-runnable, Loop17-chat-title-selfheal, Loop16-poteto-trigger, A26-tab-at-text-start, A27-recovered-folder-always-open, A21b-save-scheduler-extract, D3-release-checklist, Loop15-preflight-stale-head, A25-page-edge-stuck-after-hide, Loop13-drop-chat-titles, Loop14-codex-closing-files, T17-multi-dev-instances, A24-save-delay-cleanup, A23-paste-keep-structure, A22-wrap-hanging-indent, Loop12-chat-title-scheme-r2, Loop12-chat-title-scheme, A21-save-delay-setting, T16-roadmap-table-columns (dev 2026-11-17), T14-dirty-allowlist-codex-wake, Loop11-one-chat-flow, A19-settings-scroll-feel, A18-settings-segment-animation, A17-settings-toggle-animation.
+- Last finished: A45-release-e2e (dev 2026-12-13; released as v0.8.0), Loop53-reset-tidy (dev 2026-12-10), Loop52-intent-library (dev 2026-12-10), Loop51b-launch-check (dev 2026-12-10), Loop51a-plan-quality (dev 2026-12-10), Loop50-spiral-stop (dev 2026-12-10), Loop49-codex-first-routing (dev 2026-12-10), Loop47-lean-text (dev 2026-12-09), Loop46-reply-format-lock (dev 2026-12-09), Loop45-remove-phone-tailscale (dev 2026-12-09), Loop44b-2-limit-resume (dev 2026-12-08), Loop44b-1-run-report (dev 2026-12-08), Loop44a-directors-table (dev 2026-12-08), Loop42-checks-by-changed-files (dev 2026-12-07), Loop40-director-chat-limits (dev 2026-12-07), Loop39-chat-size-guard (dev 2026-12-07), Loop32-chat-start-rule (dev 2026-12-07), Loop31-codex-launch-preview (dev 2026-12-06), Loop29-ready-hook (dev 2026-12-06), A39-modularity-audit (dev 2026-12-05, with A39c and A39d), A44-dev-copy-identity, A40-ui-library (dev 2026-12-03, with A39a and A39b), Loop27-one-ready-check, Loop25-doc-budgets, Loop24-loop-check-fixes, T23-ci-gate-warn, Loop23-dev-loop-neostack (c pstack update, e Codex use, d chat tree, h cap by activity), Loop21-umbrella-items, A38-version-0-7-1, A35-ux-pass (A35a data safety, A35b icon registry, A35g labels, A35d spacing tokens, A35e targets and keyboard, A35f contrast, A35c design contract), T20-install-selftest-root, A37-version-0-7-0, A36-version-rc4, A34-pill-bar-per-mode, A33-help-toggle-f1, A31-list-default-type, A29-shortcut-map, A32-selection-convert-menu, T18-roadmap-parent-rows, Loop20-codex-labs-and-scout, Loop19-review-task-chat-runnable, Loop17-chat-title-selfheal, Loop16-poteto-trigger, A26-tab-at-text-start, A27-recovered-folder-always-open, A21b-save-scheduler-extract, D3-release-checklist, Loop15-preflight-stale-head, A25-page-edge-stuck-after-hide, Loop13-drop-chat-titles, Loop14-codex-closing-files, T17-multi-dev-instances, A24-save-delay-cleanup, A23-paste-keep-structure, A22-wrap-hanging-indent, Loop12-chat-title-scheme-r2, Loop12-chat-title-scheme, A21-save-delay-setting, T16-roadmap-table-columns (dev 2026-11-17), T14-dirty-allowlist-codex-wake, Loop11-one-chat-flow, A19-settings-scroll-feel, A18-settings-segment-animation, A17-settings-toggle-animation.
 
 ## Plan
 Active rows only (the roadmap script parses this table; same 5 columns as `.coord/pending.md`).
@@ -42,11 +42,6 @@ Active rows only (the roadmap script parses this table; same 5 columns as `.coor
 ## Open (needs the user)
 - Live check: A30 restart/sign-out saves an edit typed just before. Re-check once on a dev copy of today's code (user, 2026-12-04).
 - Hold: A44b-interop-guards leftover hand checks (Explorer restart, tray right-click menu).
-
-## Next up (user, 2026-11-16: these outrank the rest; rows in `.coord/pending.md`)
-- idea: tab-at-text-start: Word's Tab rule for list items.
-- idea: list-default-type: Settings default for `list` plus checklist, bullet, numberlist keywords.
-- idea: selection-convert-menu: right-click > Convert to list.
 
 ## Keep
 - STATUS stays under ~7 KB (budget WARN at 8 KB). One line per row; short bullets, no full sentences.
