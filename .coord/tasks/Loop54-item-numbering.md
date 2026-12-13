@@ -54,8 +54,8 @@ None.
   - Tests never reserve real numbers: they use a `-Root` test folder, which the command refuses when it is the main checkout.
 - **Scenarios:**
   - On a test root copied from real data: `next A x -Said y` returns A48 and lists it in `working`; without `-Said` it fails; `done` removes it; two parallel calls differ.
-  - `check A45-dev-copy-identity` passes; `check A45-other` and `check A5x-bad` fail with a reason.
-  - After `new-era "Era 2"`: next A is A1 and `check E1:A45-dev-copy-identity` passes.
+  - `check A44-dev-copy-identity` passes; `check A45-other` and `check A5x-bad` fail with a reason.
+  - After `new-era "Era 2"`: next A is A1 and `check E1:A44-dev-copy-identity` passes.
   - Fixtures through the real `gate.ps1` and preview script: `-r1` reads the base item's Files; `-r3` is refused without a raise.
 - **Test plan:** `item-id.ps1 -SelfTest` on test roots; existing script self-tests; every name already in cards and tables still passes. No UI checks.
 - **Gates:** `gate.ps1 -Offline` (scope, loop lint, self-tests).
@@ -109,6 +109,8 @@ None: no `CONTRACTS` row covers loop scripts.
 ## For Codex
 Role: terra (`docs/agents.md`), because this is a build with offline tests. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
 - Build exactly the After lines in the Files above. If the Findings are wrong, stop and report that. Search for any name check this card missed and report it.
+- The `.claude/skills` edits are already on the branch. `merge-preflight.ps1` and `codex-feed.ps1` were checked: they accept `-r1` and untagged names, so they need no change.
+- An incomplete history is not a reason to stop: seed from the cards, STATUS, pending, status-archive and git, and list what you cannot settle. Cards from Era 0 share numbers with Era 1 (A45-dev-build-badge is Era 0).
 - Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md`, `.coord/pending.md` or this card. Offline checks only. Codex runs no git itself; scripts it runs may run read-only git.
 - Done means: the Scenarios pass; `pwsh -NoProfile -File tools/gate.ps1 -Task Loop54-item-numbering -Offline` passes (app checks may show SKIP, loop-only).
 - Stop if a scenario cannot run offline, a change outside Files is needed, or a third major fix is needed.

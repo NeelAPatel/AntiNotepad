@@ -61,7 +61,7 @@ the card path, round and report path, ask for one line per difference. You still
 Then:
 - Copy the review's `## Pending rows` into `.coord/pending.md` as unnumbered rows; they never start a fix.
 - Review `rework`, a blocker or major finding, a missing Behavior changes entry, or a broken "Must not change": triage (4a).
-  Rounds `-r2` and `-r3` run without asking; `-r4` needs the user's go. Stop, re-plan and ask by `docs/stop-rules.md`.
+  Rounds `-r1` and `-r2` run without asking; `-r3` needs the user's go. Stop, re-plan and ask by `docs/stop-rules.md`.
 - The user accepts the open findings as limits: right after their message, write the `Limits accepted` line from
   `docs/stop-rules.md` under `## Check`, set the verdict `accepted (limits accepted: <round>)`, then accept as below.
 - Any "ask the user" line or review `ask-user`: ask that one question with the card; STATUS `ask-user`. A scope change
