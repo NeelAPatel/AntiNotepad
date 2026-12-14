@@ -37,3 +37,8 @@ Loop: latest 54; next 55; working: Loop54-item-numbering
 - `pwsh -NoProfile -File tools/item-id.ps1 -SelfTest`: `ITEM ID SELFTEST PASS`.
 - `pwsh -NoProfile -File tools/item-id.ps1 show -Root <work folder>`: output above.
 - `tools/roadmap/eras.json` was not edited. The broader gate belongs to a later run.
+
+## Correction after the run (Claude, user 2026-12-13: "You fix it")
+- `A.last` 60 -> 47: A60 is the skipped one-off release, so the next app number is A48. The r4 brief contradicted itself.
+- `D.last` 14 -> 15, next D16. Added D7 `history-scan`, D13 `setup-script-and-config-review`, D15 `coord-public-audit`:
+  each had an Era 1 card, so none may be handed out again.

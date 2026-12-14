@@ -31,7 +31,7 @@
   "eras": {
     "Era 1": {
       "A": {
-        "last": 60,
+        "last": 47,
         "skip": [
           60
         ],
@@ -224,7 +224,7 @@
         }
       },
       "D": {
-        "last": 14,
+        "last": 15,
         "skip": [],
         "working": [],
         "items": {
@@ -248,6 +248,10 @@
             "name": "public-docs",
             "said": "seeded"
           },
+          "7": {
+            "name": "history-scan",
+            "said": "seeded"
+          },
           "9": {
             "name": "path-scrub",
             "said": "seeded"
@@ -264,8 +268,16 @@
             "name": "wiki-drafts",
             "said": "seeded"
           },
+          "13": {
+            "name": "setup-script-and-config-review",
+            "said": "seeded"
+          },
           "14": {
             "name": "opt-in-loop-hooks",
+            "said": "seeded"
+          },
+          "15": {
+            "name": "coord-public-audit",
             "said": "seeded"
           }
         }
