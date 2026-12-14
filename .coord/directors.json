@@ -1,8 +1,615 @@
 {
   "directors": [
-    { "role": "Master", "number": 9, "items": ["A", "D"] },
-    { "role": "Loop Hub", "number": 9, "items": ["Loop", "T", "L"] },
-    { "role": "Roadmap Hub", "number": 3, "items": [] },
-    { "role": "PStack Manager", "number": null, "items": [] }
-  ]
+    {
+      "role": "Master",
+      "number": 9,
+      "items": [
+        "A",
+        "D"
+      ]
+    },
+    {
+      "role": "Loop Hub",
+      "number": 9,
+      "items": [
+        "Loop",
+        "T",
+        "L"
+      ]
+    },
+    {
+      "role": "Roadmap Hub",
+      "number": 3,
+      "items": []
+    },
+    {
+      "role": "PStack Manager",
+      "number": null,
+      "items": []
+    }
+  ],
+  "eras": {
+    "Era 1": {
+      "A": {
+        "last": 60,
+        "skip": [
+          60
+        ],
+        "working": [],
+        "items": {
+          "1": {
+            "name": "selftest-split",
+            "said": "seeded"
+          },
+          "2": {
+            "name": "store-split",
+            "said": "seeded"
+          },
+          "3": {
+            "name": "calc-split",
+            "said": "seeded"
+          },
+          "4": {
+            "name": "design-tokens",
+            "said": "seeded"
+          },
+          "5": {
+            "name": "search-bar-overlap",
+            "said": "seeded"
+          },
+          "6": {
+            "name": "note-switch-instant-swap",
+            "said": "seeded"
+          },
+          "7": {
+            "name": "version-rc2",
+            "said": "seeded"
+          },
+          "8": {
+            "name": "prod-perf-gap",
+            "said": "seeded"
+          },
+          "9": {
+            "name": "pinned-accent-ring",
+            "said": "seeded"
+          },
+          "10": {
+            "name": "hotkey-recorder",
+            "said": "seeded"
+          },
+          "12": {
+            "name": "version-rc3",
+            "said": "seeded"
+          },
+          "13": {
+            "name": "search-toggle-off",
+            "said": "seeded"
+          },
+          "14": {
+            "name": "search-open-fade-up",
+            "said": "seeded"
+          },
+          "15": {
+            "name": "notes-edge-pills",
+            "said": "seeded"
+          },
+          "16": {
+            "name": "saved-label-fade",
+            "said": "seeded"
+          },
+          "17": {
+            "name": "settings-toggle-animation",
+            "said": "seeded"
+          },
+          "18": {
+            "name": "settings-segment-animation",
+            "said": "seeded"
+          },
+          "19": {
+            "name": "settings-scroll-feel",
+            "said": "seeded"
+          },
+          "20": {
+            "name": "overscroll-speed",
+            "said": "seeded"
+          },
+          "21": {
+            "name": "save-delay-setting",
+            "said": "seeded"
+          },
+          "22": {
+            "name": "wrap-hanging-indent",
+            "said": "seeded"
+          },
+          "23": {
+            "name": "paste-keep-structure",
+            "said": "seeded"
+          },
+          "24": {
+            "name": "save-delay-cleanup",
+            "said": "seeded"
+          },
+          "25": {
+            "name": "page-edge-stuck-after-hide",
+            "said": "seeded"
+          },
+          "26": {
+            "name": "tab-at-text-start",
+            "said": "seeded"
+          },
+          "27": {
+            "name": "recovered-folder-always-open",
+            "said": "seeded"
+          },
+          "28": {
+            "name": "emoji-render-gaps",
+            "said": "seeded"
+          },
+          "29": {
+            "name": "shortcut-map",
+            "said": "seeded"
+          },
+          "31": {
+            "name": "list-default-type",
+            "said": "seeded"
+          },
+          "32": {
+            "name": "selection-convert-menu",
+            "said": "seeded"
+          },
+          "33": {
+            "name": "help-toggle-f1",
+            "said": "seeded"
+          },
+          "34": {
+            "name": "pill-bar-per-mode",
+            "said": "seeded"
+          },
+          "35": {
+            "name": "ux-pass",
+            "said": "seeded"
+          },
+          "36": {
+            "name": "version-rc4",
+            "said": "seeded"
+          },
+          "37": {
+            "name": "version-0-7-0",
+            "said": "seeded"
+          },
+          "38": {
+            "name": "version-0-7-1",
+            "said": "seeded"
+          },
+          "39": {
+            "name": "modularity-audit",
+            "said": "seeded"
+          },
+          "40": {
+            "name": "ui-library",
+            "said": "seeded"
+          },
+          "41": {
+            "name": "motion-gap-audit",
+            "said": "seeded"
+          },
+          "42": {
+            "name": "pin-inset",
+            "said": "seeded"
+          },
+          "43": {
+            "name": "theme-settings-revamp",
+            "said": "seeded"
+          },
+          "44": {
+            "name": "dev-copy-identity",
+            "said": "seeded"
+          },
+          "45": {
+            "name": "release-e2e",
+            "said": "seeded"
+          },
+          "46": {
+            "name": "living-test-coverage",
+            "said": "seeded"
+          },
+          "47": {
+            "name": "ui-logic-split",
+            "said": "seeded"
+          },
+          "60": {
+            "name": "version-0-7-2",
+            "said": "seeded"
+          }
+        }
+      },
+      "D": {
+        "last": 14,
+        "skip": [],
+        "working": [],
+        "items": {
+          "1": {
+            "name": "ui-region-names",
+            "said": "seeded"
+          },
+          "2": {
+            "name": "ui-motion-research",
+            "said": "seeded"
+          },
+          "3": {
+            "name": "release-checklist",
+            "said": "seeded"
+          },
+          "5": {
+            "name": "public-prep",
+            "said": "seeded"
+          },
+          "6": {
+            "name": "public-docs",
+            "said": "seeded"
+          },
+          "9": {
+            "name": "path-scrub",
+            "said": "seeded"
+          },
+          "10": {
+            "name": "public-docs-batch",
+            "said": "seeded"
+          },
+          "11": {
+            "name": "history-purge-plan",
+            "said": "seeded"
+          },
+          "12": {
+            "name": "wiki-drafts",
+            "said": "seeded"
+          },
+          "14": {
+            "name": "opt-in-loop-hooks",
+            "said": "seeded"
+          }
+        }
+      },
+      "T": {
+        "last": 31,
+        "skip": [],
+        "working": [],
+        "items": {
+          "1": {
+            "name": "roadmap-overview",
+            "said": "seeded"
+          },
+          "2": {
+            "name": "hot-files-stale-path",
+            "said": "seeded"
+          },
+          "3": {
+            "name": "codex-unpause-docs",
+            "said": "seeded"
+          },
+          "4": {
+            "name": "selftest-diff-skip-timing",
+            "said": "seeded"
+          },
+          "5": {
+            "name": "review-gate-stale-head",
+            "said": "seeded"
+          },
+          "6": {
+            "name": "gate-format-split-baseline",
+            "said": "seeded"
+          },
+          "7": {
+            "name": "paused-state",
+            "said": "seeded"
+          },
+          "9": {
+            "name": "roadmap-step-rows",
+            "said": "seeded"
+          },
+          "10": {
+            "name": "roadmap-live-reload",
+            "said": "seeded"
+          },
+          "11": {
+            "name": "roadmap-hide-rows",
+            "said": "seeded"
+          },
+          "12": {
+            "name": "settings-drift-readers",
+            "said": "seeded"
+          },
+          "13": {
+            "name": "roadmap-fingerprint",
+            "said": "seeded"
+          },
+          "14": {
+            "name": "dirty-allowlist-codex-wake",
+            "said": "seeded"
+          },
+          "15": {
+            "name": "ffmpeg-frame-capture-trial",
+            "said": "seeded"
+          },
+          "16": {
+            "name": "roadmap-table-columns",
+            "said": "seeded"
+          },
+          "17": {
+            "name": "multi-dev-instances",
+            "said": "seeded"
+          },
+          "18": {
+            "name": "roadmap-parent-rows",
+            "said": "seeded"
+          },
+          "20": {
+            "name": "install-selftest-root",
+            "said": "seeded"
+          },
+          "21": {
+            "name": "release-kit",
+            "said": "seeded"
+          },
+          "22": {
+            "name": "release-build",
+            "said": "seeded"
+          },
+          "23": {
+            "name": "ci-gate-warn",
+            "said": "seeded"
+          },
+          "24": {
+            "name": "survival-exceptions",
+            "said": "seeded"
+          },
+          "26": {
+            "name": "codex-live-row",
+            "said": "seeded"
+          },
+          "27": {
+            "name": "roadmap-work-atlas",
+            "said": "seeded"
+          },
+          "28": {
+            "name": "atlas-first-build",
+            "said": "seeded"
+          },
+          "29": {
+            "name": "atlas-retry-builds",
+            "said": "seeded"
+          },
+          "30": {
+            "name": "headless-visual-selftest",
+            "said": "seeded"
+          },
+          "31": {
+            "name": "visual-rail-no-frames",
+            "said": "seeded"
+          }
+        }
+      },
+      "Loop": {
+        "last": 54,
+        "skip": [],
+        "working": [
+          "Loop54-item-numbering"
+        ],
+        "items": {
+          "1": {
+            "name": "process-v3",
+            "said": "seeded"
+          },
+          "2": {
+            "name": "loop-v3-1",
+            "said": "seeded"
+          },
+          "3": {
+            "name": "proposals-in-status",
+            "said": "seeded"
+          },
+          "4": {
+            "name": "retro-fixes",
+            "said": "seeded"
+          },
+          "5": {
+            "name": "reply-style",
+            "said": "seeded"
+          },
+          "6": {
+            "name": "loop-v5-wiki",
+            "said": "seeded"
+          },
+          "7": {
+            "name": "top-level-rules",
+            "said": "seeded"
+          },
+          "8": {
+            "name": "merge-policy",
+            "said": "seeded"
+          },
+          "9": {
+            "name": "loop-slim",
+            "said": "seeded"
+          },
+          "10": {
+            "name": "status-split",
+            "said": "seeded"
+          },
+          "11": {
+            "name": "one-chat-flow",
+            "said": "seeded"
+          },
+          "12": {
+            "name": "chat-title-scheme",
+            "said": "seeded"
+          },
+          "13": {
+            "name": "drop-chat-titles",
+            "said": "seeded"
+          },
+          "14": {
+            "name": "codex-closing-files",
+            "said": "seeded"
+          },
+          "15": {
+            "name": "preflight-stale-head",
+            "said": "seeded"
+          },
+          "16": {
+            "name": "poteto-trigger",
+            "said": "seeded"
+          },
+          "17": {
+            "name": "chat-title-selfheal",
+            "said": "seeded"
+          },
+          "19": {
+            "name": "review-task-chat-runnable",
+            "said": "seeded"
+          },
+          "20": {
+            "name": "codex-labs-and-scout",
+            "said": "seeded"
+          },
+          "21": {
+            "name": "umbrella-items",
+            "said": "seeded"
+          },
+          "22": {
+            "name": "handover-orchestrator",
+            "said": "seeded"
+          },
+          "23": {
+            "name": "dev-loop-neostack",
+            "said": "seeded"
+          },
+          "24": {
+            "name": "loop-check-fixes",
+            "said": "seeded"
+          },
+          "25": {
+            "name": "doc-budgets",
+            "said": "seeded"
+          },
+          "26": {
+            "name": "pr-trial",
+            "said": "seeded"
+          },
+          "27": {
+            "name": "one-ready-check",
+            "said": "seeded"
+          },
+          "28": {
+            "name": "main-checkout-start",
+            "said": "seeded"
+          },
+          "29": {
+            "name": "ready-hook",
+            "said": "seeded"
+          },
+          "30": {
+            "name": "merge-chat-guard",
+            "said": "seeded"
+          },
+          "31": {
+            "name": "codex-launch-preview",
+            "said": "seeded"
+          },
+          "32": {
+            "name": "chat-start-rule",
+            "said": "seeded"
+          },
+          "33": {
+            "name": "review-one-command",
+            "said": "seeded"
+          },
+          "34": {
+            "name": "intent-at-plan",
+            "said": "seeded"
+          },
+          "35": {
+            "name": "directors-registry",
+            "said": "seeded"
+          },
+          "36": {
+            "name": "title-enforce-hook",
+            "said": "seeded"
+          },
+          "37": {
+            "name": "codex-run-brake",
+            "said": "seeded"
+          },
+          "38": {
+            "name": "run-updates-status",
+            "said": "seeded"
+          },
+          "39": {
+            "name": "chat-size-guard",
+            "said": "seeded"
+          },
+          "40": {
+            "name": "director-chat-limits",
+            "said": "seeded"
+          },
+          "41": {
+            "name": "chat-parts",
+            "said": "seeded"
+          },
+          "42": {
+            "name": "checks-by-changed-files",
+            "said": "seeded"
+          },
+          "43": {
+            "name": "audit-required-at-approve",
+            "said": "seeded"
+          },
+          "44": {
+            "name": "reliability",
+            "said": "seeded"
+          },
+          "45": {
+            "name": "remove-phone-tailscale",
+            "said": "seeded"
+          },
+          "46": {
+            "name": "reply-format-lock",
+            "said": "seeded"
+          },
+          "47": {
+            "name": "lean-text",
+            "said": "seeded"
+          },
+          "48": {
+            "name": "chat-split-rule",
+            "said": "seeded"
+          },
+          "49": {
+            "name": "codex-first-routing",
+            "said": "seeded"
+          },
+          "50": {
+            "name": "spiral-stop",
+            "said": "seeded"
+          },
+          "51": {
+            "name": "plan-quality",
+            "said": "seeded"
+          },
+          "52": {
+            "name": "intent-library",
+            "said": "seeded"
+          },
+          "53": {
+            "name": "reset-tidy",
+            "said": "seeded"
+          },
+          "54": {
+            "name": "item-numbering",
+            "said": "seeded"
+          }
+        }
+      }
+    }
+  }
 }

@@ -76,6 +76,7 @@ function Invoke-CommandMain {
                 $counter = Get-Counter $data $era $Value $true
                 $number = Next-Number $counter
                 $name = "$Value$number-$Slug"
+                if (Test-Path -LiteralPath (Join-Path $base ".coord/tasks/$name.md") -PathType Leaf) { throw "Card already exists: $name" }
                 foreach ($eraData in $data.eras.Values) {
                     foreach ($prefix in @('A','D','T','Loop','L')) {
                         if (-not $eraData.Contains($prefix)) { continue }
@@ -163,6 +164,11 @@ function Invoke-SelfTest {
         $state = Read-JsonFile (Join-Path $testRoot '.coord/directors.json')
         if ($state.eras['Era 1'].A.working -cnotcontains 'A48-x') { throw 'Reservation not in working.' }
         $null = Run-Case @('next','A','missing') $false
+        [IO.File]::WriteAllText((Join-Path $testRoot '.coord/tasks/A49-card-exists.md'), '')
+        $result = Run-Case @('next','A','card-exists','-Said','y') $false
+        if ($result -notmatch 'Card already exists: A49-card-exists') { throw "Wrong refusal: $result" }
+        $state = Read-JsonFile (Join-Path $testRoot '.coord/directors.json')
+        if ($state.eras['Era 1'].A.last -ne 48) { throw 'Card refusal changed the counter.' }
         $null = Run-Case @('done','A48-x')
         $state = Read-JsonFile (Join-Path $testRoot '.coord/directors.json')
         if ($state.eras['Era 1'].A.working -ccontains 'A48-x') { throw 'Done did not remove working name.' }
