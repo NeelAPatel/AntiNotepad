@@ -1,6 +1,7 @@
 /pstack:poteto-mode
 Your first action is a Skill tool call with skill `pstack:poteto-mode`. If it is refused, check your working directory first (it must be the main checkout, `<absolute path of the repo with dev checked out>`, not a worktree), then reply with one line and a code block holding `/pstack:poteto-mode <ID-slug>: work the brief above, Findings then Plan, stop at Approve`, then stop.
 ID: <ID-slug>
+ID source: a director ran `pwsh -NoProfile -File tools/item-id.ps1 next <prefix> <slug> -Said "<the user's words>"`; never pick a number yourself.
 Parent: <chat name and id>
 Level: <n>
 Goal: <goal>
