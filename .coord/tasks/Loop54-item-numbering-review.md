@@ -2,7 +2,7 @@
 
 Card: .coord/tasks/Loop54-item-numbering.md
 
-Role: reviewer (fresh run, read-only; edit nothing except the report). Tier: Medium.
+Role: reviewer (fresh run, read-only; edit nothing). Tier: Medium.
 Branch: `chore/Loop54-item-numbering` (already checked out; never switch, merge or commit).
 Work folder: F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.claude\worktrees\chore\Loop54-item-numbering
 
@@ -21,7 +21,7 @@ Run only offline read commands and `pwsh -NoProfile -File tools/item-id.ps1 -Sel
 ## Severity
 Follow docs/stop-rules.md. Off-card findings go under `## Pending rows`, never a fix.
 
-## Write: `.coord/reports/Loop54-item-numbering.review.md`
+## Report: your sandbox is read-only, so write no file; put the whole report in your final message (I save it as `.coord/reports/Loop54-item-numbering.review.md`)
 Findings with file:line, then `## Pending rows`, then one verdict line: `VERDICT: accept`, `VERDICT: rework` or `VERDICT: ask-user`.
 
 ## Steps
