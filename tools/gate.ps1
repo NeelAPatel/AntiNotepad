@@ -464,7 +464,7 @@ try {
         $roundMatch = [regex]::Match($Task, '^(?<base>.+)-r(?<number>[0-9]+)$')
         [long]$roundNumber = 0
         $isReworkRound = $roundMatch.Success -and
-            [long]::TryParse($roundMatch.Groups['number'].Value, [ref]$roundNumber) -and $roundNumber -ge 2
+            [long]::TryParse($roundMatch.Groups['number'].Value, [ref]$roundNumber) -and $roundNumber -ge 1
         if (-not $isReworkRound) {
             $briefPath = Join-Path $script:repoRoot ".coord/tasks/$Task.md"
             if (-not (Test-Path -LiteralPath $briefPath -PathType Leaf)) {
