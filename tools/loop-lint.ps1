@@ -47,6 +47,20 @@ try {
         })
     }
     $script:problems = 0
+    $archivePath = Join-Path $Root '.coord/status-archive.md'
+    if ($directors.PSObject.Properties['eras'] -and (Test-Path -LiteralPath $archivePath -PathType Leaf)) {
+        $archiveLines = [IO.File]::ReadAllLines($archivePath)
+        foreach ($era in $directors.eras.PSObject.Properties) {
+            foreach ($prefix in $era.Value.PSObject.Properties) {
+                if (-not $prefix.Value.PSObject.Properties['working']) { continue }
+                foreach ($name in $prefix.Value.working) {
+                    if ($name -isnot [string]) { continue }
+                    $pattern = [regex]::Escape($name) + '(?![A-Za-z0-9-]).*\bdone\b'
+                    if ($archiveLines -match $pattern) { Write-Problem '.coord/directors.json' 1 'working-archived' $name }
+                }
+            }
+        }
+    }
     foreach ($file in $files) {
         $path = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
         $number = 0
