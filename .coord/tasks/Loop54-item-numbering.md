@@ -29,46 +29,39 @@ None.
 - **Source:** `.coord/logs/Loop54-item-numbering.quick.last.md` (two runs, both marked incomplete; full per-era inventory and replay not done), plus Claude's own checks.
 
 ## Plan
-- **Current:**
-  1. A director picks a number by reading STATUS, pending, cards and git.
-  2. Scripts accept any `Prefix<digits>-slug`; rounds are `-rN`, first fix `-r2`.
-- **After:** A sub-chat request gets the item its number from one command; one file shows the latest assigned and working-now items per era; bad or repeated names are refused; fix rounds are `-r1`, `-r2`, `-r3`.
-  - 1. `.coord/directors.json` also holds `eras`, keyed by era name; per prefix (A, D, T, Loop): `last`, `skip` (A60), `working` (full names) and `items` (number to `{name, said}`). Era 1 is seeded from a source inventory; entries it cannot settle are listed in the report, and no number at or below `last` is ever handed out. `L` is not a counter.
-  - 2. `tools/item-id.ps1 next <prefix> <slug> -Said "<user's words asking for the sub-chat>"` reserves the next number under a lock in the main checkout, records the words and adds the name to `working`. It refuses without `-Said`, an `L` or unknown prefix, a bad slug, and a full name used in any era.
-  - 3. `item-id.ps1 done <name>` removes it from `working` (run by the merge-task skill); `loop-lint.ps1` fails when a `working` name is already archived as done. `item-id.ps1 show` prints latest assigned, next and working per prefix.
-  - 4. `item-id.ps1 check <name>`, `approve.ps1 -Check` and `loop-lint.ps1` refuse a malformed name, a number never issued, and a number held by another slug. Names that exist today stay accepted. Steps and rounds are checked under their item's number.
-  - 5. The current era is the last entry of `tools/roadmap/eras.json`. `item-id.ps1 new-era <name>` changes only that file (one write); an era with no counters starts at 1; earlier eras' counters stay as the record.
-  - 6. An old-era item is written `E0:<name>` or `E1:<name>`; no tag means the current era. The tag is text only: file and branch names never carry it, and `check E1:<name>` resolves to the same files.
-  - 7. Every fix run takes the next whole number, the first being `-r1`; no dotted names. A third needs the Rounds raised line. Old `-rN` and `-rN-review` names stay readable. A new round never reuses an existing card or report name.
-  - 8. `gate.ps1` treats `-r1` as rework of the base item (today only `-r2` and up).
-  - 9. Docs, sub-chat and round templates and the review-task and merge-task skills say the same: a director runs `next` before starting an item's sub-chat.
-- **Pstack:** how (two Codex runs), interrogate (Plan review, 8 findings folded in), architect skipped (one small script and one shared parser), tdd through the Scenarios, lab skipped (nothing visible).
-- **Assess:** None.
-- **Expected time:** about an hour, mostly waiting on Codex and you (guess).
-- **Must not change:** existing names and files, director ownership, the app.
-- **Scope questions:** None open.
+Version 2 (user, 2026-12-15: "pause and re-assess/re-plan this ticket top to bottom"; schema: "yep this should be good"). It replaces the per-number `items` lists of version 1.
+- **Current (on the branch):** `item-id.ps1`, the approve check, round rules and docs exist, but the registry stores every issued name, and `check` passes any name that has a card file.
+- **After:** a name is valid by its shape and a counter; the registry never grows with item count.
+  - 1. `.coord/directors.json` `eras.<era>.<A|D|T|Loop>` holds only `last`, `latest` (slug of the last number issued), `skip` (numbers above `last` already taken, e.g. A60) and `working` (full names). No `items`, no stored `-Said` words.
+  - 2. Name: `[E0:|E1:]<Prefix><N>[step]-<slug>[-rN[-review]]`. A tag for an era other than the current one is history: accepted unchecked (an era that does not exist is refused). The current era is checked.
+  - 3. Current-era A, D, T, Loop: valid when N is at most `last`, or N is in `skip` and its card exists. Above that: never issued. A step (`Loop54a-x`, `Loop44b-2`) is valid whenever its number is, takes no number and does not change `last` or `latest`.
+  - 4. One slug per number: refused when a card with the same number has an unrelated slug (one that neither equals nor extends the other with `-`).
+  - 5. `L` is never issued; an `L` name is accepted only when its card exists.
+  - 6. `next <prefix> <slug> -Said` still requires the words, raises `last` past `skip`, sets `latest`, adds to `working`, and refuses a slug already on a card or in `working`. `new-era` runs under the same lock as `next`.
+  - 7. `loop-lint.ps1` runs the same check over STATUS item rows and `working` names (not every old card: Era 0 cards share numbers). Approve already calls it.
+  - 8. Unchanged and already built: `done`, `show`, rounds from `-r1`, the gate and preview changes, templates, docs.
+- **Pstack:** tdd through the Scenarios; lens review once; lab and architect skipped (one small script, nothing visible).
+- **Expected time:** two Codex runs and a gate, about 30 minutes plus your replies (guess).
+- **Must not change:** existing names and files, the `directors` list, the app.
 - **Failure rules:**
-  - Two chats ask at once: they get different numbers.
-  - The working `directors.json` is unreadable: fail; never allocate from the committed or a worktree copy. A worktree caller writes the main checkout's file.
-  - A write fails partway: the old file stays whole.
-  - A name that exists today is refused: not allowed.
-  - The third fix run starts without a raise: not allowed.
-  - Tests never reserve real numbers: they use a `-Root` test folder, which the command refuses when it is the main checkout.
+  - Two chats ask at once, or during an era change: different numbers, stored under one era.
+  - Unreadable registry or a failed write: fail, old file stays whole.
+  - A STATUS row name that exists today is refused: not allowed.
+  - Tests use a `-Root` test folder only.
 - **Scenarios:**
-  - On a test root copied from real data: `next A x -Said y` returns A48 and lists it in `working`; without `-Said` it fails; `done` removes it; two parallel calls differ.
-  - `check A44-dev-copy-identity` passes; `check A45-other` and `check A5x-bad` fail with a reason.
-  - After `new-era "Era 2"`: next A is A1 and `check E1:A44-dev-copy-identity` passes.
-  - Fixtures through the real `gate.ps1` and preview script: `-r1` reads the base item's Files; `-r3` is refused without a raise.
-- **Test plan:** `item-id.ps1 -SelfTest` on test roots; existing script self-tests; every name already in cards and tables still passes. No UI checks.
-- **Gates:** `gate.ps1 -Offline` (scope, loop lint, self-tests).
+  - `A47-ui-logic-split`, `Loop54a-x`, `Loop54a-x-r1`, `E0:A12-old-thing`, `L6-lv4-docs-diet` pass.
+  - `A99-x`, `A47-other`, `L7-nothing`, `E9:A44-x`, `A5x-bad` fail with a reason.
+  - `next Loop y -Said z` gives Loop55 with `latest` = y; a step does not change it.
+  - After `new-era`, next A is A1.
+- **Test plan:** `item-id.ps1 -SelfTest`; a lint case on a temp copy; every STATUS row and current card name run through `check`, refusals listed.
+- **Gates:** `gate.ps1 -Offline`.
 - **Run table:**
   | Run | Model:effort | Notes |
   |---|---|---|
-  | Plan review | terra:medium | read-only, done before Approve |
-  | Build | terra:medium | role terra |
-  | Fix (max 2) | terra:high | step-up rule |
+  | r11 | terra:high | `item-id.ps1` and the registry (After 1-6) |
+  | r12 | terra:high | lint (After 7) |
   | Review | terra:medium | role reviewer, read-only |
-- **Needs from you:** at hand test, read the seeded file and the listed unsettled entries.
+- **Needs from you:** at hand test, read the registry.
 
 ## Files
 Codex:
@@ -97,16 +90,13 @@ Claude before launch:
 None: no `CONTRACTS` row covers loop scripts.
 
 ## Approve
-2026-12-13: "Approve"
+2026-12-13: "Approve" (version 1). Version 2: waiting.
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
 |---|---|---|---|---|---|
-| 1 | A | 1 | terra:medium | Scenarios as `item-id.ps1 -SelfTest`, shown failing | it fails naming each missing behavior |
-| 1 | A | 2 | terra:medium | After 1, 2, 3, 5, 6: file, hand-out, working, eras | self-test cases for next, done, lock, new-era pass |
-| 1 | A | 3 | terra:medium | After 4: checks in approve and lint | every existing name passes; the bad samples fail |
-| 1 | A | 4 | terra:medium | After 7, 8: rounds start at r1 | `item-id.ps1 -SelfTest` and script self-tests print PASS |
-| 1 | A | 5 | terra:medium | After 9: docs and templates | `loop-lint.ps1` passes |
+| 1 | A | 1 | terra:high | r11: counters only, no `items` (After 1-6) | self-test prints PASS with the Scenarios |
+| 1 | A | 2 | terra:high | r12: lint name check (After 7) | a bad STATUS row on a temp copy fails lint |
 
 ## For Codex
 Role: terra (`docs/agents.md`), because this is a build with offline tests. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
@@ -121,7 +111,7 @@ Role: terra (`docs/agents.md`), because this is a build with offline tests. The 
 Report `.coord/reports/Loop54-item-numbering.md`, short: Summary; Change list (`file:lines | what | Plan line`); Behavior changes; Out-of-scope files; Plan deviations; Lens review; Checks run; D and T next numbers with their source.
 
 ## Check
-Stopped 2026-12-13 after the build and both fix runs ended incomplete (1.7, 1.4 and 1.7 minutes). Run 1 named a wrong sample, run 2 a missing skill sentence; runs 1 and 3 ended with no blocker. `tools/item-id.ps1` is an uncommitted stub. Re-plan with the user before any further run.
+Version 1: gate passed offline; review (`.coord/reports/Loop54-item-numbering.review.md`) said rework with 5 findings. Re-planned as version 2.
 
 ## Hand test
 <filled after Check>
