@@ -4,7 +4,7 @@ Tier: Medium · shared name checks across loop scripts
 State: pending
 Branch: `chore/Loop54-item-numbering` in `.claude/worktrees/chore/Loop54-item-numbering` (created at Approve)
 Overrides: build split into small runs after two fix runs (user, 2026-12-13: "Split it")
-Rounds raised (user, 2026-12-13 and 2026-12-15, up to -r10): "Run it"
+Rounds raised (user, 2026-12-13 and 2026-12-15, up to -r12): "Run it"; 2026-12-15, -r11 and -r12: "Approve"
 Claude data fix (user, 2026-12-13): "You fix it"
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
 Planned on: 0d72cf6a1e0dcfb295a5992d7e44ba84f203383a
@@ -90,7 +90,7 @@ Claude before launch:
 None: no `CONTRACTS` row covers loop scripts.
 
 ## Approve
-2026-12-13: "Approve" (version 1). Version 2: waiting.
+2026-12-13: "Approve" (version 1). Version 2: 2026-12-15: "Approve"
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
