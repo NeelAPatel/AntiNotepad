@@ -21,7 +21,7 @@ The umbrella chat acts as the director for its children, with the user's go to s
 !`git rev-list --count dev..HEAD`
 !`git status --short`
 
-Current director roles, chat numbers and item-prefix ownership come from `.coord/directors.json`. The guard reads its working copy before the committed fallback. A replacement director updates the list first.
+Current director roles and chat numbers come from `.coord/directors.json`; any director may open any prefix. The guard reads its working copy before the committed fallback. A replacement director updates the list first.
 
 Branch, commits ahead of dev and changed files are above; steps below need not re-run them.
 

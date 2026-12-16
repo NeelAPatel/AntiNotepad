@@ -156,10 +156,17 @@ function Invoke-CommandMain {
             $numberCards = @($cards | Where-Object { $_.BaseName -cmatch $numberPattern })
             if ($null -eq $counter -or $number -lt 1 -or ($number -gt [bigint]$counter.last -and (-not (@($counter.skip) -contains $number) -or $numberCards.Count -eq 0))) { throw 'Number was never issued.' }
             if ($parsed.step -or $parsed.part) { return }
-            $held = @($same | ForEach-Object { $p = Parse-Name $_.BaseName; if (-not $p.step -and -not $p.part) { $p.slug } })
-            if ($held.Count -gt 0) {
-                foreach ($slug in $held) { if ($slug -ceq $parsed.slug -or $slug.StartsWith($parsed.slug + '-', [StringComparison]::Ordinal) -or $parsed.slug.StartsWith($slug + '-', [StringComparison]::Ordinal)) { return } }
-                throw "Number held by another slug: $($held[0])"
+            $eras = Read-JsonFile $erasPath
+            $from = [string]$eras[-1].from
+            $oldCards = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            if (-not [string]::IsNullOrWhiteSpace($from)) {
+                $oldPaths = @(& git -C $PSScriptRoot ls-tree -r --name-only --full-tree $from -- .coord/tasks/ 2>$null)
+                if ($LASTEXITCODE -ne 0) { throw "Cannot read current era from commit: $from" }
+                foreach ($path in $oldPaths) { [void]$oldCards.Add([IO.Path]::GetFileName($path)) }
+            }
+            $held = @($same | Where-Object { -not $oldCards.Contains($_.Name) } | ForEach-Object { $p = Parse-Name $_.BaseName; if (-not $p.step -and -not $p.part) { $p.slug } })
+            foreach ($slug in $held) {
+                if ($slug -cne $parsed.slug -and -not $slug.StartsWith($parsed.slug + '-', [StringComparison]::Ordinal) -and -not $parsed.slug.StartsWith($slug + '-', [StringComparison]::Ordinal)) { throw "Number held by another slug: $slug" }
             }
         }
         'new-era' {
@@ -168,7 +175,9 @@ function Invoke-CommandMain {
             try {
                 $null = Read-JsonFile $directorsPath
                 $eras = Read-JsonFile $erasPath
-                Write-AtomicJson $erasPath @($eras + @([ordered]@{ name = $Value }))
+                $head = & git -C $PSScriptRoot rev-parse --short HEAD 2>$null
+                if ($LASTEXITCODE -ne 0 -or -not $head) { throw 'Cannot read HEAD for new era.' }
+                Write-AtomicJson $erasPath @($eras + @([ordered]@{ name = $Value; from = $head.Trim() }))
             } finally { $lock.Dispose() }
         }
         default { throw 'Use next, done, show, check, or new-era.' }
@@ -180,13 +189,27 @@ function Invoke-SelfTest {
     try {
         New-Item -ItemType Directory -Force (Join-Path $testRoot '.coord/tasks'), (Join-Path $testRoot 'tools/roadmap') | Out-Null
         [IO.File]::WriteAllText((Join-Path $testRoot '.coord/directors.json'), '{"directors":[],"eras":{"Era 1":{"A":{"last":47,"latest":"ui-logic-split","skip":[60],"working":["A46-living-test-coverage"]},"Loop":{"last":54,"latest":"item-numbering","skip":[],"working":[]}}}}')
-        [IO.File]::WriteAllText((Join-Path $testRoot 'tools/roadmap/eras.json'), '[{"name":"Era 0"},{"name":"Era 1"}]')
+        [IO.File]::WriteAllText((Join-Path $testRoot 'tools/roadmap/eras.json'), '[{"name":"Era 0"},{"name":"Era 1","from":"a2b7b5e4"}]')
         function Run-Case([string[]]$Arguments, [bool]$Success = $true) {
             $result = & pwsh -NoProfile -File $PSCommandPath @Arguments -Root $testRoot 2>&1
             if (($LASTEXITCODE -eq 0) -ne $Success) { throw "Unexpected exit for $($Arguments -join ' '): $result" }
             return "$result"
         }
         foreach ($card in @('A47-ui-logic-split','A45-release-e2e','A45-release-e2e-audit','L6-lv4-docs-diet')) { [IO.File]::WriteAllText((Join-Path $testRoot ".coord/tasks/$card.md"), '') }
+        [IO.File]::WriteAllText((Join-Path $testRoot '.coord/tasks/A42-padview-commands-plan.md'), '')
+        $null = Run-Case @('check','A42-pin-inset')
+        [IO.File]::WriteAllText((Join-Path $testRoot '.coord/tasks/A42-pin-inset.md'), '')
+        [IO.File]::WriteAllText((Join-Path $testRoot '.coord/tasks/A42-unrelated-newer.md'), '')
+        $result = Run-Case @('check','A42-pin-inset') $false
+        if ($result -notmatch 'Number held by another slug: unrelated-newer') { throw "New card did not refuse: $result" }
+        Remove-Item -LiteralPath (Join-Path $testRoot '.coord/tasks/A42-unrelated-newer.md')
+        [IO.File]::WriteAllText((Join-Path $testRoot 'tools/roadmap/eras.json'), '[{"name":"Era 0"},{"name":"Era 1"}]')
+        $result = Run-Case @('check','A42-pin-inset') $false
+        if ($result -notmatch 'Number held by another slug: padview-commands-plan') { throw "Missing from ignored an old card: $result" }
+        [IO.File]::WriteAllText((Join-Path $testRoot 'tools/roadmap/eras.json'), '[{"name":"Era 0"},{"name":"Era 1","from":"bad-commit-for-test"}]')
+        $result = Run-Case @('check','A42-pin-inset') $false
+        if ($result -notmatch 'Cannot read current era from commit') { throw "Unreadable commit was not refused: $result" }
+        [IO.File]::WriteAllText((Join-Path $testRoot 'tools/roadmap/eras.json'), '[{"name":"Era 0"},{"name":"Era 1","from":"a2b7b5e4"}]')
         foreach ($name in @('A47-ui-logic-split','Loop54a-x','Loop54a-x-r1','Loop44b-2-limit-resume','A35a-data-safety-r2-review','E0:A12-old-thing','L6-lv4-docs-diet','A45-release-e2e','A45-release-e2e-audit','A5x-bad')) { $null = Run-Case @('check',$name) }
         foreach ($case in @(@('A99-x','Number was never issued.'),@('A47-other','Number held by another slug: ui-logic-split'),@('L7-nothing','L is retired.'),@('E9:A44-x','Unknown era.'),@('A5X-bad','Malformed name.'),@('A60-version-0-7-2','Number was never issued.'))) {
             $result = Run-Case @('check',$case[0]) $false
@@ -221,6 +244,9 @@ function Invoke-SelfTest {
         $null = Run-Case @('check','A46-living-test-coverage')
         $null = Run-Case @('check','A46-other')
         $null = Run-Case @('new-era','Era 2')
+        $eras = Read-JsonFile (Join-Path $testRoot 'tools/roadmap/eras.json')
+        $head = & git -C $PSScriptRoot rev-parse --short HEAD 2>$null
+        if ($LASTEXITCODE -ne 0 -or $eras[-1].from -cne $head.Trim()) { throw 'New era did not record HEAD.' }
         $result = Run-Case @('next','A','fresh','-Said','y')
         if ($result.Trim() -cne 'A1-fresh') { throw "New era did not reset: $result" }
         $state = Read-JsonFile (Join-Path $testRoot '.coord/directors.json')
@@ -231,6 +257,21 @@ function Invoke-SelfTest {
         $null = Run-Case @('new-era','Era 3') $false
         $eras = Read-JsonFile (Join-Path $testRoot 'tools/roadmap/eras.json')
         if ($eras.Count -ne 3 -or $eras[-1].name -cne 'Era 2') { throw 'Failed new-era changed eras.json.' }
+        $liveRoot = Join-Path $testRoot 'live-copy'
+        New-Item -ItemType Directory -Force (Join-Path $liveRoot '.coord/tasks'), (Join-Path $liveRoot 'tools/roadmap') | Out-Null
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../.coord/directors.json') -Destination (Join-Path $liveRoot '.coord/directors.json')
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'roadmap/eras.json') -Destination (Join-Path $liveRoot 'tools/roadmap/eras.json')
+        Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '../.coord/tasks') -Filter '*.md' -File | Copy-Item -Destination (Join-Path $liveRoot '.coord/tasks')
+        $liveState = Read-JsonFile (Join-Path $liveRoot '.coord/directors.json')
+        $liveState.eras[(Current-Era $liveRoot)].A.last = 47
+        Write-AtomicJson (Join-Path $liveRoot '.coord/directors.json') $liveState
+        foreach ($n in 48..55) {
+            $name = & pwsh -NoProfile -File $PSCommandPath next A "r13-fixture-$n" -Said test -Root $liveRoot 2>&1
+            if ($LASTEXITCODE -ne 0 -or $name -cne "A$n-r13-fixture-$n") { throw "Live-copy next failed: $name" }
+            $result = & pwsh -NoProfile -File $PSCommandPath check $name -Root $liveRoot 2>&1
+            if ($LASTEXITCODE -ne 0) { throw "Live-copy check failed for ${name}: $result" }
+        }
+        Write-Output 'TEMP NEXT A48-A55 CHECK PASS'
         Write-Output 'ITEM ID SELFTEST PASS'
     } finally { if (Test-Path -LiteralPath $testRoot) { Remove-Item -LiteralPath $testRoot -Recurse -Force } }
 }

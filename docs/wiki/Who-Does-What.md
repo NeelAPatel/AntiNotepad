@@ -27,7 +27,7 @@ Source: `docs/loop.md`, "Phases", "Triggers in practice"; `.claude/skills/next-t
 
 Source: `docs/loop.md`, "Sessions"; `.claude/skills/next-task/SKILL.md`, steps 1–5; `.claude/skills/merge-task/SKILL.md`, steps 1–8.
 
-Current top-level director roles, chat numbers and item-prefix ownership are in `.coord/directors.json`. That shared list is the source for routing; a replacement director updates it first. The Roadmap Hub and PStack Manager own no item prefixes.
+Current top-level director roles and chat numbers are in `.coord/directors.json`; a replacement director updates it first. Prefixes indicate usual areas, and any director may open any prefix.
 
 Earlier masters are closed. Directors do not do item work themselves. They ask you how to route it, and the default is a Sonnet-or-lower sub-chat per change that runs Codex workers. After dispatch, a director steps back. Sub-chats talk with you directly about their item and suggest merges to their master.
 

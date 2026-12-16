@@ -13,8 +13,8 @@ Reply frame, status line, phase bar, decision block and glosses: `.claude/output
 ## Sessions: master, sub-sessions, names (user, 2026-10-29)
 
 - **The picture** (user, 2026-10-30): the user is the CEO; masters are directors, one per area; sub-sessions are managers
-  who hire Codex for one item or phase and let it go when done. Current director titles and item-prefix ownership live in
-  `.coord/directors.json`; earlier masters are closed. It is a guide,
+  who hire Codex for one item or phase and let it go when done. Current director roles and chat numbers live in
+  `.coord/directors.json`; earlier masters are closed. Prefixes indicate usual areas; any director may open any prefix. It is a guide,
   not a wall: the user talks to either level directly. Testing an item or changing its scope goes to its sub-session;
   backlog and cross-item matters go to the master. Assume the master always finds out; it may give
   its view through the sub-session but does not override what the user asked there.
@@ -29,8 +29,7 @@ Reply frame, status line, phase bar, decision block and glosses: `.claude/output
 - **Need-to-know updates, after the task, or ask the user.** No in-process updates. A director finishes its task first,
   then decides whether others need an update, or asks the user. User: "Not everything needs to be told to them as ill
   ask them to self update and catch up, unless something im working on really impacts heavily on their domain."
-- **Director register:** `.coord/directors.json` is the shared source for current director roles, chat numbers and owned
-  item prefixes. A replacement director updates the list first; the working copy is read before its committed fallback.
+- **Director register:** `.coord/directors.json` is the shared source for current director roles and chat numbers. A replacement director updates the list first; the working copy is read before its committed fallback.
 - **Master notes:** each master keeps `.coord/directors/<slug>.md` (gitignored; slug from its name): its role, open
   threads, decisions waiting on the user, linked sub-sessions, and where it left off. It updates the file when a
   decision is made, not later. After a context compaction a `SessionStart` hook (`tools/director-notes.ps1`) prints only the active director's

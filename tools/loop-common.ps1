@@ -102,17 +102,12 @@ function Test-Directors($Data) {
     if ($null -eq $Data -or $Data.directors -isnot [array]) { throw 'Directors list must contain a directors array.' }
     $rows = @($Data.directors)
     if (-not $rows.Count) { throw 'Empty directors list.' }
-    $roles = @{}; $items = @{}
+    $roles = @{}
     foreach ($row in $rows) {
-        if ($null -eq $row -or -not $row.PSObject.Properties['role'] -or -not $row.PSObject.Properties['number'] -or -not $row.PSObject.Properties['items']) { throw 'Each director needs role, number and items fields.' }
+        if ($null -eq $row -or -not $row.PSObject.Properties['role'] -or -not $row.PSObject.Properties['number']) { throw 'Each director needs role and number fields.' }
         if ([string]::IsNullOrWhiteSpace([string]$row.role) -or $roles.ContainsKey([string]$row.role)) { throw 'Invalid or duplicate director role.' }
         $roles[[string]$row.role] = $true
         if ($null -ne $row.number -and (($row.number -isnot [int] -and $row.number -isnot [long]) -or $row.number -lt 1)) { throw 'Invalid director number.' }
-        if ($null -eq $row.items -or $row.items -isnot [array]) { throw 'Director items must be an array.' }
-        foreach ($item in $row.items) {
-            if ($item -cnotin @('A', 'D', 'Loop', 'T', 'L') -or $items.ContainsKey([string]$item)) { throw 'Invalid or duplicate director ownership.' }
-            $items[[string]$item] = $true
-        }
     }
     return $true
 }
@@ -158,8 +153,5 @@ function Get-ReadyDirector([string]$Text, [string]$Task, [string]$ListRoot, [str
             return [pscustomobject]@{ Title = (Get-DirectorTitle $match.Row); Id = ''; Raw = $director.Groups[1].Value.Trim(); Fallback = $true; Missing = $false; Unverified = $false }
         }
     }
-    $prefix = if ($Task -match '^(Loop|T|L|A|D)\d') { $Matches[1] } else { '' }
-    $owner = @($list.Directors | Where-Object { $_.items -ccontains $prefix } | Select-Object -First 1)
-    if ($owner.Count) { return [pscustomobject]@{ Title = (Get-DirectorTitle $owner[0]); Id = ''; Raw = ''; Fallback = $true; Missing = $false; Unverified = $false } }
     [pscustomobject]@{ Title = ''; Id = ''; Raw = ''; Fallback = $true; Missing = $true; Unverified = $false }
 }

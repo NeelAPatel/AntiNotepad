@@ -224,8 +224,6 @@ function Get-Reason($Hook, [string]$HookMode, [string]$ListRoot, [string]$Commit
                 if ($cardDirector.Matched) { $target = $cardDirector.Row }
             }
         }
-        if (-not $target -and $item -match '^(Loop|A|D|T|L)\d') { $prefix = $Matches[1]; $target = @($list.Directors | Where-Object { $_.items -ccontains $prefix } | Select-Object -First 1) }
-        if ($target -is [array]) { $target = $target | Select-Object -First 1 }
         if ($target) {
             $title = Get-DirectorTitle $target
             return "$action blocked. Go to $title and send /merge-task $item alone."
@@ -242,11 +240,12 @@ function Invoke-SelfTest {
     try {
         [void](New-Item -ItemType Directory -Path (Join-Path $root '.coord/tasks') -Force)
         $fixture = @{ directors = @(
-            @{ role = 'Master'; number = 88; items = @('A', 'D') },
-            @{ role = 'Loop Hub'; number = 77; items = @('Loop', 'T', 'L') },
-            @{ role = 'Roadmap Hub'; number = 22; items = @() },
-            @{ role = 'PStack Manager'; number = $null; items = @() }
+            @{ role = 'Master'; number = 88; items = 'legacy value' },
+            @{ role = 'Loop Hub'; number = 77 },
+            @{ role = 'Roadmap Hub'; number = 22 },
+            @{ role = 'PStack Manager'; number = $null }
         ) }
+        [IO.File]::WriteAllText((Join-Path $root '.coord/tasks/Loop30-merge-chat-guard.md'), "Director: Loop Hub 77`n")
         $listPath = Join-Path $root '.coord/directors.json'
         $committedPath = Join-Path $root 'committed-directors.json'
         $fixture | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $listPath -Encoding utf8
@@ -317,10 +316,10 @@ function Invoke-SelfTest {
                 if ($LASTEXITCODE -ne 2 -or "$output" -notmatch 'Go to Loop Hub 77 and send /merge-task Loop30-merge-chat-guard alone') { throw "Selftest failed: untitled $mode exit or message" }
             } finally { $env:ANTINOTEPAD_LOOP = $oldLoop }
         }
-        foreach ($case in @(@('T1-test','Loop Hub 77'),@('L1-test','Loop Hub 77'),@('A1-test','Master 88'),@('D1-test','Master 88'))) {
-            $hook.prompt = "/merge-task $($case[0])"
+        foreach ($itemName in @('T1-test','L1-test','A1-test','D1-test')) {
+            $hook.prompt = "/merge-task $itemName"
             $reason = Reason 'Prompt'
-            if (-not $reason.Contains("Go to $($case[1]) and send /merge-task $($case[0]) alone.")) { throw "Selftest failed: role for $($case[0])" }
+            if ($reason -notmatch 'Find the item''s director in .coord/directors.json') { throw "Selftest failed: generic routing for $itemName" }
         }
         $hook.prompt = '/merge-task T1-owner-test'
         [IO.File]::WriteAllText((Join-Path $root '.coord/tasks/T1-owner-test.md'), "Director: Master 88 local_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`n")
