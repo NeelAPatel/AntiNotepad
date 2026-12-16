@@ -127,4 +127,4 @@ Version 2 (2026-12-15): review (`.coord/reports/Loop54-item-numbering-r13.review
 
 ## Hand test
 At merge the director also writes `E0:` before these old names in the main checkout: in `.coord/pending.md` A43b-notes-session, A45-dev-build-badge, A46-motion-timings, A47-hotkey-recorder, A48-answers-toggle-clarity, A49-large-note-perf, A51-recovered-folder-always-open, A52-move-old-folder-rename-warning, A53-split-divider-height, A54-link-hover-click, A55-split-view-clip; in `.coord/STATUS.md` A44b-interop-guards.
-Hand test: read `.coord/directors.json` (the registry) and confirm the latest and working entries.
+Hand test: read `.coord/directors.json` (the registry) and confirm the latest and working entries. Passed 2026-12-15: "Looks right".
