@@ -4,7 +4,7 @@ Tier: Medium · shared name checks across loop scripts
 State: pending
 Branch: `chore/Loop54-item-numbering` in `.claude/worktrees/chore/Loop54-item-numbering` (created at Approve)
 Overrides: build split into small runs after two fix runs (user, 2026-12-13: "Split it")
-Rounds raised (user, 2026-12-13 and 2026-12-15, up to -r12): "Run it"; 2026-12-15, -r11 and -r12: "Approve"
+Rounds raised (user, 2026-12-13 and 2026-12-15, up to -r13): "Run it"; 2026-12-15, -r11 and -r12: "Approve"; -r13: "Run it"
 Claude data fix (user, 2026-12-13): "You fix it"
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
 Planned on: 0d72cf6a1e0dcfb295a5992d7e44ba84f203383a
@@ -40,6 +40,9 @@ Version 2 (user, 2026-12-15: "pause and re-assess/re-plan this ticket top to bot
   - 6. `next <prefix> <slug> -Said` still requires the words, raises `last` past `skip`, sets `latest`, adds to `working`, and refuses a slug already on a card or in `working`. `new-era` runs under the same lock as `next`.
   - 7. `loop-lint.ps1` runs the same check over STATUS item rows and `working` names (not every old card: Era 0 cards share numbers). Approve already calls it.
   - 8. Unchanged and already built: `done`, `show`, rounds from `-r1`, the gate and preview changes, templates, docs.
+  - 9. (user, 2026-12-15) Director rows carry no `items`; prefixes are a usual area, and any director may open any prefix. The merge guard no longer reads them.
+  - 10. (user, 2026-12-15) The registry records Era 0 (dates and last numbers); no check reads it. Era 0 ends at `a2b7b5e4`.
+  - 11. The one-slug rule ignores cards that existed in the current era's `from` commit; `new-era` records it. A stays at 47.
 - **Pstack:** tdd through the Scenarios; lens review once; lab and architect skipped (one small script, nothing visible).
 - **Expected time:** two Codex runs and a gate, about 30 minutes plus your replies (guess).
 - **Must not change:** existing names and files, the `directors` list, the app.
@@ -81,7 +84,15 @@ Codex:
 - `docs/glossary.md`
 - `AGENTS.md`
 
+- `tools/merge-guard.ps1`
+- `docs/claude-hooks.md`
+- `docs/loop-sessions.md`
+- `docs/playbook.md`
+- `docs/wiki/Who-Does-What.md`
+- `docs/decisions.md`
+
 Claude before launch:
+- `.claude/output-styles/antinotepad.md`
 - `.claude/skills/review-task/SKILL.md`
 - `.claude/skills/review-task/phases.md`
 - `.claude/skills/merge-task/SKILL.md`
@@ -114,4 +125,5 @@ Report `.coord/reports/Loop54-item-numbering.md`, short: Summary; Change list (`
 Version 1: gate passed offline; review (`.coord/reports/Loop54-item-numbering.review.md`) said rework with 5 findings. Re-planned as version 2.
 
 ## Hand test
+At merge the director also writes `E0:` before these old names in the main checkout: in `.coord/pending.md` A43b-notes-session, A45-dev-build-badge, A46-motion-timings, A47-hotkey-recorder, A48-answers-toggle-clarity, A49-large-note-perf, A51-recovered-folder-always-open, A52-move-old-folder-rename-warning, A53-split-divider-height, A54-link-hover-click, A55-split-view-clip; in `.coord/STATUS.md` A44b-interop-guards.
 <filled after Check>
