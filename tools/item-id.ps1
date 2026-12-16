@@ -56,7 +56,7 @@ function Next-Number($Counter) {
 }
 function Parse-Name([string]$Name) {
     if ($Name -cnotmatch '^(?:E([0-9]+):)?(Loop|A|D|T|L)([0-9]+)([a-z]?)(?:-([0-9]+))?-([a-z0-9]+(?:-[a-z0-9]+)*)$') { return $null }
-    $slug = $Matches[6] -creplace '(?:-r[1-9])?(?:-review)$|-r[1-9]$', ''
+    $slug = $Matches[6] -creplace '(?:-r[1-9][0-9]*)?(?:-review)$|-r[1-9][0-9]*$', ''
     return @{ tag = $Matches[1]; prefix = $Matches[2]; number = $Matches[3]; step = $Matches[4]; part = $Matches[5]; slug = $slug }
 }
 function Get-Cards([string]$Base) {
