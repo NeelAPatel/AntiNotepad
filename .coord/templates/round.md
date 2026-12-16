@@ -1,6 +1,7 @@
 # <ID-slug>-rN: <what this round fixes>
 
 Card: .coord/tasks/<ID-slug>.md
+Round name: the first fix is `-r1`, then `-r2`; whole numbers only, no dots; never reuse an existing round name. A third fix (`-r3`) needs the card's `Rounds raised` line.
 
 Rework round of `<ID-slug>` (`docs/loop.md`). Read the item card `.coord/tasks/<ID-slug>.md` first: its Plan, Files,
 Contracts and "For Codex" section still apply unless this file says otherwise.

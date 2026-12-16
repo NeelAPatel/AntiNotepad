@@ -1,8 +1,63 @@
 {
   "directors": [
-    { "role": "Master", "number": 9, "items": ["A", "D"] },
-    { "role": "Loop Hub", "number": 9, "items": ["Loop", "T", "L"] },
-    { "role": "Roadmap Hub", "number": 3, "items": [] },
-    { "role": "PStack Manager", "number": null, "items": [] }
-  ]
+    {
+      "role": "Master",
+      "number": 9
+    },
+    {
+      "role": "Loop Hub",
+      "number": 9
+    },
+    {
+      "role": "Roadmap Hub",
+      "number": 3
+    },
+    {
+      "role": "PStack Manager",
+      "number": null
+    }
+  ],
+  "eras": {
+    "Era 0": {
+      "from": "2026-10-17",
+      "to": "2026-10-29",
+      "last": {
+        "A": 78,
+        "C": 30,
+        "D": 1,
+        "M": 11,
+        "N": 3,
+        "P": 16,
+        "S": 114
+      }
+    },
+    "Era 1": {
+      "A": {
+        "last": 47,
+        "latest": "ui-logic-split",
+        "skip": [
+          60
+        ],
+        "working": []
+      },
+      "D": {
+        "last": 15,
+        "latest": "coord-public-audit",
+        "skip": [],
+        "working": []
+      },
+      "T": {
+        "last": 31,
+        "latest": "visual-rail-no-frames",
+        "skip": [],
+        "working": []
+      },
+      "Loop": {
+        "last": 54,
+        "latest": "item-numbering",
+        "skip": [],
+        "working": []
+      }
+    }
+  }
 }

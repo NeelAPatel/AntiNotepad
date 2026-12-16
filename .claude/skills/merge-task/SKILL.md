@@ -21,7 +21,7 @@ The umbrella chat acts as the director for its children, with the user's go to s
 !`git rev-list --count dev..HEAD`
 !`git status --short`
 
-Current director roles, chat numbers and item-prefix ownership come from `.coord/directors.json`. The guard reads its working copy before the committed fallback. A replacement director updates the list first.
+Current director roles and chat numbers come from `.coord/directors.json`; any director may open any prefix. The guard reads its working copy before the committed fallback. A replacement director updates the list first.
 
 Branch, commits ahead of dev and changed files are above; steps below need not re-run them.
 
@@ -54,7 +54,10 @@ The director sets the item chat title to `[Merged] <ID-slug>` when merging.
    gate fails, Codex review proven findings, design review findings, hand-test fails). If a Misses cause and "should
    have caught" pair now appears twice without a rule change, add an unnumbered `idea:` plan row naming the rule or bot
    file to change (e.g. `.agents/skills/lens-review/SKILL.md`) and tell the user; never edit the rule yourself here.
-6. Commit once: `git add .coord/STATUS.md .coord/lessons.md .coord/status-archive.md .coord/pending.md` and `git commit`, subject `<ID-slug>: <what changed>` (72
+   Then run `pwsh -NoProfile -File tools/item-id.ps1 done <ID-slug>` so the item leaves `working`.
+A director runs `pwsh -NoProfile -File tools/item-id.ps1 next <prefix> <slug> -Said "<the user's words>"` before
+starting an item's sub-chat; a fix round (`-rN`) takes no new number.
+6. Commit once: `git add .coord/STATUS.md .coord/lessons.md .coord/status-archive.md .coord/pending.md .coord/directors.json` and `git commit`, subject `<ID-slug>: <what changed>` (72
    characters or fewer), body of 3-6 short lines: why, what changed, the gate result, the hand test. This merge commit
    carries every STATUS edit since the last commit to dev; the branch's own commits stay as they are, and dev gets no
    separate `chore: status` commit.

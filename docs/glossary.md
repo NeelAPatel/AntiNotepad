@@ -8,9 +8,9 @@ UI region names (the parts of the window) come with `D1-ui-region-names`.
 - **ID prefix**: `A` app, `Loop` dev loop and agents, `D` docs, `T` non-AI tooling (`docs/loop.md`, "IDs and numbering").
 - **Slug**: the short kebab-case name after the ID; never written without its ID.
 - **Step**: a lettered part of a large item, `A1a`, `A1b`; each is its own loop run and commit.
-- **Round**: one more Build after a failure, `A1-list-commands-r2`.
-- **Idea**: an unnumbered plan row (`idea: <slug>`); it gets an ID only when the user confirms its scope.
-- **Era**: the time between two counter resets. Era one ran 2026-10-17 to 2026-10-29.
+- **Round**: one more Build after a failure, `A1-list-commands-r1`.
+- **Idea**: an unnumbered plan row (`idea: <slug>`); it gets an ID only when the user asks for its sub-chat.
+- **Era**: the time between two counter resets. Era 0 ran 2026-10-17 to 2026-10-29; Era 1 is current and untagged. An old-era item is written `E0:<name>`.
 - **Card**: the item's file `.coord/tasks/<ID-slug>.md`, filled phase by phase.
 - **Phase**: one of Request, Findings, Plan, Approve, Build, Check, Hand test, Merge.
 - **Approve**: the user's yes to a Plan; it creates the branch and worktree. Called "Go" before loop v3.

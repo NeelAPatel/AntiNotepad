@@ -8,10 +8,10 @@ function Set-Rows([string[]]$rows) {
 try {
     New-Item -ItemType Directory -Path (Join-Path $root '.coord/logs') -Force | Out-Null
     $directors = @{ directors = @(
-        @{ role = 'Master'; number = 38; items = @('A', 'D') },
-        @{ role = 'Loop Hub'; number = 37; items = @('Loop', 'T', 'L') },
-        @{ role = 'Roadmap Hub'; number = 32; items = @() },
-        @{ role = 'PStack Manager'; number = $null; items = @() }
+        @{ role = 'Master'; number = 38; items = 'legacy value' },
+        @{ role = 'Loop Hub'; number = 37 },
+        @{ role = 'Roadmap Hub'; number = 32 },
+        @{ role = 'PStack Manager'; number = $null }
     ) }
     $directorsPath = Join-Path $root '.coord/directors.json'
     $committedPath = Join-Path $root 'committed-directors.json'
@@ -29,9 +29,9 @@ try {
     Assert ((Get-DirectorTitleMatch 'Loop Hub 999' $degradedList).Allowed) 'degraded list accepts any numbered role title'
     $directors | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $directorsPath -Encoding utf8
     try {
-        Test-Directors ([pscustomobject]@{ directors = @([pscustomobject]@{ role = 'Missing fields'; number = 1 }) }) | Out-Null
-        throw 'director list validator accepted a missing items field'
-    } catch { Assert ($_.Exception.Message -match 'needs role, number and items') 'director list schema validation' }
+        Test-Directors ([pscustomobject]@{ directors = @([pscustomobject]@{ role = 'Missing fields' }) }) | Out-Null
+        throw 'director list validator accepted a missing number field'
+    } catch { Assert ($_.Exception.Message -match 'needs role and number') 'director list schema validation' }
     $card = "## Request`nfilled`n## Plan`nfilled`n## Go`nfilled`n## Check`nfilled`n## Hand test`nfilled`n"
     Assert (@(Get-CardSectionProblems $card).Count -eq 0) 'filled card'
     Assert (@(Get-CardSectionProblems ($card -replace '## Plan\nfilled', '## Plan`n<missing>')).Count -eq 1) 'unfilled card'
@@ -43,8 +43,8 @@ try {
     $director = Get-ReadyDirector 'Director: Loop Hub 6 local_abc123' 'A1-test' $root $committedPath
     Assert ($director.Title -eq 'Loop Hub 37' -and $director.Id -eq '' -and $director.Fallback) 'stale card director resolves its role and drops session id'
     $director = Get-ReadyDirector 'Parent: Example Parent' 'A1-test' $root $committedPath
-    Assert ($director.Title -eq 'Master 38' -and $director.Fallback) 'parent falls back to prefix owner'
-    Assert ((Get-ReadyDirector '' 'A1-test' $root $committedPath).Title -eq 'Master 38') 'director prefix fallback'
+    Assert ($director.Missing) 'parent does not imply director'
+    Assert ((Get-ReadyDirector '' 'A1-test' $root $committedPath).Missing) 'no prefix fallback'
     Assert ((Get-ReadyDirector '' 'Other1-test' $root $committedPath).Missing) 'ownerless prefix is reported as missing'
     Write-HookError 'test.ps1' "failure`nline" $root
     Assert ((Get-Content (Join-Path $root 'build/hook-errors.log') -Raw) -match 'test\.ps1\tfailure line') 'hook error log'

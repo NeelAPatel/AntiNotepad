@@ -20,7 +20,7 @@ function Section([string]$text, [string]$name) {
     return ''
 }
 function Assert-LaunchBounds([string]$name, [string]$card, [string]$brief, [bool]$readOnly, [string]$cardId) {
-    if ($name -cmatch ('^' + [regex]::Escape($cardId) + '-r([0-9]+)$') -and [long]$Matches[1] -ge 4) {
+    if ($name -cmatch ('^' + [regex]::Escape($cardId) + '-r([0-9]+)$') -and [long]$Matches[1] -ge 3) {
         $round = [long]$Matches[1]; $covered = $false
         foreach ($raise in [regex]::Matches($card, '(?m)^Rounds raised \(user, \d{4}-\d{2}-\d{2}, up to -r(\d+)\): "[^"\r\n]+"\s*$')) {
             if ([long]$raise.Groups[1].Value -ge $round) { $covered = $true }
@@ -213,14 +213,14 @@ function Run {
 if ($SelfTest) {
     # S2/S4: refusal checks operate on the card and brief without altering fingerprint inputs.
     $safe = "## Files`n- ``tools/a.ps1```n"
-    foreach ($name in @('Loop1-example-r2', 'Loop1-example-r3', 'Loop1-example-r4-audit')) {
+    foreach ($name in @('Loop1-example-r1', 'Loop1-example-r2', 'Loop1-example-r3-audit')) {
         Assert-LaunchBounds $name $safe $safe ($name -like '*-audit') 'Loop1-example'
     }
-    try { Assert-LaunchBounds 'Loop1-example-r4' $safe $safe $false 'Loop1-example'; throw 'expected round refusal' }
+    try { Assert-LaunchBounds 'Loop1-example-r3' $safe $safe $false 'Loop1-example'; throw 'expected round refusal' }
     catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
-    $raised = $safe + "`nRounds raised (user, 2026-12-10, up to -r4): `"yes`"`n"
-    Assert-LaunchBounds 'Loop1-example-r4' $raised $safe $false 'Loop1-example'
-    try { Assert-LaunchBounds 'Loop1-example-r5' $raised $safe $false 'Loop1-example'; throw 'expected bounded round refusal' }
+    $raised = $safe + "`nRounds raised (user, 2026-12-10, up to -r3): `"yes`"`n"
+    Assert-LaunchBounds 'Loop1-example-r3' $raised $safe $false 'Loop1-example'
+    try { Assert-LaunchBounds 'Loop1-example-r4' $raised $safe $false 'Loop1-example'; throw 'expected bounded round refusal' }
     catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
     $restricted = "## Files`n- ``.claude/skills/x/SKILL.md```n"
     try { Assert-LaunchBounds 'Loop1-example' $restricted $restricted $false 'Loop1-example'; throw 'expected sandbox refusal' }
@@ -229,7 +229,7 @@ if ($SelfTest) {
     Assert-LaunchBounds 'Loop1-example' $claude $claude $false 'Loop1-example'
     Assert-LaunchBounds 'Loop1-example-review' $restricted $restricted $true 'Loop1-example'
     Assert-LaunchBounds 'Loop1-example' $safe ($safe + 'Requires Git Bash') $false 'Loop1-example'
-    try { Assert-LaunchBounds 'Loop1-example-r4' $safe $safe $true 'Loop1-example'; throw 'expected inferred read-only round refusal' }
+    try { Assert-LaunchBounds 'Loop1-example-r3' $safe $safe $true 'Loop1-example'; throw 'expected inferred read-only round refusal' }
     catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
     $ownCardPath = Join-Path $root '.coord/tasks/Loop50-spiral-stop.md'
     if (Test-Path -LiteralPath $ownCardPath) {
@@ -258,13 +258,13 @@ if ($SelfTest) {
         if ($previewText -notmatch 'First sentence\. Second sentence\.') { throw 'Goal was truncated.' }
         foreach ($name in @('Loop24-loop-check-fixes','Loop24-loop-check-fixes-r3','Loop24-loop-check-fixes-audit','Loop24-loop-check-fixes-plan','Loop24-loop-check-fixes-review','Loop24-loop-check-fixes-other')) { Add-Content (Join-Path $test '.coord/logs/usage.tsv') "d`tdate`tquick`tmodel`t$name`texit=0`t1s`tmedium" }
         if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Item run count included another item or missed a round.' }
-        $savedTask = $Task; $Task = 'Loop24-loop-check-fixes-r4-review'
+        $savedTask = $Task; $Task = 'Loop24-loop-check-fixes-r3-review'
         try { if ((TimeEstimate (Context)).RunNumber -ne 7) { throw 'Run count of a round review lost the item runs.' } } finally { $Task = $savedTask }
         if ($previewText -notmatch '\| 1 \| A \| 1 \| main \| parse \| output exists \|') { throw 'Steps table was not rendered.' }
         if ((Context).Hash -cne $baseHash) { throw 'Preview changed fingerprint inputs.' }
         $Mode='ok'; $Said='yes'; Run | Out-Null; $Mode='check'; Run | Out-Null
         # An unchanged previously approved round remains valid even if new launch bounds would refuse it.
-        $savedTask=$Task; $Task='Loop24-loop-check-fixes-r4'; $Mode='check'
+        $savedTask=$Task; $Task='Loop24-loop-check-fixes-r3'; $Mode='check'
         $roundContext=Context
         $roundOk=Join-Path $roundContext.Main ".coord/logs/codex-ok/$Task.$Role.ok"
         @{ fingerprint=$roundContext.Hash; quote='yes' } | ConvertTo-Json | Set-Content -LiteralPath $roundOk -Encoding utf8
@@ -286,17 +286,17 @@ if ($SelfTest) {
         $Brief=$suffixCard; $Task='Loop1-example'; Run | Out-Null
         $suffixBrief = Join-Path $test 'suffix-brief.md'
         Set-Content $suffixBrief "Card: .coord/tasks/Loop1-example.md`nWork folder: $test"
-        $Brief=$suffixBrief; $Task='Loop1-example-r4'
+        $Brief=$suffixBrief; $Task='Loop1-example-r3'
         try { Run; throw 'Expected round refusal' } catch { if ($_.Exception.Message -notmatch 'Rounds raised') { throw } }
         Set-Content $suffixBrief "Card: .coord/tasks/Loop24-loop-check-fixes.md`nWork folder: $test"
         try { Run; throw 'Expected wrong card refusal' } catch { if ($_.Exception.Message -notmatch 'Loop1-example\.md') { throw } }
         Set-Content $suffixBrief "Card: .coord/tasks/Loop1-example.md`nWork folder: $test"
-        Add-Content $suffixCard 'Rounds raised (user, 2026-12-10, up to -r4): "yes"'
+        Add-Content $suffixCard 'Rounds raised (user, 2026-12-10, up to -r3): "yes"'
         Run | Out-Null
         Set-Content $suffixBrief "## Files`n- ``tools/a.ps1```nWork folder: $test"
-        $Task='Loop1-example-r2'
+        $Task='Loop1-example-r1'
         try { Run; throw 'Expected missing round Card refusal' } catch { if ($_.Exception.Message -notmatch 'Loop1-example\.md') { throw } }
-        $Task='Loop1-example-r4-review'; Run | Out-Null
+        $Task='Loop1-example-r3-review'; Run | Out-Null
         $review = Join-Path $test 'review.md'
         Set-Content $review "# Review`nCard: .coord/tasks/Loop24-loop-check-fixes.md`nWork folder: $test"
         $Brief=$review; $Task='Loop24-loop-check-fixes-review'; $output=@(Run)

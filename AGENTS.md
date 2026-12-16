@@ -4,7 +4,7 @@ Windows 11 hotkey-summoned translucent scratchpad; Avalonia 12 + AvaloniaEdit 12
 
 ## Rules
 - GitHub NeelAPatel/AntiNotepad (origin); manager pushes after commits. main is releases only, fast-forwarded on user go and tagged semver; dev integrates each item as tidy commits plus one --no-ff merge commit per item; item branches are prefix/ID-slug, created at Approve in .claude/worktrees/prefix/ID-slug. Details: docs/loop.md and /merge-task.
-- Name items ID-short-slug everywhere, never bare IDs. Prefixes: A app, Loop loop/agents, D docs, T non-AI tooling, L Level 4/5 loop automation. Steps A1a; rework -r2. See docs/loop.md.
+- Name items ID-short-slug everywhere, never bare IDs. Prefixes: A app, Loop loop/agents, D docs, T non-AI tooling (L retired). Steps A1a; fix rounds -r1, -r2, -r3. A director runs `tools/item-id.ps1 next` for a number when you ask for the sub-chat; an old-era item is written `E0:<name>`. See docs/loop.md.
 - Product code follows .claude/rules/coding.md; Codex reads docs/coding.md, which points there.
 - Visible design changes are lab-first; user approves the lab before implementation.
 - Never type into or stop the installed copy (%LOCALAPPDATA%/Programs/AntiNotepad, real data). Upgrade only on request with tools/install.ps1; dev uses tools/dev.ps1 or tools/dev.sh (docs/dev-loop.md).

@@ -27,11 +27,11 @@ Strictness is cheap by design: scripts first (zero model tokens), model judgment
 - **Cost:** a green item adds no model calls (format and the ledger are scripts); a failure adds a few lines in a
   session already open; the retro is one row written at Merge.
 
-- A failed gate, a `rework` verdict or a user scope change goes back to Build as `<ID-slug>-r2`, `-r3` (STATUS `rework rN`),
+- A failed gate, a `rework` verdict or a user scope change goes back to Build as `<ID-slug>-r1`, `-r2` (STATUS `rework rN`),
   with the round's brief listing what changed and why, written by the item chat (it saw the failure). Every fix gets a
   round name, including Claude's own text fix, so no review report is overwritten.
-  Counting: the first build is round 1 (no suffix), so two rework rounds (`-r2`, `-r3`) run without asking; a fourth
-  round (`-r4`) needs the user's go, recorded as a `Rounds raised` line (`docs/stop-rules.md`). Stop and re-plan
+  Counting: the first build has no suffix and every fix run takes the next number, so two fix runs (`-r1`, `-r2`) run
+  without asking; a third (`-r3`) needs the user's go, recorded as a `Rounds raised` line (`docs/stop-rules.md`). Stop and re-plan
   earlier by the same rules. A round's gate and review run under the round's name (`-Task <ID-slug>-rN`): the gate allows the Files of the base card and every round's brief, and the
   reviews read that round's report plus the base report.
 

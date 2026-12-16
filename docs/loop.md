@@ -72,11 +72,10 @@ After a failed gate, a major review finding (rule 6), or a failed hand test, Cla
 | `Loop` | The dev loop and agent processes | `Loop1-process-v3` |
 | `D` | Documentation: comments, wiki, `.md` management | `D1-ui-region-names` |
 | `T` | Tooling and process that is not AI | `T1-<slug>` |
-| `L` | Level 4/5 loop automation | `L6-lv4-docs-diet` |
 - An item fitting several prefixes takes the one it affects most. Always write `<ID>-<slug>`, never a bare ID.
 - Item IDs cannot end in `-r<N>`; that ending is reserved for rounds.
-- A number is given only on the user's confirmation of an idea and scope; until then it is an unnumbered `idea: <slug>` row.
-- One ID = one idea; steps are lettered (`A1a-<slug>`), each with its own card, branch and commit; over about 8 steps: split. Rework rounds add `-r<N>`. Numbers are never reused within an era (`docs/decisions.md`); slugs are lowercase.
+- A number is given only when the user asks for the item's sub-chat: a director runs `tools/item-id.ps1 next <prefix> <slug> -Said "<the user's words>"`. Until then it is an unnumbered `idea: <slug>` row. `L` is retired; old `L` items keep their names.
+- One ID = one idea; steps are lettered (`A1a-<slug>`), each with its own card, branch and commit; over about 8 steps: split. Fix rounds add `-r1`, `-r2`, `-r3` (whole numbers; the third needs the user's go). Counters live per era in `.coord/directors.json`; the current era is the last in `tools/roadmap/eras.json`; an old-era item is written `E0:<name>`; numbers are never reused within an era (`docs/decisions.md`); slugs are lowercase.
 
 ## Branches and triggers
 One `<prefix>/<ID-slug>` per item, made at Approve, in a worktree. Tidy buildable commits plus one `--no-ff` merge commit per item (.claude/skills/merge-task/branches.md).

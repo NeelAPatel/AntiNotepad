@@ -47,6 +47,59 @@ try {
         })
     }
     $script:problems = 0
+    if ($directors.PSObject.Properties['eras']) {
+        $checkedNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $directorText = [IO.File]::ReadAllText($directorsPath)
+        $checkName = {
+            param([string]$Name, [string]$Path, [int]$Number)
+            if (-not $checkedNames.Add($Name)) { return }
+            $reason = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'item-id.ps1') check $Name -Root $Root 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Problem $Path $Number 'item-name' "$Name`: $($reason -join ' ')" }
+        }
+        foreach ($era in $directors.eras.PSObject.Properties) {
+            foreach ($prefix in $era.Value.PSObject.Properties) {
+                if (-not $prefix.Value.PSObject.Properties['working']) { continue }
+                foreach ($name in $prefix.Value.working) {
+                    if ($name -isnot [string]) { continue }
+                    $lineNumber = 1
+                    foreach ($list in [regex]::Matches($directorText, '"working"\s*:\s*\[(?:[^"\]]|"(?:\\.|[^"\\])*")*\]')) {
+                        foreach ($entry in [regex]::Matches($list.Value, '"(?:\\.|[^"\\])*"(?=\s*[,\]])')) {
+                            if ((ConvertFrom-Json -InputObject $entry.Value) -ceq $name) {
+                                $lineNumber = 1 + [regex]::Matches($directorText.Substring(0, $list.Index + $entry.Index), "`n").Count
+                                break
+                            }
+                        }
+                        if ($lineNumber -ne 1) { break }
+                    }
+                    & $checkName $name '.coord/directors.json' $lineNumber
+                }
+            }
+        }
+        $statusPath = Join-Path $Root '.coord/STATUS.md'
+        if (Test-Path -LiteralPath $statusPath -PathType Leaf) {
+            $lineNumber = 0
+            foreach ($line in [IO.File]::ReadAllLines($statusPath)) {
+                $lineNumber++
+                if ($line -cmatch '^\s*\|\s*(?:&nbsp;\s*)*((?:E[0-9]+:)?(?:Loop|A|D|T|L)[0-9]+[^\s|]*)') {
+                    & $checkName $Matches[1] '.coord/STATUS.md' $lineNumber
+                }
+            }
+        }
+    }
+    $archivePath = Join-Path $Root '.coord/status-archive.md'
+    if ($directors.PSObject.Properties['eras'] -and (Test-Path -LiteralPath $archivePath -PathType Leaf)) {
+        $archiveLines = [IO.File]::ReadAllLines($archivePath)
+        foreach ($era in $directors.eras.PSObject.Properties) {
+            foreach ($prefix in $era.Value.PSObject.Properties) {
+                if (-not $prefix.Value.PSObject.Properties['working']) { continue }
+                foreach ($name in $prefix.Value.working) {
+                    if ($name -isnot [string]) { continue }
+                    $pattern = [regex]::Escape($name) + '(?![A-Za-z0-9-]).*\bdone\b'
+                    if ($archiveLines -match $pattern) { Write-Problem '.coord/directors.json' 1 'working-archived' $name }
+                }
+            }
+        }
+    }
     foreach ($file in $files) {
         $path = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
         $number = 0

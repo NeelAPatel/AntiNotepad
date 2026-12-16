@@ -246,6 +246,8 @@ if ($ParserSelfTest) {
 
 try {
     if ($Task -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'invalid task name' }
+    $itemNameOutput = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'item-id.ps1') check $Task 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "item name refused: $(($itemNameOutput -join "`n").Trim())" }
     if ($Launch) { Invoke-LaunchCheck $Task; exit 0 }
     if ($Check) {
         $root = (Invoke-Git $PSScriptRoot @('rev-parse', '--show-toplevel')) -join ''

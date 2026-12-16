@@ -12,7 +12,7 @@ Newest first. History before 2026-10-23 (overnight build log and write-up) is in
 6. Directors (top-level chats) route work, own STATUS, and alone merge to dev and main; the user is the CEO.
 7. Item branches are `<prefix>/<ID-slug>` in worktrees made at Approve; dev gets tidy commits plus one `--no-ff` merge per item.
 8. `main` is releases only: fast-forwarded on the user's go and tagged semver.
-9. IDs: prefixes `A`, `Loop`, `D`, `T`, `L`; a number only on the user's confirmation; always `<ID>-<slug>`.
+9. IDs: prefixes `A`, `Loop`, `D`, `T`, `L`; a number only on the user's confirmation; always `<ID>-<slug>`. Prefixes indicate usual areas, and any director may open any prefix.
 10. Tests are small `--selftest` capability checks; every fixed bug adds a `CONTRACTS` row.
 11. Hot files stay small: STATUS 8 KB, `docs/loop.md` 8 KB, lessons 3 KB, item cards 4 KB; history goes to archive files.
 12. Mods are enabled in user scope or the local settings file, never in tracked project settings.
@@ -78,7 +78,7 @@ Newest first. History before 2026-10-23 (overnight build log and write-up) is in
   namespaces. Applied on touch; no big reformat pass.
 
 ## 2026-10-25
-- **Bar insets and chrome tokens** (A35-bar-insets; supersedes the 2026-10-22 bar-style gradient/30 px gap and edge fade 40,
+- **Bar insets and chrome tokens** (E0:A35-bar-insets; supersedes the 2026-10-22 bar-style gradient/30 px gap and edge fade 40,
   and the 2026-10-23 4 px icon hover): every top bar and pager measurement lives in `ChromeTokens` (`UI/Chrome.cs`); no
   per-control numbers. Top bar: Hide 32 px at 4 px from top/right, items centered on y 20, badges 20 tall, leftmost item
   10 px, docked row 40. Pager pill: 32 px buttons in a 4 px inset and 1 px border (42 tall), solid Surface in every style
@@ -110,10 +110,10 @@ Newest first. History before 2026-10-23 (overnight build log and write-up) is in
   `SpecialFolder.MyDocuments` so OneDrive redirection is followed. Settings can move notes to another folder. Moves copy and
   verify the index, backup index, note bodies and recovered files before updating the pointer, then retain the previous copy.
   Unknown Markdown bodies are moved to `recovered\`; uninstall keeps the notes folder even when app home is removed.
-- **Branches** (C2-stale-branch-cleanup): only `main` and `dev` are kept long-term; old spike, lab and feature branches are
+- **Branches** (E0:C2-stale-branch-cleanup): only `main` and `dev` are kept long-term; old spike, lab and feature branches are
   deleted. The Icon Lab (`--iconlab`) is gone with its branch and gets remade if needed; the N3 release plan is kept as tag
   `proposal/N3-release-plan`.
-- **Archive removed** (C1-remove-archive): the `archive/` folder (old AntiQuickPad project, Antipad spike notes) is deleted
+- **Archive removed** (E0:C1-remove-archive): the `archive/` folder (old AntiQuickPad project, Antipad spike notes) is deleted
   from the tree; reach it through git history or the tags above.
 - **Project**: AntiNotepad replaces AntiQuickPad. The old app, spikes A/B, demos, UI-audit kit and old docs moved to
   `archive/antiquickpad/` (since removed, see above).
@@ -144,8 +144,8 @@ expected time in the plan, a side-task fast lane, masters per area with sub-sess
 compaction. v3.1 was 2026-10-30, `Loop2-loop-v3-1`: approve and merge preflights, catch-up with dev, strict scope,
 read-only audits, backlog scans with a delta at task time, loop-lint; the dormant v2.2 drop absorbed). v3 was
 `Loop1-process-v3`: Approve phase, A/Loop/D/T IDs and eras, type-prefixed branches and nested worktrees, squash merges
-with STATUS inside (replaced in v5.2.0 by rebase plus a merge commit), roles, widgets, `docs/coding.md`. v2 was C26-item-card-loop, v2.1
-C28-loop-cheap-checks; v1 was C13-dev-loop-kit through C25. v2.2 was never activated; v3.1 absorbed it (its notes were deleted on 2026-10-31; git history keeps them).
+with STATUS inside (replaced in v5.2.0 by rebase plus a merge commit), roles, widgets, `docs/coding.md`. v2 was E0:C26-item-card-loop, v2.1
+E0:C28-loop-cheap-checks; v1 was E0:C13-dev-loop-kit through C25. v2.2 was never activated; v3.1 absorbed it (its notes were deleted on 2026-10-31; git history keeps them).
 A merged item that changes the phases, the roles or who runs which phase bumps the major version (new master at the next
 handover); new checks, scripts, routes or research steps bump the minor version and need no new master. Changes to chat output only (reply style, status card or hook wording) bump the patch version (`x.y.1`).
 

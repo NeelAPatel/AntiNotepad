@@ -28,6 +28,8 @@ From `.coord/tasks/<ID-slug>.md`: `Tier:`, `## Request`, `## Plan` (After, Must 
 Missing Plan or Approve: stop, tell the director the item skipped phases. Missing tier: treat as Medium, say so.
 `<round>` is the round just finished: `<ID-slug>`, or `<ID-slug>-rN` after a rework. `.coord/reports/<round>.md` needs
 "Change list", "Behavior changes" and "Plan deviations"; if not, that is a rework.
+A director runs `pwsh -NoProfile -File tools/item-id.ps1 next <prefix> <slug> -Said "<the user's words>"` before
+starting an item's sub-chat; a fix round (`-rN`) takes no new number.
 
 ## 2. Gate (always)
 If `dev` is not an ancestor of HEAD, run `pwsh -NoProfile -File tools/catch-up.ps1 -Task <ID-slug>` (rebase only; no push,
@@ -61,7 +63,7 @@ the card path, round and report path, ask for one line per difference. You still
 Then:
 - Copy the review's `## Pending rows` into `.coord/pending.md` as unnumbered rows; they never start a fix.
 - Review `rework`, a blocker or major finding, a missing Behavior changes entry, or a broken "Must not change": triage (4a).
-  Rounds `-r2` and `-r3` run without asking; `-r4` needs the user's go. Stop, re-plan and ask by `docs/stop-rules.md`.
+  Rounds `-r1` and `-r2` run without asking; `-r3` needs the user's go. Stop, re-plan and ask by `docs/stop-rules.md`.
 - The user accepts the open findings as limits: right after their message, write the `Limits accepted` line from
   `docs/stop-rules.md` under `## Check`, set the verdict `accepted (limits accepted: <round>)`, then accept as below.
 - Any "ask the user" line or review `ask-user`: ask that one question with the card; STATUS `ask-user`. A scope change

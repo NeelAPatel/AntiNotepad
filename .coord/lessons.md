@@ -35,6 +35,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-16 | Loop54-item-numbering | Medium | 13 build runs; 1 re-plan (version 2); 2 review rework verdicts | not recorded | 5 findings (v1), 1 major (v2, fixed, not re-reviewed) | - | 0 | - |
 | 2026-12-13 | A45-release-e2e | High | 4 fix rounds (r2 to r5) | 0 | 0 (accepted; 1 minor fixed) | 3 (2 fixed by r3, 1 wording) | 2 (steps 6 and 9; fixed) | - |
 | 2026-12-10 | Loop53-reset-tidy | Low | 0 | 0 | 0 (accepted; 1 minor fixed) | - | 0 (none needed) | - |
 | 2026-12-10 | Loop trial (rules 9-10) | - | PASS: Loop51b-launch-check and Loop52-intent-library ran the full new process (0 and 1 rework, 4 stops each, 0 card-fault build stops). User: "Record as passed". Separate review stays until one UI item passes | - | - | - | - | - |

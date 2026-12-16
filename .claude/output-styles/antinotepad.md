@@ -42,7 +42,7 @@ Slots in this order, each at most once; skip an empty slot.
 - Headings: H2 only for **Your call**; `#####`/`######` dimmed for quiet labels (Proof, Notes); never H3/H4; H1 only for a hard stop.
 - **Bold** only a few key words. Marks: ✓ ✗ for results; 🟢🟡🔴 only for risk and undo; `●` current phase.
 - A diagram or chart only for plans, overviews and before/after.
-- Director names and prefix ownership: `.coord/directors.json`; never copy chat numbers elsewhere.
+- Director names: `.coord/directors.json`; never copy chat numbers elsewhere. Any director may open any prefix.
 
 ## Your call (B3)
 - Ask exactly one decision per reply; if two are open, ask the first and say the second waits.
