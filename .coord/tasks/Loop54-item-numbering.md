@@ -123,7 +123,8 @@ Report `.coord/reports/Loop54-item-numbering.md`, short: Summary; Change list (`
 
 ## Check
 Version 1: gate passed offline; review (`.coord/reports/Loop54-item-numbering.review.md`) said rework with 5 findings. Re-planned as version 2.
+Version 2 (2026-12-15): review (`.coord/reports/Loop54-item-numbering-r13.review.md`) found one major, rounds of 10 and higher refused; fixed by Claude (user: "You fix it", `315352a4`). Self-test and offline gate pass after the fix; not re-reviewed.
 
 ## Hand test
 At merge the director also writes `E0:` before these old names in the main checkout: in `.coord/pending.md` A43b-notes-session, A45-dev-build-badge, A46-motion-timings, A47-hotkey-recorder, A48-answers-toggle-clarity, A49-large-note-perf, A51-recovered-folder-always-open, A52-move-old-folder-rename-warning, A53-split-divider-height, A54-link-hover-click, A55-split-view-clip; in `.coord/STATUS.md` A44b-interop-guards.
-<filled after Check>
+Hand test: read `.coord/directors.json` (the registry) and confirm the latest and working entries.
