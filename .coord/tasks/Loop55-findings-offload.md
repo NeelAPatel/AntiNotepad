@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB.
 
 Tier: Medium · launch script and loop rules
-State: pending
+State: accepted
 Branch: `loop/Loop55-findings-offload` in `.claude/worktrees/loop/Loop55-findings-offload` (created at Approve)
 Overrides: none
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
@@ -87,10 +87,19 @@ None (no app code).
 - Fix run `-r1` at Terra high (step-up, code cause). Re-review: `accept`. Gate: PASS.
 - Repro proof (quick, Terra low): desktop `--selftest` with a deliberately broken check failed (exit 1, the line shown). Codex in the throwaway worktree: build blocked, `MSB3883` denied named pipe, selftest not run, reported "could not run". Main checkout unchanged except two hook logs. So repro mode cannot yet reproduce an app bug here.
 - Docs-only, by Claude: tip reading source, sub chat limits, removal on a no, sandbox build note (peer findings via the pstack chat).
+- After the scope change (docs-only, by Claude): post-approval lines; repro SDK note. Not Codex-reviewed (one review and one re-review were used).
+- Cheap test, no model run: under `codex sandbox`, SDK 11.0.101 reproduced the pipe denial (old flags and T32 flags); SDK 10.0.405 built 0 warnings, and the broken check failed as on the desktop (exit 1, same line).
+- Scenarios: scout preview first time, seen 2026-12-30. Tip walk-through on paper: T32 at Approve compact Yes; T32 after its second failed fix sub chat Yes; a Low item No and No; A50 at 975k units before launch: compact depends on its context reading, not recorded.
+- codex-use-check: 
+- Bounds: within plan, plus the approved scope change. Gate PASS. Hand test: nothing visible in the app.
+- Verdict: accepted
 
 ## Approve
 2026-12-30: "Approve" (to the Approve block with the yes-in-the-item-chat choice).
 2026-12-30: "Yes, add it" (scope change: two post-approval lines on every Approve request, a separate approval for a sub chat, and the reply style exception).
+
+## Hand test
+none needed
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
