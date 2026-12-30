@@ -7,6 +7,8 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-30 | A50-ui-guideline-fixes | Check (review, 2 rounds) | test | codex-review | the card's scenarios | press, gap and release checks must send real pointer input, not set the state | - |
+| 2026-12-30 | A50-ui-guideline-fixes | Check (Codex use) | env | reviewer | build report | Codex gave no per-line checklist evidence and made no doc lookups although the card asked | - |
 | 2026-12-13 | A45-release-e2e | Check (design review) | test | design-review | card inventory list | a data fixture names every container it must fill | - |
 | 2026-12-13 | A45-release-e2e | Hand test | code | user | codex-review (library review) | hover and pressed looks follow properties, not pointer events | - |
 | 2026-12-13 | A45-release-e2e | Hand test | code | user | hand-test (menu item) | compare a replaced control with Windows behavior, including a second right-click | - |
@@ -35,6 +37,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-30 | A50-ui-guideline-fixes | Medium | 2 review rework verdicts (tests only), accepted third | not recorded (final PASS) | test findings only, all fixed | - | 0 | - |
 | 2026-12-16 | Loop54-item-numbering | Medium | 13 build runs; 1 re-plan (version 2); 2 review rework verdicts | not recorded | 5 findings (v1), 1 major (v2, fixed, not re-reviewed) | - | 0 | - |
 | 2026-12-13 | A45-release-e2e | High | 4 fix rounds (r2 to r5) | 0 | 0 (accepted; 1 minor fixed) | 3 (2 fixed by r3, 1 wording) | 2 (steps 6 and 9; fixed) | - |
 | 2026-12-10 | Loop53-reset-tidy | Low | 0 | 0 | 0 (accepted; 1 minor fixed) | - | 0 (none needed) | - |

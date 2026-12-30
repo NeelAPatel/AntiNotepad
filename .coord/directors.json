@@ -33,12 +33,15 @@
     },
     "Era 1": {
       "A": {
-        "last": 47,
-        "latest": "ui-logic-split",
+        "last": 50,
+        "latest": "ui-guideline-fixes",
         "skip": [
           60
         ],
-        "working": []
+        "working": [
+          "A48-dev-exe-bare-launch",
+          "A46a-test-project-trial"
+        ]
       },
       "D": {
         "last": 15,
@@ -47,10 +50,12 @@
         "working": []
       },
       "T": {
-        "last": 31,
-        "latest": "visual-rail-no-frames",
+        "last": 32,
+        "latest": "selftest-flake",
         "skip": [],
-        "working": []
+        "working": [
+          "T32-selftest-flake"
+        ]
       },
       "Loop": {
         "last": 54,

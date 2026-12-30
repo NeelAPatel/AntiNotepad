@@ -10,7 +10,7 @@ Read this before building or reviewing any change the user can see. It holds the
 1. Edges and columns line up: icons, labels and trailing controls each share one line across rows.
 2. Nothing moves when a value, weight or state changes. Reserve the widest label; never show selection by making text bold.
 3. Nested corners: inner radius = outer radius minus the padding between them, never under 2.
-4. Icons are centered by eye in their button, drawn at 20 px, never scaled inside a template. Checks and chevrons use the shared `Marks`, line thickness 1, to match Fluent Regular icons at 12, 16 and 20 px (only the 24 px set uses 1.5; measured from Microsoft's icon files, 2026-12-30). The app still draws 1.5 until an approved item changes it.
+4. Icons are centered by eye in their button, drawn at 20 px, never scaled inside a template. Checks and chevrons use the shared `Marks`, line thickness 1, to match Fluent Regular icons at 12, 16 and 20 px (only the 24 px set uses 1.5; measured from Microsoft's icon files, 2026-12-30).
 5. Corners: buttons, fields and rows 4; tiles, chips, cards and popups 8; dialogs 12.
 6. The whole cell is clickable, not only the text: at least 32 px, 40 where there is room and the user asked for it.
 7. Rows in a list have no dead gap between them. Put the space inside the row. *(added 2026-12-30)*
@@ -29,7 +29,7 @@ Read this before building or reviewing any change the user can see. It holds the
 18. Filled buttons: text is always `#111111`; hover is 24% lighter, pressed is 12% darker (`FilledFill`).
 
 ## Motion
-19. Hover and press both fade in and out over 83 ms, on every control (press decided 2026-12-30). Dropdowns, chips, segmented controls and some others still press instantly until an approved item changes them. Things that appear or move take 167 ms and leave in 83 ms or at once. Use the tokens, never a new number.
+19. Hover and press both fade in and out over 83 ms, on every control (press decided 2026-12-30). Things that appear or move take 167 ms and leave in 83 ms or at once. Use the tokens, never a new number.
 20. Reverse any animation halfway: it continues from where it is and never jumps to an end first. This includes focus rings and rapid repeat clicks. *(added 2026-12-30)*
 21. Animate edges that touch from one calculation per frame, never two animations with different lengths.
 22. Put strength in the color's alpha, never in a brush's `Opacity`; that flashes a bright wrong frame.

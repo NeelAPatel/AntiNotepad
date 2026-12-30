@@ -35,7 +35,7 @@ internal sealed class SettingsSidebar : Grid
     {
         if (titles.Length != icons.Length) throw new ArgumentException("Titles and icons must match.");
         _palette = p; _names = titles; _selected = Math.Clamp(selected, -1, titles.Length - 1);
-        var list = new StackPanel { Spacing = SettingsTokens.SidebarGap, Margin = new Thickness(SettingsTokens.SidebarInset, 0) };
+        var list = new StackPanel { Spacing = 0, Margin = new Thickness(SettingsTokens.SidebarInset, 0) };
         for (var i = 0; i < titles.Length; i++)
         {
             var index = i;
@@ -64,7 +64,13 @@ internal sealed class SettingsSidebar : Grid
                 IsHitTestVisible = false,
                 Transitions = new Transitions { new BrushTransition { Property = Border.BackgroundProperty, Duration = TimeSpan.FromMilliseconds(MotionTokens.Win11Faster) } }
             };
-            var button = RowButton.Create(p, face, RowButton.Ring(p), titles[i], tint);
+            var ring = RowButton.Ring(p);
+            var gap = i < titles.Length - 1 ? SettingsTokens.SidebarGap : 0;
+            face.Margin = new Thickness(0, 0, 0, gap);
+            tint.Margin = new Thickness(0, 0, 0, gap);
+            ring.Margin = new Thickness(Shape.Thick, Shape.Thick, Shape.Thick, Shape.Thick + gap);
+            var button = RowButton.Create(p, face, ring, titles[i], tint);
+            ((Grid)button.Content!).Background = Brushes.Transparent;
             button.Click += (_, _) => Select(index, true);
             button.KeyDown += (_, e) => { if (e.Key is Key.Up or Key.Down) { var target = Math.Clamp(index + (e.Key == Key.Down ? 1 : -1), 0, _buttons.Count - 1); _buttons[target].Focus(NavigationMethod.Directional); e.Handled = true; } };
             _rows.Add(row); _icons.Add(icon); _labels.Add(label); _tints.Add(tint); _buttons.Add(button); list.Children.Add(button);

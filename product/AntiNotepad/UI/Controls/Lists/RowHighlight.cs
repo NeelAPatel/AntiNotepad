@@ -84,18 +84,18 @@ internal sealed class RowHighlight : Grid
         var item = this.GetVisualAncestors().FirstOrDefault(_selectorItemType.IsInstanceOfType) as ListBoxItem;
         if (item is null) return;
         _wiredToItem = true;
-        void Sync() => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEnabled);
+        void Sync() => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEffectivelyEnabled);
         Sync();
         item.PropertyChanged += (_, change) =>
         {
             if (change.Property == InputElement.IsPointerOverProperty
                 || change.Property == ListBoxItem.IsSelectedProperty
-                || change.Property == InputElement.IsEnabledProperty)
+                || change.Property == InputElement.IsEffectivelyEnabledProperty)
                 Sync();
         };
-        item.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, true, item.IsEnabled), RoutingStrategies.Tunnel, true);
-        item.AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEnabled), RoutingStrategies.Tunnel, true);
-        item.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEnabled), RoutingStrategies.Tunnel, true);
+        item.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, true, item.IsEffectivelyEnabled), RoutingStrategies.Tunnel, true);
+        item.AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEffectivelyEnabled), RoutingStrategies.Tunnel, true);
+        item.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEffectivelyEnabled), RoutingStrategies.Tunnel, true);
     }
 
     /// <summary>Creates a border whose brush alpha, rather than brush opacity, carries the state.</summary>

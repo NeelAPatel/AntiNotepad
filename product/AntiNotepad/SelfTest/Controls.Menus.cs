@@ -6,6 +6,9 @@ using AntiNotepad.Motion;
 using AntiNotepad.Theme;
 using AntiNotepad.UI.Controls.Menus;
 using AntiNotepad.UI.Controls.Lists;
+using Avalonia;
+using Avalonia.VisualTree;
+using Avalonia.Threading;
 
 namespace AntiNotepad;
 
@@ -14,6 +17,9 @@ internal static partial class SelfTest
     /// <summary>Checks neutral specs, the stock flyout path, action cells, and shared row paint.</summary>
     private static bool ControlsMenusChecks(out string report)
     {
+        if (Application.Current is null)
+            AppBuilder.Configure<Application>().UsePlatformDetect().SetupWithoutStarting();
+        App.ConfigureFluentStyles(Application.Current!);
         var failures = new List<string>();
         void Expect(bool ok, string name) { if (!ok) failures.Add(name); }
         var palette = Palette.Get("paper", false);
@@ -44,6 +50,55 @@ internal static partial class SelfTest
         Expect(MenuTokens.RowHeight == ListTokens.RowHeight && MotionTokens.HoverWash == 83 && MotionTokens.PillFade == 160,
             "menu rows share the list row and approved fade durations");
 
+        var menuItem = new MenuItem { Header = "Item", Tag = "Ctrl+X", ToggleType = MenuItemToggleType.CheckBox, IsChecked = true };
+        menuItem.Items.Add(new MenuItem { Header = "Child" });
+        var parent = new StackPanel();
+        parent.Children.Add(menuItem);
+        var host = new Window { Content = parent, ShowActivated = false, ShowInTaskbar = false };
+        MenuSkin.Styles(host, palette);
+        var savedReduced = Anim.Reduced;
+        var savedDriver = Anim.FrameDriverForTesting;
+        try
+        {
+            Anim.Reduced = false;
+            var frames = new List<Action<double>>();
+            Anim.FrameDriverForTesting = frame => frames.Add(frame);
+            host.Show(); Dispatcher.UIThread.RunJobs(); host.UpdateLayout();
+            MenuSkin.Retheme(host, palette); host.UpdateLayout(); Dispatcher.UIThread.RunJobs();
+            var root = menuItem.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "PART_LayoutRoot");
+            var chevron = menuItem.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().FirstOrDefault(p => p.Name == "PART_ChevronPath");
+            var tick = menuItem.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().FirstOrDefault(p => p != chevron && p.StrokeThickness == 1);
+            Expect(root is not null && chevron?.StrokeThickness == 1 && tick is not null, "menu tick and submenu chevron stroke");
+            Expect(menuItem.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Name == "PART_InputGestureText" && t.Text == "Ctrl+X" && t.Foreground is ISolidColorBrush),
+                "menu shortcut text is present");
+            var enabledForeground = (menuItem.Foreground as ISolidColorBrush)?.Color;
+            var childOpacity = menuItem.GetVisualDescendants().OfType<Control>().ToDictionary(child => child, child => child.Opacity);
+            var textColors = menuItem.GetVisualDescendants().OfType<TextBlock>()
+                .ToDictionary(text => text, text => (text.Foreground as ISolidColorBrush)?.Color);
+            var markColors = menuItem.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+                .ToDictionary(path => path, path => (path.Stroke as ISolidColorBrush)?.Color);
+            foreach (var byParent in new[] { false, true })
+            {
+                void Enabled(bool value) { if (byParent) parent.IsEnabled = value; else menuItem.IsEnabled = value; }
+                frames.Clear(); Enabled(false); foreach (var frame in frames.ToArray()) frame(.5);
+                Expect(menuItem.Opacity > .5 && menuItem.Opacity < 1, $"menu disable middle parent={byParent}");
+                foreach (var frame in frames.ToArray()) frame(1);
+                Expect(Math.Abs(menuItem.Opacity - .5) < .001 && (menuItem.Foreground as ISolidColorBrush)?.Color == enabledForeground
+                    && (root?.Background as ISolidColorBrush)?.Color.A == 0, $"menu disabled paint parent={byParent}");
+                Expect(childOpacity.All(pair => Math.Abs(pair.Key.Opacity - pair.Value) < .001), $"menu child opacity parent={byParent}");
+                ((IPseudoClasses)menuItem.Classes).Set(":pointerover", true); Dispatcher.UIThread.RunJobs();
+                Expect((root?.Background as ISolidColorBrush)?.Color.A == 0, $"disabled menu row has no hover wash parent={byParent}");
+                ((IPseudoClasses)menuItem.Classes).Set(":pointerover", false);
+                Expect(textColors.All(pair => (pair.Key.Foreground as ISolidColorBrush)?.Color == pair.Value)
+                    && markColors.All(pair => (pair.Key.Stroke as ISolidColorBrush)?.Color == pair.Value), $"menu disabled colors parent={byParent}");
+                frames.Clear(); Enabled(true); foreach (var frame in frames.ToArray()) frame(.5);
+                Expect(menuItem.Opacity > .5 && menuItem.Opacity < 1, $"menu enable middle parent={byParent}");
+                foreach (var frame in frames.ToArray()) frame(1);
+                Expect(Math.Abs(menuItem.Opacity - 1) < .001, $"menu enabled opacity parent={byParent}");
+            }
+        }
+        finally { host.Close(); Anim.Reduced = savedReduced; Anim.FrameDriverForTesting = savedDriver; }
+
         var minimumText = double.MaxValue;
         var minimumMark = double.MaxValue;
         foreach (var basePalette in Palette.All)
@@ -71,6 +126,7 @@ internal static partial class SelfTest
                 .Select(File.ReadAllText).ToArray();
             Expect(menuSources.Any(source => source.Contains("ShowAtCore", StringComparison.Ordinal)
                 && source.Contains("OverlayLayer.GetOverlayLayer", StringComparison.Ordinal)), "first-open presenter is prebuilt in the overlay");
+            Expect(menuSources.Any(source => source.Contains("Anim.Run(item, MotionTokens.PillFade", StringComparison.Ordinal)), "menu disabled duration token");
             Expect(!menuSources.Any(source => Regex.IsMatch(source, @"Anim\.Run\([^,]+,\s*[1-9]\d*")),
                 "menu animations use duration tokens");
         }

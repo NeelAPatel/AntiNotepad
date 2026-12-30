@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -56,8 +57,7 @@ internal static class MenuSkin
         styles.Add(grid);
 
         var disabled = new Style(_ => Item(":disabled"));
-        disabled.Setters.Add(new Setter(TemplatedControl.ForegroundProperty,
-            RowPaint.Brush(Contrast.EnsureOn(palette.Muted, palette.Surface, Contrast.Mark), MenuTokens.DisabledInkAlpha)));
+        disabled.Setters.Add(new Setter(TemplatedControl.ForegroundProperty, new SolidColorBrush(palette.Ink)));
         styles.Add(disabled);
         var disabledRoot = new Style(_ => Root(":disabled"));
         disabledRoot.Setters.Add(new Setter(Border.BackgroundProperty, RowPaint.Brush(palette.Ink, 0)));
@@ -76,6 +76,14 @@ internal static class MenuSkin
         chevron.Setters.Add(new Setter(Avalonia.Controls.Shapes.Shape.FillProperty,
             new SolidColorBrush(Contrast.EnsureOn(palette.Muted, palette.Surface, Contrast.Mark))));
         styles.Add(chevron);
+        // The stock theme also grays these parts; the whole-row fade is the only disabled dimming.
+        var disabledHeader = new Style(_ => Item(":disabled").Template().OfType<ContentPresenter>().Name("PART_HeaderPresenter"));
+        disabledHeader.Setters.Add(new Setter(ContentPresenter.ForegroundProperty, new SolidColorBrush(palette.Ink)));
+        styles.Add(disabledHeader);
+        var disabledGesture = new Style(_ => Item(":disabled").Template().OfType<TextBlock>().Name("PART_InputGestureText"));
+        disabledGesture.Setters.Add(new Setter(TextBlock.ForegroundProperty,
+            new DynamicResourceExtension("MenuFlyoutItemKeyboardAcceleratorTextForeground")));
+        styles.Add(disabledGesture);
 
         var separator = new Style(_ => ((Selector?)null).OfType<Separator>());
         separator.Setters.Add(new Setter(TemplatedControl.BackgroundProperty, RowPaint.Brush(palette.Faint, Paint.PopupBorder)));
@@ -170,10 +178,21 @@ internal static class MenuSkin
             {
                 Wired.Add(item, new object());
                 var rowRoot = root;
+                Anim.Handle? disabledAnimation = null;
+                item.Opacity = item.IsEffectivelyEnabled ? 1 : Paint.DisabledIcon;
+                item.PropertyChanged += (_, change) =>
+                {
+                    if (change.Property != Avalonia.Input.InputElement.IsEffectivelyEnabledProperty) return;
+                    disabledAnimation?.Cancel();
+                    var from = item.Opacity;
+                    var target = item.IsEffectivelyEnabled ? 1 : Paint.DisabledIcon;
+                    disabledAnimation = Anim.Run(item, MotionTokens.PillFade, t => item.Opacity = from + (target - from) * t);
+                    Sync();
+                };
                 void Sync()
                 {
                     var classes = item.Classes;
-                    var alpha = classes.Contains(":disabled") ? 0
+                    var alpha = !item.IsEffectivelyEnabled ? 0
                         : classes.Contains(":pressed") ? RowPaint.PressedAlpha(palette)
                         : classes.Contains(":pointerover") || classes.Contains(":selected") ? RowPaint.HoverAlpha(palette) : 0;
                     rowRoot.Background = RowPaint.Brush(palette.Ink, alpha);

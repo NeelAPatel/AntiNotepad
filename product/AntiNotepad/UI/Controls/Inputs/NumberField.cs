@@ -117,7 +117,7 @@ internal sealed class NumberField : StackPanel
     /// <summary>Connects a stepper wash and captured hold-repeat lifetime.</summary>
     private void Setup(Button b, Border wash, bool up)
     {
-        void Level(double target, bool instant = false) { if (up) _upAnim?.Cancel(); else _downAnim?.Cancel(); var from = up ? _upLevel : _downLevel; var anim = Anim.Run(this, instant ? 0 : MotionTokens.Win11Faster, t => { var level = from + (target - from) * t; if (up) _upLevel = level; else _downLevel = level; wash.Background = new SolidColorBrush(_p.Ink, FieldPaint.Wash(_p, level)); }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit); if (up) _upAnim = anim; else _downAnim = anim; }
+        void Level(double target, bool instant = false) { if (up) _upAnim?.Cancel(); else _downAnim?.Cancel(); var from = up ? _upLevel : _downLevel; var anim = Anim.Run(this, instant ? 0 : MotionTokens.HoverWash, t => { var level = from + (target - from) * t; if (up) _upLevel = level; else _downLevel = level; wash.Background = new SolidColorBrush(_p.Ink, FieldPaint.Wash(_p, level)); }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit); if (up) _upAnim = anim; else _downAnim = anim; }
         b.PointerEntered += (_, _) => Level(1); b.PointerExited += (_, _) => Level(0);
         b.AddHandler(PointerPressedEvent, (_, e) =>
         {
@@ -129,10 +129,10 @@ internal sealed class NumberField : StackPanel
             if (!IsEffectivelyEnabled || TopLevel.GetTopLevel(b) is null) { e.Pointer.Capture(null); return; }
             _timer.Interval = TimeSpan.FromMilliseconds(FieldTokens.RepeatDelay);
             _timer.Start();
-            Level(2, true);
+            Level(2);
         }, RoutingStrategies.Tunnel, true);
         b.AddHandler(PointerReleasedEvent, (_, e) => { _timer.Stop(); e.Pointer.Capture(null); Level(b.IsPointerOver ? 1 : 0); }, RoutingStrategies.Tunnel, true);
-        b.PointerCaptureLost += (_, _) => _timer.Stop(); b.DetachedFromVisualTree += (_, _) => _timer.Stop();
+        b.PointerCaptureLost += (_, _) => { _timer.Stop(); Level(b.IsPointerOver ? 1 : 0); }; b.DetachedFromVisualTree += (_, _) => _timer.Stop();
     }
     /// <summary>Fades the whole field when its effective enabled state changes.</summary>
     private void Disabled(bool disabled) { _disableAnim?.Cancel(); var from = _disabled; _disableAnim = Anim.Run(this, MotionTokens.PillFade, t => { _disabled = from + ((disabled ? 1 : 0) - from) * t; Opacity = FieldPaint.DisabledOpacity(_disabled); }); }

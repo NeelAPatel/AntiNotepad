@@ -32,11 +32,13 @@ internal static partial class SelfTest
         Expect(ToggleTokens.TrackWidth == 40 && ToggleTokens.TrackHeight == 20 && ToggleTokens.TrackBorder == 1
             && ToggleTokens.KnobRest == 12 && ToggleTokens.KnobHover == 14 && ToggleTokens.KnobPressedWidth == 17 && ToggleTokens.KnobInset == 4,
             "switch track, thumb and inset match the lab");
-        Expect(ToggleTokens.FocusThickness == 2 && ToggleTokens.FocusOutset == 4 && Marks.Stroke == 1.5,
+        Expect(ToggleTokens.FocusThickness == 2 && ToggleTokens.FocusOutset == 4 && Marks.Stroke == 1,
             "focus ring and shared marks use the lab strokes");
         Expect(Paint.SelectedTint(false) == .24 && Paint.SelectedTint(true) == .30,
             "segments and chips use the shared selected tint");
 
+        Expect(new[] { Marks.TickData, Marks.ChevronDownData, Marks.ChevronRightData, Marks.ChevronUpData }
+            .All(data => Marks.Make(data, Brushes.Black).StrokeThickness == 1), "shared tick and chevron strokes are one pixel");
         var palette = Palette.All[0];
         var changedValue = false;
         var toggle = new UiToggle(palette, new UiToggleSpec

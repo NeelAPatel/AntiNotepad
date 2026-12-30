@@ -141,7 +141,8 @@ internal sealed class ChipGroup : Grid
         _focusFades.Add(null);
         button.PointerEntered += (_, _) => SetWash(index, ToggleTokens.Hover(_palette.Dark));
         button.PointerExited += (_, _) => SetWash(index, 0);
-        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetWash(index, ToggleTokens.Pressed(_palette.Dark), true), RoutingStrategies.Tunnel, true);
+        button.PointerCaptureLost += (_, _) => SetWash(index, button.IsPointerOver ? ToggleTokens.Hover(_palette.Dark) : 0);
+        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetWash(index, ToggleTokens.Pressed(_palette.Dark)), RoutingStrategies.Tunnel, true);
         button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetWash(index, button.IsPointerOver ? ToggleTokens.Hover(_palette.Dark) : 0), RoutingStrategies.Tunnel, true);
         button.GotFocus += (_, e) => SetFocus(index, e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional);
         button.LostFocus += (_, _) => SetFocus(index, false);
