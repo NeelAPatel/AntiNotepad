@@ -830,7 +830,8 @@ internal static partial class SelfTest
         finally
         {
             if (subscribed && padSettings is not null && pad is not null) padSettings.Changed -= pad.HandleSettingsChanged;
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            store.Flush();
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); } catch (IOException) { }
         }
         report = failures.Count == 0 ? $"{seen.Count} unique defaults and label round trips, checkbox binding, reserved keys, Help toggle, persistence, docs parity, no-allocation lookup, and real actions" : string.Join("; ", failures);
         return failures.Count == 0;
