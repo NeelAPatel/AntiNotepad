@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · merge-check-reliability
-State: approved
+State: accepted
 Branch: `fix/T32-selftest-flake` in `.claude/worktrees/fix/T32-selftest-flake` (created at Approve)
 Overrides: none
 Director: Master 9 local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -33,8 +33,10 @@ None.
   4. -- Finish --
 - **After:** the refusal names the failing check, and `visual-rail` passes reliably for a proven reason.
   - 2. The refusal line itself carries every line after `SELFTEST FAIL`; with none (crash), the exit code and first stderr line.
-  - 3. A failing `visual-rail` prints a timestamped trace from before the exit: each pointer-over change, alpha samples, and the times of an independent animation-frame callback.
-  - 3.a. The check is fixed at that cause, same assertions and 1 s bound.
+  - 3. A failing `visual-rail` prints the sampled time:alpha pairs and pointer-over state.
+  - 3.a. The check steps the fade with a test-driven clock to exact times; the 1 s wait and the stall excuse are gone. It no longer shows that the screen drew the fade.
+  - 3.b. `shortcut-map` no longer fails on a temp file in use during cleanup (added 2026-12-30).
+  - 2.a. Preflight `-SelfTest` passes: its out-of-date director message expectation matches current behavior (added 2026-12-30).
 - **Pstack:** `how` (audit), `interrogate` (plan review), `tdd` for After 2. Skipped: lab, `architect`, `reframe` (nothing visible or new).
 - **Assess:** None.
 - **Expected time:** about 1.5 hours; two build runs, each under the 45 minute limit.
@@ -67,6 +69,7 @@ Codex:
 - `tools/merge-preflight.ps1`
 - `product/AntiNotepad/SelfTest/Visual.Rail.cs`
 - `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/UI.cs`
 
 ## Contracts
 `CONTRACTS` rows touched (`product/AntiNotepad/SelfTest/Contracts.cs`):
@@ -74,6 +77,8 @@ Codex:
 
 ## Approve
 "Approve" (2026-12-30, the user in the item chat)
+"Add all three" (2026-12-30): After 2.a, 3.b and the frame-resume proof for 3, in build run 2.
+"Try test clock" (2026-12-30): After 3 and 3.a changed to a test-driven clock; last fix run.
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
@@ -81,6 +86,8 @@ Codex:
 | 1 | A | 1 | terra:high | After 2: tests first, then the refusal line | `pwsh -NoProfile -File tools/merge-preflight.ps1 -SelfTest` prints PASS |
 | 1 | A | 2 | terra:high | After 3: trace, loop up to 60 runs, name the cause | a failing run prints the trace |
 | 1 | A | 3 | terra:high | After 3.a: fix, mutations, 100 runs | 100 of 100 `--selftest` pass; both mutations fail |
+| 1 | A | 4 | terra:high | After 2.a: fixture expectation | `merge-preflight.ps1 -SelfTest` prints PASS |
+| 1 | A | 5 | terra:high | After 3.b: shortcut check cleanup | a held temp file no longer fails `shortcut-map` |
 
 ## For Codex
 Role: worker, because the fault is timing with an unproven cause. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files.
@@ -94,5 +101,13 @@ Role: worker, because the fault is timing with an unproven cause. The branch is 
 Report `.coord/reports/T32-selftest-flake.md`, short: 1 Summary (cause and proof); 2 Change list; 3 Behavior changes; 4 Out-of-scope files; 5 Deviations; 6 Contracts; 7 Lens review; 8 Checks run (run counts); 9 Hand checks.
 
 ## Check
+Verdict: accepted
+- Gate PASS. Codex review: VERDICT: accept, no findings. Item-chat proof: both mutations fail, 100 of 100 `--selftest` pass, preflight `-SelfTest` PASS.
+- Within plan: refusal line, shortcut cleanup, fixture expectation, clock-driven fade (changes approved above).
+- Justified: Scenario 3 (old stall forced on demand) not shown; the new fade samples use no screen frames.
+- Comments and formatting: gate Format PASS.
+- Misses: found at Build, plan, caught by Codex run, should have been Findings: the planned wait-based fix could not work (Avalonia holds the clock until the frame is composed).
+- Misses: found at Findings, env, caught by user-later: Claude ran the 40-run repro and log search itself instead of Codex.
 
 ## Hand test
+Not needed: nothing visible changes.
