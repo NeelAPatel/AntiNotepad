@@ -42,7 +42,7 @@ Reply frame, status line, phase bar, decision block and glosses: `.claude/output
 - **One item chat per item** (v5.4.0; user, 2026-11-12: too many hops and two sets of buttons): one item, one worktree,
   a brief that names its done condition. It does Findings through hand test, sets the tier on the item's row, and the
   user answers it. A second chat only if it sat idle over an hour with a large context, or on the user's
-  word. It records the user's scope changes on the card in their words. Its **role** is shown in its status card.
+  word (yes to a qualifying sub chat recommendation is the user's word). It records the user's scope changes on the card in their words. Its **role** is shown in its status card.
   | Step | Role | When | Model | Does |
   |---|---|---|---|---|
   | `scan` | Codex `quick` | backlog scan after a yes | Terra low | one read-only run for all selected ideas; chat saves its final report |
@@ -65,7 +65,10 @@ Reply frame, status line, phase bar, decision block and glosses: `.claude/output
 
 ### Moved from `docs/loop.md` (Loop25-doc-budgets, 2026-11-28; text unchanged)
 #### Split or linear
-- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts any chat only on the user's explicit words; a brief or the chat's judgment is not permission. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Start each chat from the trusted main checkout, never with its working directory in a worktree; use absolute paths for worktree files. Message the starting parent only at READY, when a major task is done, when asked, or for a block only the parent can clear; keep it to one line. Never send turn-by-turn or phase reports. The user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word.
+- **One chat per item.** Directors start item chats. At Plan, if about three or more independent paths touch different files, share no result and each merits a branch, offer once as the scope question: split into child chats with their own worktrees and branches, merged back by a director, or go linear? Each child loads its own context; linear is the default. An item or umbrella starts any chat only on the user's explicit words; a brief or the chat's judgment is not permission. Allow up to three levels under a director; a fourth needs the user's word. Use `.coord/templates/subchat.md`. Start each chat from the trusted main checkout, never with its working directory in a worktree; use absolute paths for worktree files. Message the starting parent only at READY, when a major task is done, when asked, or for a block only the parent can clear; keep it to one line. Never send turn-by-turn or phase reports. The user may talk to any level. A second chat for an item only if the first sat idle over an hour with a large context, or on the user's word; yes to a qualifying sub chat recommendation is that word.
+
+#### Compact or sub chat tip
+Check only after Approve and after a failed build or fix run, at most one recommendation at each moment. If the app's context reading is unavailable, give no compact tip; do not inspect context to obtain it. Recommend compact only when the app's reading is over 200k, a build run plus check remain, the point is clean, decisions are on the card and losses can be named. Show keep and lose lists and the `/compact` line in a code block. Recommend a sub chat only for a named benefit: two failed fixes, separately shippable work, or heavy reading Codex cannot do. A yes to that recommendation is the user's word; never open the chat yourself without it. If neither fits, say nothing.
 
 #### Item chat titles
 Item chats set or clear their own title in the same step as their STATUS row (pending row before Approve): `<me emoji> [Codex word] [dev word] <ID-slug> ◆ <phase>`, empty fields left out. The `title-hint` hook gives ASCII words at each user turn; the chat writes ⁉️, brackets and ◆ and sets the title first. Use ToolSearch for `mcp__ccd_session_mgmt__set_session_title` and call it with `session_id: "self"` at Codex start, Codex end, needs-you and each phase change. If refused, carry on; the director backstops the title. Codex words: Codexing, Codex failed, Codex stalled. Dev words: Merged, Dropped, Paused, Parked (Paused and Parked keep the phase; cleared on resume). Rework clears the me marker.
@@ -94,7 +97,7 @@ Phases: `.claude/skills/{next-task/phases.md,review-task/phases.md,merge-task/br
 | `docs/glossary.md` | one line per term |
 | `.editorconfig` | formatting rules the gate's Format step checks |
 | `.coord/templates/item.md` | the item card: Request, Findings, Plan, Approve, Codex brief, Check, Hand test |
-| `.coord/templates/findings.md` | brief for the read-only Codex audit (Findings) |
+| `.coord/templates/findings.md` | brief for the Codex audit (read-only or throwaway repro) |
 | `.coord/templates/scan.md` | brief for one read-only Codex backlog scan |
 | `.coord/templates/review.md` | brief for the fresh Codex review |
 | `.coord/templates/round.md` | brief for a rework round |

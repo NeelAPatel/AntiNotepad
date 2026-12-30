@@ -1,20 +1,27 @@
+# Loop55-findings-offload
+
 ## Summary
-Stopped before implementation: the required real repro proof needs a throwaway detached dev worktree, but creating one writes shared Git metadata and Codex is instructed never to write .git.
+Added the early Findings scout and the agreed planning and session rules.
 
 ## Change list
-None.
+- Scout generates a non-overwriting audit brief, preview and approval/run commands; repro creates a detached throwaway dev worktree. Self-test stubs worktree creation and executes each printed OK command. Repro briefs point to the main checkout card and instruct the chat to compare main checkout files, including ignored files, before and after.
+- Findings template specifies read and repro bounds; launch refusal names audit, plan and review exemptions.
+- Planning, session, agent and subchat rules cover the opening yes, cheap tests, conditional tips and proof size.
 
 ## Behavior changes
-None.
+Scouts no longer require a hand-written brief. Repro runs use a separate writable worktree; read runs use read-only. Approval remains fingerprinted and scout records no OK.
 
 ## Out-of-scope files
-None changed. Creating the required worktree would change shared Git metadata outside the listed Files.
+None.
 
 ## Plan deviations
-Steps 1 and 2 not started beyond reading and investigation; stopped under the card's outside-Files stop rule. No lens review was run because there is no implementation diff.
+None.
 
 ## Checks run
-Read-only `git worktree list --porcelain`: no suitable throwaway detached dev worktree exists. Planned self-test and gate not run.
+- `pwsh -NoProfile -File .coord/tools/codex-preview.ps1 -SelfTest`: PASS.
+- `pwsh -NoProfile -File tools/gate.ps1 -Task Loop55-findings-offload -Offline`: PASS; product checks skipped as loop-only; budget warnings remain.
+
+Lens review: three proven majors fixed (card access, main checkout verification procedure and printed OK test); no re-review requested.
 
 ## Hand checks
-Required real repro comparison not run; blocked by the worktree and Git metadata conflict.
+The real repro proof and desktop comparison remain with the item chat as specified; no app was launched.

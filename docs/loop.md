@@ -14,7 +14,7 @@ Every item has one **item card**, `.coord/tasks/<ID-slug>.md` (from `.coord/temp
 | # | Phase | Who | Leaves on the card | STATUS state |
 |---|---|---|---|---|
 | 1 | **Request**: the user's words, verbatim; starts the item chat | director | `## Request` | `request` |
-| 2 | **Findings**: why, where it lands, what it does **now** with evidence; bugs need a reproduction | item chat: own scout (Low), read-only Codex audit in the same chat (Medium, High) | `## Findings`, audit report | `findings` |
+| 2 | **Findings**: why, where it lands, what it does **now** with evidence; bugs need a reproduction | item chat: own scout (Low), Codex audit in the same chat (Medium, High; read-only or throwaway repro) | `## Findings`, audit report | `findings` |
 | 3 | **Plan**: **after** against "now", scope questions, test plan (code and UI), gates and what each catches, Files, tier | item chat | `## Plan` | `plan ready` |
 | 4 | **Approve**: the user answers "Approve?" in the item chat; it runs `tools/approve.ps1` (branch and worktree) | user | `## Approve` (verbatim) | `approved` / `dropped` |
 | 5 | **Build**: Codex implements; Codex spawns `lens_reviewer` before reporting | item chat runs Codex | code on `<prefix>/<ID-slug>`, report | `building` / `rework rN` |
@@ -37,7 +37,7 @@ Every reply about an item opens with the status line and phase bar: `.claude/out
 
 ## Rules
 - Every bug fixed adds a `CONTRACTS` row.
-- Split-or-linear is offered once at Plan; children start only on the user's yes; a second chat only if the first sat idle over an hour with a large context, or on the user's word (`docs/loop-sessions.md` § Split or linear).
+- Split-or-linear is offered once at Plan; children start only on the user's yes; a second chat only if the first sat idle over an hour with a large context, or on the user's word; yes to a qualifying sub chat recommendation is that word (`docs/loop-sessions.md` § Compact or sub chat tip).
 - **Umbrellas:** on the user's go, follow `docs/loop-sessions.md` § Umbrellas.
 - Codex runs are background runs in the item chat; the director never launches Codex. Item chat titles: `docs/loop-sessions.md` § Item chat titles.
 
