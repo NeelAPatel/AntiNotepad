@@ -83,7 +83,9 @@ None (no app code).
 - Gate on build: PASS; script self-test PASS. Codex review: `rework`, 4 majors.
 - Misses: found at review; cause `code` (failed scout leaves a worktree and brief; `-Repro` refused once a read brief exists); caught by Codex review.
 - Misses: found at review; cause `plan` (scan inputs and the existing split-offer threshold not in the Plan); caught by Codex review; lesson: search callers of a rule before changing it.
-- Fix run `-r1` at Terra high (step-up, code cause).
+- Fix run `-r1` at Terra high (step-up, code cause). Re-review: `accept`. Gate: PASS.
+- Repro proof (quick, Terra low): desktop `--selftest` with a deliberately broken check failed (exit 1, the line shown). Codex in the throwaway worktree: build blocked, `MSB3883` denied named pipe, selftest not run, reported "could not run". Main checkout unchanged except two hook logs. So repro mode cannot yet reproduce an app bug here.
+- Docs-only, by Claude: tip reading source, sub chat limits, removal on a no, sandbox build note (peer findings via the pstack chat).
 
 ## Approve
 2026-12-30: "Approve" (to the Approve block with the yes-in-the-item-chat choice).

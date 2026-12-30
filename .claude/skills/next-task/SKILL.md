@@ -59,7 +59,8 @@ Then answer the card's Findings lines with evidence. Never skip this, whatever t
   (`-Repro` to reproduce a bug in a throwaway worktree, `-Unclear` for a timing, shared-state or unclear cause). It writes the
   brief and prints the preview with the exact `ok` and run lines; use those, as a background run in this chat (no audit
   chat). With `-Repro`, first add a `## Named check` section to the brief (the command, when to stop, what to report) and
-  preview again. On exit copy the report named on the final `DONE via <role>. Report: <path>`
+  preview again. If the answer is no, run the printed worktree removal. The first real repro run (2026-12-30) could
+  not compile the app in the sandbox (denied named pipe): "could not run" is no evidence either way. On exit copy the report named on the final `DONE via <role>. Report: <path>`
   line to `.coord/reports/`, under the brief's name. No `DONE` line: stop and report the wrapper's last lines; never reuse an
   earlier run's output. Tell the user in one line: folder, brief, log, report. Do not poll.
 - Stop and ask the user, with the card, when: dev already does what was asked; a bug did not reproduce (`READY: no`); the
