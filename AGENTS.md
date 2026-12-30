@@ -1,6 +1,6 @@
 # AntiNotepad
 
-Windows 11 hotkey-summoned translucent scratchpad; Avalonia 12 + AvaloniaEdit 12 on .NET 10, in product/AntiNotepad. Speed of show/hide is the priority; US spelling in UI. AntiQuickPad spikes are retired and only in git history.
+Windows 11 hotkey-summoned translucent scratchpad; Avalonia 12 + AvaloniaEdit 12 on .NET 10, in product/AntiNotepad. Speed of show/hide is the priority; US spelling in UI. It is a Windows app but not WinUI: of the winui-* skills, only winui-ui-testing fits (any Windows desktop app; never the installed copy). AntiQuickPad spikes are retired and only in git history.
 
 ## Rules
 - GitHub NeelAPatel/AntiNotepad (origin); manager pushes after commits. main is releases only, fast-forwarded on user go and tagged semver; dev integrates each item as tidy commits plus one --no-ff merge commit per item; item branches are prefix/ID-slug, created at Approve in .claude/worktrees/prefix/ID-slug. Details: docs/loop.md and /merge-task.
@@ -17,6 +17,5 @@ Windows 11 hotkey-summoned translucent scratchpad; Avalonia 12 + AvaloniaEdit 12
 - Umbrellas may start children on the user's go (tree, depth and reporting: docs/loop.md; the parent prints `DISPATCHED: <ID-slug> ready`): add parent and child rows (Scope starts `Child of <ID>:`; an `&nbsp;&nbsp;` indent on the item cell is allowed), track queue/order/landed in `.coord/tasks/<umbrella>-board.md`, rebase children when ready, merge into the parent. Crosstalk only for coordination, a parent-requested major result or the user's request; no acks or progress FYIs. Print `READY: <ID-slug>. Go to <chat> and run /merge-task <ID-slug>` (or `/review-task` here) at review/merge ready.
 - Masters are area directors: write the Request, start the item chat, own STATUS (except an item's own row) and alone merge to dev/main. The item chat owns the item's phases, briefs/checks Codex and commits on its branch; Codex cannot write to .git. Only directors merge; never offer a merge as a button or yes/no: say READY and give the typed /merge-task command.
 - Start/resume: .coord/STATUS.md, docs/loop.md, then /roadmap (http://localhost:47811). Phase steps: skill files named by docs/loop.md; build/install: docs/dev-loop.md; terms: docs/glossary.md; locked choices: docs/decisions.md. Habit guide (steps, slash commands, blocked hooks): docs/playbook.md.
-- Map of areas and features: docs/architecture.md, docs/feature-register.md; show speed rule: docs/speed-baseline.md.
-- Product layout: product/AntiNotepad uses Model/ (store/settings/notes; Search/ has search types and Store.Search.cs), Editor/ (PadView, Pane/ behavior, Parts/ visible editor parts, colorizers, renderers), UI/ (windows, Settings, Shortcuts, menu, Controls library), Calc/ (Calculator.cs and Units, Dates, Values, Lexer, Parser, SelfTest parts), Theme/ (palettes), Platform/ (Win32, tray, hotkey), SelfTest/ (checks by area).
+- Product folders and what each may use: docs/architecture.md ("Areas today"); features: docs/feature-register.md; show speed rule: docs/speed-baseline.md.
 - Each worktree has its own slot dev copy for side-by-side hand tests (docs/dev-loop.md).

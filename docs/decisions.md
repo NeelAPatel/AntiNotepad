@@ -117,8 +117,8 @@ Newest first. History before 2026-10-23 (overnight build log and write-up) is in
   from the tree; reach it through git history or the tags above.
 - **Project**: AntiNotepad replaces AntiQuickPad. The old app, spikes A/B, demos, UI-audit kit and old docs moved to
   `archive/antiquickpad/` (since removed, see above).
-- **Icons**: Segoe Fluent Icons, 16 px, palette Ink, drawn once (no faux-bold), snapped to whole pixels. Toolbar and pager
-  buttons 32 px square with a 4 px rounded hover. The newer Fluent UI System Icons font stays bundled for Settings icons.
+- **Icons**: Fluent UI System Icons Regular, 20 px, drawn 1:1 in palette Ink (replaced Segoe Fluent Icons at 16 px with the
+  A40 control library, 2026-11). Buttons are 32 px square. Current look rules: `docs/ui-checklist.md`.
 - **Right-click menu**: AntiNotepad's own popup in Windows 11 style (designed in the Icon Lab): 8 px rounded panel, 4 px insets,
   32 px rows, icon column, dimmed shortcuts, content width. Order: Undo, Redo, Select all | New note, Search notes, Split view,
   Keep on top | Settings, Hide AntiNotepad; Cut, Copy, Paste, Delete as an action row on top. Settings: Menu action row (on),

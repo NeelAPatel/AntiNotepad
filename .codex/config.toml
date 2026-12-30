@@ -1,0 +1,18 @@
+# Codex settings for this repo only. Codex reads them in trusted folders.
+# Web search uses saved pages, limited to official docs sites. Shell commands stay offline.
+web_search = "cached"
+
+[tools.web_search]
+allowed_domains = ["docs.avaloniaui.net", "api-docs.avaloniaui.net", "learn.microsoft.com", "xunit.net", "nuget.org"]
+
+# Account connections are off by default here; only library docs stay on.
+[apps._default]
+enabled = false
+
+# Context7: library documentation lookup.
+[apps.asdk_app_69ef18c674308191a2f952431f91ea61]
+enabled = true
+
+# The repo docs are the source of truth, so do not read memories saved from past chats.
+[memories]
+use_memories = false

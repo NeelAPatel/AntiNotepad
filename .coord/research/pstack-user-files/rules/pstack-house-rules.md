@@ -13,7 +13,7 @@
 # Escalation: the user's advisor (Opus) is the step up; keep pstack roles on inherit-parent, never also escalate pstack.
 # The repo's merge and branch rules also override pstack's Opening a PR, Babysit and Shipping steps.
 # Tiny fixes: when a fix is a few lines in known places (one or two files, no shared timing or state)
-# and a Haiku subagent would cost less than an implementer run, give it to a Haiku subagent instead.
+# and a Haiku subagent would cost less than an implementer run, say why and ask the user; use Haiku only on their yes.
 # The Haiku fix still passes the repo's own checks. When unsure which is cheaper, use the implementer.
 # worker.md: Codex briefs omit pstack's 'Read <path>/worker.md' kickoff line (versioned plugin path; the brief and docs/agents.md carry the rules).
 # Claude helpers get it exactly as pstack says. worker.md never overrides the item card's Approve gate or the repo's merge rules.

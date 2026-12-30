@@ -1,6 +1,6 @@
 # pstack and NeoStack
 
-Dev Loop = the whole process. **NeoStack** is the frame (what the user sees and decides). **pstack** (0.15.48 live) is the engine (how work is done inside a phase). Research: `.coord/research/Loop23a-precedence-map.md`.
+Dev Loop = the whole process. **NeoStack** is the frame (what the user sees and decides). **pstack** (0.15.51 live; Lauren Tan's official Claude Code copy, `pstack@cursor-plugins` from `cursor/plugins`, never a third-party port) is the engine (how work is done inside a phase). Research: `.coord/research/Loop23a-precedence-map.md`.
 
 ## Precedence
 1. The user's words in a chat.
