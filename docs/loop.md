@@ -70,7 +70,7 @@ After a failed gate, a major review finding (rule 6), or a failed hand test, Cla
 |---|---|---|
 | `A` | App: product code and behavior, refactors and splits | `A1-list-commands` |
 | `Loop` | The dev loop and agent processes | `Loop1-process-v3` |
-| `D` | Documentation: comments, wiki, `.md` management | `D1-ui-region-names` |
+| `D` | Documentation: comments, `.md` management | `D1-ui-region-names` |
 | `T` | Tooling and process that is not AI | `T1-<slug>` |
 - An item fitting several prefixes takes the one it affects most. Always write `<ID>-<slug>`, never a bare ID.
 - Item IDs cannot end in `-r<N>`; that ending is reserved for rounds.

@@ -119,6 +119,9 @@ ed`. Each slot icon's page color equals
   icon changes.
 - Token playground (live redraw of the pad with adjuster cards): `pwsh tools/playground-serve.ps1 -Background -Open`
   opens `http://localhost:47812`; `-Stop` ends it.
+- Roadmap page (`/roadmap`, `http://localhost:47811`): stops by itself after 12 idle hours. After changing its scripts, stop and
+  start it (`pwsh tools/roadmap-serve.ps1 -Stop`). `pwsh tools/roadmap-data.ps1 -Check` finds bad STATUS or card data;
+  `-Snapshot <file.html>` saves a copy that opens without the server.
 - Computer use: only act in the dev copy; the installed copy holds real user data.
 - `.coord/STATUS.md`, `pending.md`, `lessons.md`, `status-archive.md` and `.coord/directors.json` may be dirty (uncommitted) in the main checkout at approve, catch-up, gate and preflight; the director commits them in the merge commit. The working director list is read first; a replacement director updates it before other changes. Any other dirty file still stops those tools.
 

@@ -10,6 +10,6 @@ This folder is how the AI agents in my dev loop keep themselves on track: what's
 - **`templates/`, `tools/`:** card templates and the Codex launcher the loop uses.
 - **`research/`, `logs/`, `directors/`:** scratch space for the loop; mostly empty or local-only here.
 
-**Names you'll see in cards and reports:** "Master N", "Loop Hub N" and "Roadmap Hub N" are my top-level director chats, one Claude Code chat per area (the app, the loop, the roadmap). A director writes the request and merges; one item chat does the work. See [Who Does What](../docs/wiki/Who-Does-What.md).
+**Names you'll see in cards and reports:** "Master N", "Loop Hub N" and "Roadmap Hub N" are my top-level director chats, one Claude Code chat per area (the app, the loop, the roadmap). A director writes the request and merges; one item chat does the work. See [who does what](../docs/building-with-ai.md#who-does-what).
 
 *If you're curious how an AI-led change goes from request to merge, start with [building with AI](../docs/building-with-ai.md) instead of reading cards in order.*

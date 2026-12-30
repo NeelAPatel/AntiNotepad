@@ -49,6 +49,8 @@ AntiNotepad keeps your quick notes close at hand and gets out of your way when y
 
 Many of the features, while working, have their own quirks that will take time to fix. As a result, I suggest you take backups. I'll do my best to ensure when you upgrade, your notes stay intact and migrate completely. 
 
+Notes are saved 0.4 seconds after you stop typing by default, and also when you hide the pad, switch notes or quit. A crash or power cut can still lose the last few moments of typing, or more if you choose a longer save delay in Settings.
+
 ## Install
 
 Starting with the first release, download the latest zip from [Releases](https://github.com/NeelAPatel/AntiNotepad/releases), unzip it, and run `AntiNotepad.exe` on Windows 11. The release will be unsigned, so Windows may show a security warning. Check the release notes for runtime requirements.
@@ -65,7 +67,19 @@ The default global show/hide hotkey is **Ctrl+Alt+Shift+S**; change it in Settin
 | Ctrl+\ | Split view |
 | Ctrl+, | Settings |
 | Ctrl+T | Keep on top |
+| Ctrl+Shift+O | Read text from a screen snip |
 | Esc | Hide the pad or close a panel |
+
+Settings also has an optional second hotkey that opens straight to a new note; it is off by default. The full list is in [keyboard shortcuts](docs/shortcuts.md).
+
+Type a mode word on line 1 to change what the note does:
+
+| Line 1 | Then try |
+|---|---|
+| `checklist` | `[ ] milk` |
+| `math` | `rent = 1200`, then `rent / 3` |
+| `timer` | `25m focus`, then Enter |
+| `code py` | Python with syntax colors |
 
 <!-- screenshot: search or split view -->
 
@@ -84,7 +98,7 @@ For an isolated dev copy, run `pwsh -NoProfile -File tools/dev.ps1`. It builds a
 
 ## Building with AI
 
-Development is AI-led. This is a personal learning project for AI models, agentic development, and orchestration. I scrutinize the work: I review it, approve each plan, and test by hand. The [building-with-AI index](docs/building-with-ai.md) describes the loop, its history, and lessons; the [wiki](https://github.com/NeelAPatel/AntiNotepad/wiki) is the companion guide.
+Development is AI-led. This is a personal learning project for AI models, agentic development, and orchestration. I scrutinize the work: I review it, approve each plan, and test by hand. [Building with AI](docs/building-with-ai.md) tells the whole story: how a change gets made, one real bug from start to finish, and what I have learned so far.
 
 ## Contributing
 
@@ -94,7 +108,7 @@ Ideas and focused fixes are welcome, especially thoughtful UI proposals and AI-l
 
 AntiNotepad is inspired by [Antinote](https://antinote.io) by Jfung. Jfung has granted permission to use Antinote as inspiration, and for branding and styling, subject to change on request.
 
-The project is AI-led with scrutiny; see [Building with AI](#building-with-ai) and the [building-with-AI index](docs/building-with-ai.md).
+The project is AI-led with scrutiny; see [Building with AI](docs/building-with-ai.md).
 
 ## License
 
