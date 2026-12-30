@@ -89,6 +89,7 @@ STATUS: `approved` (your own row only).
 
 ## 5. Build (same chat)
 Continue in this chat; no new chat. Reply in the style file's frame, role `builder`.
+- Right after Approve, check once for a compact or sub chat tip (`docs/loop-sessions.md` § Compact or sub chat tip). Neither fits: say nothing.
 - Work only in `.claude/worktrees/<prefix>/<ID-slug>` with absolute paths.
 - Launch `bash .coord/tools/codex-run.sh <role> <ID-slug> .coord/tasks/<ID-slug>.md` there, with the role the card's For Codex names, as a tracked background call you own (`docs/agents.md` "Launch": end the turn, resume on the exit notice, never ask the user to check), run `/review-task <ID-slug>`
   when it exits, relaunch rework yourself, commit each round on the item branch.
