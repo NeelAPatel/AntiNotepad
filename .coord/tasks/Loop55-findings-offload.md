@@ -80,6 +80,10 @@ None (no app code).
 
 ## Check
 - Build run 1 stopped before any change. Misses: found at build; cause `plan` (card did not say who runs `git worktree`, and pointed at a moved report); caught by Codex; lesson: say which steps are Claude's.
+- Gate on build: PASS; script self-test PASS. Codex review: `rework`, 4 majors.
+- Misses: found at review; cause `code` (failed scout leaves a worktree and brief; `-Repro` refused once a read brief exists); caught by Codex review.
+- Misses: found at review; cause `plan` (scan inputs and the existing split-offer threshold not in the Plan); caught by Codex review; lesson: search callers of a rule before changing it.
+- Fix run `-r1` at Terra high (step-up, code cause).
 
 ## Approve
 2026-12-30: "Approve" (to the Approve block with the yes-in-the-item-chat choice).
