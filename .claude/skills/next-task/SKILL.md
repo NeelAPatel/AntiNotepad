@@ -59,10 +59,9 @@ Then answer the card's Findings lines with evidence. Never skip this, whatever t
   (`-Repro` to reproduce a bug in a throwaway worktree, `-Unclear` for a timing, shared-state or unclear cause). It writes the
   brief and prints the preview with the exact `ok` and run lines; use those, as a background run in this chat (no audit
   chat). With `-Repro`, first add a `## Named check` section to the brief (the command, when to stop, what to report) and
-  preview again. If the answer is no, run the printed worktree removal. To compile the app there, first write
-  `global.json` `{ "sdk": { "version": "10.0.405" } }` in the throwaway worktree and run `dotnet restore` in it: the sandbox
-  denies SDK 11.0.101 a named pipe (tested 2026-12-30). "could not run" is no evidence either way. On exit copy the report named on the final `DONE via <role>. Report: <path>`
-  line to `.coord/reports/`, under the brief's name. No `DONE` line: stop and report the wrapper's last lines; never reuse an
+  preview again. If the answer is no, run the printed worktree removal. Compiling there needs no setup: dev's `global.json` selects .NET 10,
+  because the sandbox denies SDK 11 a named pipe (tested 2026-12-30); rebase an older worktree first. "could not run" is
+  no evidence either way. On exit copy the report named on the final `DONE via <role>. Report: <path>` line to `.coord/reports/`, under the brief's name. No `DONE` line: stop and report the wrapper's last lines; never reuse an
   earlier run's output. Tell the user in one line: folder, brief, log, report. Do not poll.
 - Stop and ask the user, with the card, when: dev already does what was asked; a bug did not reproduce (`READY: no`); the
   findings show the request means something else.
