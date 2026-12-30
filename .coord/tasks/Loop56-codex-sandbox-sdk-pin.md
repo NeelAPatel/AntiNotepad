@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB.
 
 Tier: Medium · changes what builds the app
-State: pending
+State: accepted
 Branch: `loop/Loop56-codex-sandbox-sdk-pin` in `.claude/worktrees/loop/Loop56-codex-sandbox-sdk-pin` (created at Approve)
 Overrides: none
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
@@ -84,3 +84,13 @@ Role: terra (`docs/agents.md`), because this is one config file and two small sc
 - Stop if the Plan is wrong or a change outside Files is needed. Post [STEP n START] and [STEP n DONE]. Run one lens review; fix proven majors, up to 2.
 
 Report `.coord/reports/Loop56-codex-sandbox-sdk-pin.md`, short: summary; change list; behavior changes; out-of-scope files; deviations; checks run.
+
+## Check
+- Verdict: accepted.
+- Gate (`-Full`, outside the sandbox): PASS; also PASS inside Codex's run. Codex review: `VERDICT: accept`, no findings. `codex-use-check`: no output.
+- Scenarios: (a) `tools/setup.ps1` ends `SELFTEST PASS`; (b) sandbox gate build and selftest pass; (c) script-folder check PASS for both scripts (run from the main checkout; the probe in `.coord/research` is untracked and not part of this item).
+- Differences: within plan. Not tested: a real install, another PC's SDKs.
+- Commits: build report folded into this check commit.
+
+## Hand test
+Not needed: nothing visible.
