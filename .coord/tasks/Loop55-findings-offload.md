@@ -78,6 +78,9 @@ Claude before launch:
 ## Contracts
 None (no app code).
 
+## Check
+- Build run 1 stopped before any change. Misses: found at build; cause `plan` (card did not say who runs `git worktree`, and pointed at a moved report); caught by Codex; lesson: say which steps are Claude's.
+
 ## Approve
 2026-12-30: "Approve" (to the Approve block with the yes-in-the-item-chat choice).
 
@@ -89,8 +92,9 @@ None (no app code).
 
 ## For Codex
 Role: terra (`docs/agents.md`), because this is one script, one template and short rule text. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
-- **Read first:** `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.coord\research\findings-offload-plan-2026-12-30.md` and `.coord\reports\Loop55-findings-offload-audit.md` there; `.coord/lessons.md`.
+- **Read first:** `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.coord\research\findings-offload-plan-2026-12-30.md` ; here `.coord/reports/Loop55-findings-offload-audit.md` and `.coord/lessons.md`.
 - Replace text where possible; add no new page. Claude has edited the `.claude/` files; they call `scout <ID-slug> [-Repro] [-Unclear]` and point to a section `Compact or sub chat tip` in `docs/loop-sessions.md`: write both exactly so. Read them.
+- **You write the code that creates the repro worktree; you never run it.** `scout -Repro` is run later by the chat, outside your sandbox. `-SelfTest` must not run `git worktree` or write any `.git`: stub that one step there. The real repro proof run and its desktop comparison are Claude's, after the build; they are not part of your Steps.
 - Never launch or kill AntiNotepad, never edit `.coord/STATUS.md` or this card. Offline checks only.
 - Done means: the two Pass scenarios pass; loop-only checks may show SKIP - loop-only.
 - Stop if Findings or plan are wrong or a change outside Files is needed. Post [STEP n START] and [STEP n DONE] as short updates. Fix proven majors after one lens review, up to 2.
