@@ -215,8 +215,12 @@ try {
     $previousTelemetry = [Environment]::GetEnvironmentVariable('AVALONIA_TELEMETRY_OPTOUT', 'Process')
     [Environment]::SetEnvironmentVariable('AVALONIA_TELEMETRY_OPTOUT', '1', 'Process')
     try {
-        & dotnet publish (Join-Path $repoRoot "product\AntiNotepad\$appName.csproj") -c Release -o $stageDirectory -r win-x64 --self-contained false
-        $publishExitCode = $LASTEXITCODE
+        Push-Location -LiteralPath $repoRoot
+        try {
+            & dotnet publish (Join-Path $repoRoot "product\AntiNotepad\$appName.csproj") -c Release -o $stageDirectory -r win-x64 --self-contained false
+            $publishExitCode = $LASTEXITCODE
+        }
+        finally { Pop-Location }
     }
     finally { [Environment]::SetEnvironmentVariable('AVALONIA_TELEMETRY_OPTOUT', $previousTelemetry, 'Process') }
     if ($publishExitCode -ne 0) { throw "dotnet publish failed with exit code $publishExitCode." }
