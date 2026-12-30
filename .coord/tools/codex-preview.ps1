@@ -5,6 +5,8 @@ param(
     [Parameter(Position=3)][string]$Brief,
     [string]$Said,
     [switch]$SelfTest,
+    [switch]$Repro,
+    [switch]$Unclear,
     [string]$EncodedArgs,
     [Parameter(ValueFromRemainingArguments=$true)][string[]]$ExtraArgs = @()
 )
@@ -97,7 +99,7 @@ function Context {
     $listedPaths = @([regex]::Matches($briefFiles, '`([^`]+)`') | ForEach-Object { $_.Groups[1].Value })
     if ($listedPaths.Count -gt 0 -and @($listedPaths | Where-Object { $_ -notmatch '^\.coord/reports/[^/]+$' }).Count -eq 0) { $readOnlyTask = $true }
     if ($Mode -ne 'check') { Assert-LaunchBounds $Task $card $briefText $readOnlyTask ([IO.Path]::GetFileNameWithoutExtension($cardPath)) }
-    if ($card -notmatch '(?m)^## Files\s*$' -and !$readOnlyTask) { throw 'Item card has no Files section; add a Card: line naming the item card.' }
+    if ($card -notmatch '(?m)^## Files\s*$' -and !$readOnlyTask) { throw 'Item card has no Files section; add a Card: line naming the item card. -audit, -plan and -review names are exempt.' }
     $declared = [regex]::Match($briefText, '(?im)\bWork folder:\s*`?((?:[A-Za-z]:[/\\]|/)[^`\r\n]+?)(?:`|\.\s+(?:Never|Read)\b|\s*$)')
     $folder = if ($declared.Success) { $declared.Groups[1].Value.Trim().TrimEnd('.') } else { '' }
     if (!$folder -and $briefText -ceq $card) {
@@ -210,6 +212,76 @@ function Run {
         default { throw 'Use preview, ok, or check.' }
     }
 }
+function Scout([bool]$stubWorktree = $false) {
+    $item = $Role
+    if ($item -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'Invalid task name.' }
+    $card = Join-Path $root ".coord/tasks/$item.md"
+    if (!(Test-Path -LiteralPath $card -PathType Leaf)) { throw 'Item card not found.' }
+    $scoutTask = "$item-audit"
+    if ($Repro) {
+        $scoutTask = "$item-repro-audit"; $number = 2
+        while (Test-Path -LiteralPath (Join-Path $root ".coord/tasks/$scoutTask.md")) {
+            $scoutTask = "$item-repro$number-audit"; $number++
+        }
+    }
+    $briefPath = Join-Path $root ".coord/tasks/$scoutTask.md"
+    if (Test-Path -LiteralPath $briefPath) { throw 'Scout brief already exists; never overwritten.' }
+    $slug = $item -replace '^[^-]+-', ''
+    $scanPath = Join-Path $root ".coord/research/$slug.md"
+    $scanInput = ''
+    if (Test-Path -LiteralPath $scanPath) {
+        $delta = @(& pwsh -NoProfile -File (Join-Path $root 'tools/scan-delta.ps1') -Slug $slug 2>&1)
+        if ($LASTEXITCODE -ne 0) { throw "Scan delta failed: $($delta -join ' ')" }
+        $scanInput = "`n## Scan inputs`nRead the scan: $scanPath`n`nScan delta:`n``````text`n$($delta -join "`n")`n```````n"
+    }
+    $work = Folder $root; $createdWork = $false; $createdBrief = $false
+    try {
+        if ($Repro) {
+            $work = Join-Path ([IO.Path]::GetTempPath()) ("$item-repro-" + [guid]::NewGuid().ToString('N'))
+            if (Test-Path -LiteralPath $work) { throw "Worktree path already exists: $work" }
+            if ($stubWorktree) { New-Item -ItemType Directory -Path $work | Out-Null; $createdWork = $true }
+            else {
+                # The unique path is ours even if Git fails after partially creating it.
+                $createdWork = $true
+                & git -C $root worktree add --detach $work dev
+                if ($LASTEXITCODE -ne 0) { throw 'Could not create detached dev worktree.' }
+            }
+        }
+    $roleName = if ($Unclear) { 'terra' } else { 'quick' }
+    $modeName = if ($Repro) { 'workspace-write' } else { 'read-only' }
+    $instructions = if ($Repro) { 'Repro mode: write only inside this throwaway worktree, including build output and your own data folder; wrapper logs are separate. Stop after two failures or a stated lower limit. A blocked sandbox build is "could not run"; if no failures occur, say "sandbox does not show it". Do not write in the main checkout.' } else { 'Read mode: do not write files or run builds; describe probes for the chat.' }
+    $template = [IO.File]::ReadAllText((Join-Path $root '.coord/templates/findings.md'))
+    $effortName = if ($Unclear) { 'medium' } else { 'low' }
+    $body = $template.Replace('<ID-slug>', $item).Replace('<WORK-FOLDER>', $work).Replace('<CARD-PATH>', $card).Replace('<ROLE>', $roleName).Replace('<MODEL-EFFORT>', "gpt-6.1-terra $effortName").Replace('<MODE>', $modeName).Replace('<MODE-INSTRUCTIONS>', $instructions) + $scanInput
+    $stream = [IO.File]::Open($briefPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    $createdBrief = $true
+    try { $bytes = [Text.Encoding]::UTF8.GetBytes($body); $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+    $Role=$roleName; $Task=$scoutTask; $Brief=$briefPath; $Mode='preview'
+    $env:CODEX_WORKDIR=$work; $env:CODEX_SANDBOX=$modeName; $env:CODEX_NETWORK='0'
+    Run
+    $pwWork = $work.Replace("'", "''"); $pwBrief = $briefPath.Replace("'", "''")
+    $shWork = "'" + $work.Replace('\','/').Replace("'", "'`"'`"'") + "'"
+    $shBrief = "'" + $briefPath.Replace('\','/').Replace("'", "'`"'`"'") + "'"
+    Write-Output '' 'Record the user yes (replace the placeholder with their exact words):' "`$env:CODEX_WORKDIR='$pwWork'; `$env:CODEX_SANDBOX='$modeName'; `$env:CODEX_NETWORK='0'; pwsh -NoProfile -File .coord/tools/codex-preview.ps1 ok $roleName $Task '$pwBrief' -Said '<user yes>'" 'Run in Bash:' "CODEX_WORKDIR=$shWork CODEX_SANDBOX=$modeName CODEX_NETWORK=0 bash .coord/tools/codex-run.sh $roleName $Task $shBrief"
+    if ($Repro) { Write-Output "Before launch, snapshot the main checkout files including ignored files, excluding .git, other worktrees and .coord/logs; compare after the run. Any other main checkout change means the repro failed. Record the evidence." "After the run, remove the throwaway worktree: git -C `"$root`" worktree remove --force `"$work`"" }
+    } catch {
+        $reason = $_.Exception.Message; $cleanup = @()
+        if ($createdBrief) {
+            try { Remove-Item -LiteralPath $briefPath -Force -ErrorAction Stop } catch { $cleanup += "Could not remove brief ${briefPath}: $($_.Exception.Message)" }
+        }
+        if ($createdWork) {
+            try {
+                if ($stubWorktree) { if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction Stop } }
+                else {
+                    & git -C $root worktree remove --force $work 2>&1 | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "git worktree remove failed for $work; inspect the path and worktree registration" }
+                }
+            } catch { $cleanup += "Could not remove worktree ${work}: $($_.Exception.Message)" }
+        }
+        if ($cleanup.Count) { $reason += " Cleanup: $($cleanup -join '; ')" }
+        throw "Scout failed: $reason"
+    }
+}
 if ($SelfTest) {
     # S2/S4: refusal checks operate on the card and brief without altering fingerprint inputs.
     $safe = "## Files`n- ``tools/a.ps1```n"
@@ -319,6 +391,73 @@ if ($SelfTest) {
         $copy = Join-Path $test 'brief-copy.md'; Copy-Item $Brief $copy; $Brief=$copy; Run | Out-Null
         Add-Content $Brief 'edit'
         try { Run; throw 'Expected stale OK refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }
+        New-Item -ItemType Directory -Force (Join-Path $test '.coord/templates') | Out-Null
+        Copy-Item (Join-Path $oldRoot '.coord/templates/findings.md') (Join-Path $test '.coord/templates/findings.md')
+        Copy-Item (Join-Path $oldScript 'codex-preview.ps1') (Join-Path $test '.coord/tools/codex-preview.ps1')
+        $savedSandbox=$env:CODEX_SANDBOX
+        try {
+            foreach ($variant in @('read','repro','unclear')) {
+                $item="Loop2-$variant"; $Role=$item; $Task=''; $Mode='scout'; $Repro=($variant -eq 'repro'); $Unclear=($variant -eq 'unclear')
+                Set-Content (Join-Path $test ".coord/tasks/$item.md") '## Request`nTest'
+                $output=@(Scout $true); $scoutName=if ($Repro) { "$item-repro-audit" } else { "$item-audit" }; $briefPath=Join-Path $test ".coord/tasks/$scoutName.md"
+                if (($output -join "`n") -notmatch '## Plan for approval' -or !(Test-Path $briefPath)) { throw 'Scout did not generate preview and brief.' }
+                $roleName=if ($Unclear) { 'terra' } else { 'quick' }; $Task=$scoutName; $Role=$roleName; $Brief=$briefPath
+                if (!([IO.File]::ReadAllText($Brief).Contains((Join-Path $test ".coord/tasks/$item.md")))) { throw 'Scout card path is not explicit.' }
+                $workLine=[regex]::Match([IO.File]::ReadAllText($Brief), '(?m)^Work folder: (.+)$').Groups[1].Value.Trim()
+                $env:CODEX_WORKDIR=$workLine; $env:CODEX_SANDBOX=if ($Repro) { 'workspace-write' } else { 'read-only' }; $env:CODEX_NETWORK='0'
+                $okPath=Join-Path $test ".coord/logs/codex-ok/$Task.$Role.ok"
+                if (Test-Path $okPath) { throw 'Scout recorded an OK.' }
+                 $command = @($output | Where-Object { $_ -like '*pwsh -NoProfile -File* -Said*' })[0].Replace('<user yes>', 'yes')
+                if (!$command) { throw 'Printed OK command missing.' }
+                $previousLocation = Get-Location
+                try { Set-Location $test; Invoke-Expression $command | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'Printed OK command failed.' } } finally { Set-Location $previousLocation }
+                $Mode='check'; Run | Out-Null
+                $env:CODEX_SANDBOX=if ($Repro) { 'read-only' } else { 'workspace-write' }
+                try { Run; throw 'Expected changed sandbox refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }
+                if (!$Repro) { $Role=$item; try { Scout $true; throw 'Expected overwrite refusal' } catch { if ($_.Exception.Message -notmatch 'already exists') { throw } } }
+                if ($Repro) { Remove-Item -LiteralPath $workLine -Recurse -Force }
+            }
+            # Repro can follow read and chooses successive free names without changing existing briefs.
+            $item='Loop2-read'; $readPath=Join-Path $test ".coord/tasks/$item-audit.md"; $readBefore=[IO.File]::ReadAllText($readPath)
+            $Repro=$true; $Unclear=$false; $Role=$item; $first=@(Scout $true)
+            $firstPath=Join-Path $test ".coord/tasks/$item-repro-audit.md"
+            if (!(Test-Path $firstPath) -or [IO.File]::ReadAllText($readPath) -cne $readBefore) { throw 'Repro did not preserve the read brief.' }
+            $firstBefore=[IO.File]::ReadAllText($firstPath); $Role=$item; $second=@(Scout $true)
+            if (!(Test-Path (Join-Path $test ".coord/tasks/$item-repro2-audit.md")) -or [IO.File]::ReadAllText($firstPath) -cne $firstBefore) { throw 'Repro did not choose the next free name.' }
+            foreach ($path in @($firstPath, (Join-Path $test ".coord/tasks/$item-repro2-audit.md"))) {
+                $folder=[regex]::Match([IO.File]::ReadAllText($path), '(?m)^Work folder: (.+)$').Groups[1].Value.Trim()
+                Remove-Item -LiteralPath $folder -Recurse -Force
+            }
+            # Break preview after creating both resources, and verify cleanup and the reason.
+            $item='Loop2-cleanup'; Set-Content (Join-Path $test ".coord/tasks/$item.md") '## Request'
+            $templatePath=Join-Path $test '.coord/templates/findings.md'; $templateText=[IO.File]::ReadAllText($templatePath)
+            $before=@(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter "$item-repro-*" | ForEach-Object FullName)
+            try {
+                [IO.File]::WriteAllText($templatePath, $templateText.Replace('<WORK-FOLDER>', $test)); $Role=$item
+                try { Scout $true; throw 'Expected preview failure' } catch { if ($_.Exception.Message -notmatch 'Wrong Work folder') { throw } }
+                $after=@(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter "$item-repro-*" | ForEach-Object FullName)
+                if (Test-Path (Join-Path $test ".coord/tasks/$item-repro-audit.md")) { throw 'Failed scout left its brief.' }
+                if (@(Compare-Object $before $after).Count) { throw 'Failed scout left its worktree.' }
+            } finally { [IO.File]::WriteAllText($templatePath, $templateText) }
+            # A scan delta failure precedes writes; successful output is included in the fingerprinted brief.
+            New-Item -ItemType Directory -Force (Join-Path $test '.coord/research'),(Join-Path $test 'tools') | Out-Null
+            $item='Loop2-scan'; Set-Content (Join-Path $test ".coord/tasks/$item.md") '## Request'
+            Set-Content (Join-Path $test '.coord/research/scan.md') 'scan'
+            $deltaScript=Join-Path $test 'tools/scan-delta.ps1'
+            Set-Content $deltaScript 'param($Slug) Write-Host "delta failure"; exit 1'
+            $Repro=$false; $Role=$item
+            try { Scout $true; throw 'Expected scan failure' } catch { if ($_.Exception.Message -notmatch 'Scan delta failed:.*delta failure') { throw } }
+            if (Test-Path (Join-Path $test ".coord/tasks/$item-audit.md")) { throw 'Scan failure wrote a brief.' }
+            Set-Content $deltaScript 'param($Slug) Write-Host "DELTA: $Slug"; exit 0'
+            $Role=$item; $null=@(Scout $true); $scanBrief=[IO.File]::ReadAllText((Join-Path $test ".coord/tasks/$item-audit.md"))
+            if (!$scanBrief.Contains((Join-Path $test '.coord/research/scan.md')) -or !$scanBrief.Contains('DELTA: scan')) { throw 'Scan inputs missing from brief.' }
+            $Repro=$true; $Role=$item; $null=@(Scout $true)
+            $reproScan=[IO.File]::ReadAllText((Join-Path $test ".coord/tasks/$item-repro-audit.md"))
+            if (!$reproScan.Contains((Join-Path $test '.coord/research/scan.md')) -or !$reproScan.Contains('DELTA: scan')) { throw 'Repro scan inputs missing.' }
+            $scanWork=[regex]::Match($reproScan, '(?m)^Work folder: (.+)$').Groups[1].Value.Trim()
+            Remove-Item -LiteralPath $scanWork -Recurse -Force
+        } finally { $env:CODEX_SANDBOX=$savedSandbox; $Repro=$false; $Unclear=$false }
+        Write-Output 'PASS: scout read, repro, unclear, approval and no overwrite'
         Write-Output 'PASS: folder and approval checks, drift, explicit cards, network and role fingerprints'
     } finally {
         $root=$oldRoot; $PSScriptRoot=$oldScript; $env:CODEX_WORKDIR=$oldWork; $env:CODEX_NETWORK=$oldNetwork; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_REVIEW_EFFORT=$oldReviewEffort
@@ -326,4 +465,4 @@ if ($SelfTest) {
     }
     exit 0
 }
-try { Run } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 3 }
+try { if ($Mode -eq 'scout') { Scout } else { Run } } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 3 }

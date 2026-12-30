@@ -81,6 +81,8 @@ Name one cause and route by it (`.claude/skills/review-task/phases.md`, Triage, 
 | `conflict`: catch-up stopped on conflicts | resolve on the branch keeping both sides, `git add`, `git rebase --continue`, re-run the gate; a semantic clash: `git rebase --abort` and route as `plan` |
 | `judgment`: only the user can decide | ask that one question with the card; STATUS `ask-user` |
 Fix-run model and effort follow `docs/loop.md` "Step-up rule"; unsure of the cause: `code`.
+Cause unshown: test that one idea cheaply before the fix run (`.claude/skills/next-task/phases.md`, Unproven cause). After
+a failed build or fix run, check once for a compact or sub chat tip (`docs/loop-sessions.md` § Compact or sub chat tip).
 Add one "Misses" line per failure in `## Check` (found at, cause, caught by, should have caught, lesson); the director copies
 them to `.coord/lessons.md` at Merge.
 

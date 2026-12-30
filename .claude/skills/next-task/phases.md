@@ -8,6 +8,9 @@ Read by /next-task (the item chat) when Findings, Plan or Approve needs detail.
 - **Bugs: reproduce first.** A reproduction (probe, failing selftest, exact code path, or the user's steps confirmed in
   the dev copy) is required before building. No reproduction: stop and ask the user; never build a guess (A54 r1 could not
   reproduce and claimed no fix).
+- **Unproven cause: test it cheaply first.** On an audit `READY: no`, a cause or library behavior nobody has shown, or a
+  failed fix run, test that one idea (a tiny program outside the repo, or a `scout -Repro` run) before a build run. Bug
+  reproduced but cause unshown and no cheap test: Approve says "this fix is a guess". That never replaces reproduction.
 - **Where**: the files and callers the change reaches, shared state, the riskiest part.
 - **Size**: a file the change touches that is over 600 lines gets the "one job?" check from `docs/coding.md`; a split it
   calls for is proposed as its own item, not done in passing.
@@ -28,7 +31,10 @@ Where file deleted, requires a fresh scout or audit; Medium/High audits still ru
   minutes, took 4 h 45 min, never called).
 - **Scope questions**: anything the request leaves open, asked now (A54 found "all URLs or only shortened ones?" only at
   the hand test).
-- **Test plan**: selftest or `CONTRACTS` rows in code, and the exact UI checks for the hand test.
+- **Test plan**: selftest or `CONTRACTS` rows in code, and the exact UI checks for the hand test. Say why the proof's run
+  count is what it is: a random failure can still happen, so enough runs that luck is unlikely; random part removed, break
+  it on purpose, then about 30 runs.
+- **One goal per item**: two goals that can ship apart, or an extra found during Build, get a split offer first.
 - **Gates**: which checks run and what each one catches for this item (menu below). The tier sets the defaults; the plan
   may add gates, never drop the tier's defaults.
 - **Size**: more than about 400 lines of product code (generated files, tests and docs not counted) means lettered steps

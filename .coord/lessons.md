@@ -7,6 +7,9 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-30 | Loop55-findings-offload | Build (run 1) | plan | Codex | Plan review | card did not say which steps are Claude's (`git worktree`) and pointed at a moved report | - |
+| 2026-12-30 | Loop55-findings-offload | Check (review) | code | codex-review | selftest | a failed scout left a worktree and brief; `-Repro` refused once a read brief existed | - |
+| 2026-12-30 | Loop55-findings-offload | Check (review) | plan | codex-review | Findings | scan inputs and the existing split threshold were missed; search callers of a rule before changing it | - |
 | 2026-12-30 | T32-selftest-flake | Build | plan | Codex | Findings | a wait-based fix could not work: Avalonia holds the animation clock until the frame is composed | - |
 | 2026-12-30 | T32-selftest-flake | Findings | env | user | Findings | Claude ran the 40-run repro and log search itself instead of Codex | planned: findings-offload |
 | 2026-12-30 | A50-ui-guideline-fixes | Check (review, 2 rounds) | test | codex-review | the card's scenarios | press, gap and release checks must send real pointer input, not set the state | - |
@@ -39,6 +42,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-30 | Loop55-findings-offload | Medium | 1 rework, 1 fix run; 1 build run stopped on a card fault | 0 | 4 majors (fix run accepted); later rule edits not reviewed | - | 0 (none needed) | - |
 | 2026-12-30 | T32-selftest-flake | Medium | 2 fix runs | 1 (sandbox could not download packages) | 0 (accepted) | - | - (nothing visible) | - |
 | 2026-12-30 | A50-ui-guideline-fixes | Medium | 2 review rework verdicts (tests only), accepted third | not recorded (final PASS) | test findings only, all fixed | - | 0 | - |
 | 2026-12-16 | Loop54-item-numbering | Medium | 13 build runs; 1 re-plan (version 2); 2 review rework verdicts | not recorded | 5 findings (v1), 1 major (v2, fixed, not re-reviewed) | - | 0 | - |
