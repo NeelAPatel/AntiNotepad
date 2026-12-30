@@ -90,7 +90,7 @@ None (no app code).
 ## For Codex
 Role: terra (`docs/agents.md`), because this is one script, one template and short rule text. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
 - **Read first:** `F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.coord\research\findings-offload-plan-2026-12-30.md` and `.coord\reports\Loop55-findings-offload-audit.md` there; `.coord/lessons.md`.
-- Replace text where possible; add no new page. Claude edits the `.claude/` files before launch.
+- Replace text where possible; add no new page. Claude has edited the `.claude/` files; they call `scout <ID-slug> [-Repro] [-Unclear]` and point to a section `Compact or sub chat tip` in `docs/loop-sessions.md`: write both exactly so. Read them.
 - Never launch or kill AntiNotepad, never edit `.coord/STATUS.md` or this card. Offline checks only.
 - Done means: the two Pass scenarios pass; loop-only checks may show SKIP - loop-only.
 - Stop if Findings or plan are wrong or a change outside Files is needed. Post [STEP n START] and [STEP n DONE] as short updates. Fix proven majors after one lens review, up to 2.

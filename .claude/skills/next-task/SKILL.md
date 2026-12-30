@@ -44,7 +44,8 @@ Write the Request and the pending/STATUS row, then start one linked **Sonnet med
 card, `AGENTS.md`, `docs/loop.md`; run sections 2-5 below and `/review-task`; the user answers you, not the director; edit only your own row in the main checkout's `.coord/STATUS.md` by absolute path; follow `docs/loop.md` for child starts; start any chat only on the user's explicit words, from the trusted main checkout (never a worktree working directory); never merge. Message the director only at READY, when a major task is done, when asked, or for a block only the director can clear; one line, no turn-by-turn or phase reports. The director asks the user only about merges, releases and cross-item matters.
 
 ## 2. Findings (item chat)
-Open first: `/pstack:in-your-own-words` and `/pstack:sharpen` in one reply, one yes (`docs/planning.md`: what that yes covers).
+Open first, before any digging: `/pstack:in-your-own-words` and `/pstack:sharpen` in one reply and, on Medium and High, the
+`scout` preview below, with one yes that names both runs (`docs/planning.md`: what that yes covers).
 Then answer the card's Findings lines with evidence. Never skip this, whatever the tier.
 - **Scan first:** if `.coord/research/<slug>.md` exists (slug = the item name without its leading `<ID>-`), run
   `pwsh -NoProfile -File tools/scan-delta.ps1 -Slug <slug>`. On failure, resolve the missing input or Git error before
@@ -54,10 +55,10 @@ Then answer the card's Findings lines with evidence. Never skip this, whatever t
   and delta as inputs. With no scan, follow the existing scout/audit path below.
 - **Low:** your own scout: a few `rg` and targeted reads, at most about ten tool calls. If that is not enough, or the item
   is a bug whose cause you cannot prove, raise it to Medium and use the audit.
-- **Medium, High:** fill `.coord/templates/findings.md` into `.coord/tasks/<ID-slug>-audit.md`, then in the main checkout
-  (absolute paths, product files read-only) run
-  `CODEX_SANDBOX=read-only bash .coord/tools/codex-run.sh quick <ID-slug>-audit .coord/tasks/<ID-slug>-audit.md` as a
-  background run in this chat (no audit chat). On exit copy the report named on the final `DONE via <role>. Report: <path>`
+- **Medium, High:** in the main checkout run `pwsh -NoProfile -File .coord/tools/codex-preview.ps1 scout <ID-slug>`
+  (`-Repro` to reproduce a bug in a throwaway worktree, `-Unclear` for a timing, shared-state or unclear cause). It writes the
+  brief and prints the preview with the exact `ok` and run lines; use those, as a background run in this chat (no audit
+  chat). On exit copy the report named on the final `DONE via <role>. Report: <path>`
   line to `.coord/reports/<ID-slug>-audit.md`. No `DONE` line: stop and report the wrapper's last lines; never reuse an
   earlier run's output. Tell the user in one line: folder, brief, log, report. Do not poll.
 - Stop and ask the user, with the card, when: dev already does what was asked; a bug did not reproduce (`READY: no`); the
