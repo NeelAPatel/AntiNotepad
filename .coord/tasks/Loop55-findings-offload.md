@@ -74,6 +74,7 @@ Claude before launch:
 - `.claude/skills/next-task/SKILL.md`
 - `.claude/skills/next-task/phases.md`
 - `.claude/skills/review-task/SKILL.md`
+- `.claude/output-styles/antinotepad.md`
 
 ## Contracts
 None (no app code).
@@ -89,6 +90,7 @@ None (no app code).
 
 ## Approve
 2026-12-30: "Approve" (to the Approve block with the yes-in-the-item-chat choice).
+2026-12-30: "Yes, add it" (scope change: two post-approval lines on every Approve request, a separate approval for a sub chat, and the reply style exception).
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |

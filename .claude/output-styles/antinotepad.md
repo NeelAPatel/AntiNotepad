@@ -51,7 +51,10 @@ Slots in this order, each at most once; skip an empty slot.
 - Only the chat doing the item's work shows item buttons; a director stays silent on that item. Nothing needed: write "Nothing needed from you."
 
 ## Approve (Ap2)
-One block, shown once: Now → After, You will see, Never, Run table (Codex model and effort), Files. Then Your call.
+One block, shown once: Now → After, You will see, Never, Run table (Codex model and effort), Files, then the two lines
+`Need post-approval Compacting?: Yes|No | <reason>` and `Need post-approval Subchat?: Yes|No | <reason>`
+(`docs/loop-sessions.md` § Compact or sub chat tip). Then Your call.
+One exception to one decision per reply: a Subchat Yes asks its own separate approval; "Approve" covers the task only.
 
 ## Finished run (F3) and READY
 - Finished run: outcome; step checklist with nested details; raw result under dimmed Proof.
