@@ -5,6 +5,8 @@ param(
     [Parameter(Position=3)][string]$Brief,
     [string]$Said,
     [switch]$SelfTest,
+    [switch]$Repro,
+    [switch]$Unclear,
     [string]$EncodedArgs,
     [Parameter(ValueFromRemainingArguments=$true)][string[]]$ExtraArgs = @()
 )
@@ -97,7 +99,7 @@ function Context {
     $listedPaths = @([regex]::Matches($briefFiles, '`([^`]+)`') | ForEach-Object { $_.Groups[1].Value })
     if ($listedPaths.Count -gt 0 -and @($listedPaths | Where-Object { $_ -notmatch '^\.coord/reports/[^/]+$' }).Count -eq 0) { $readOnlyTask = $true }
     if ($Mode -ne 'check') { Assert-LaunchBounds $Task $card $briefText $readOnlyTask ([IO.Path]::GetFileNameWithoutExtension($cardPath)) }
-    if ($card -notmatch '(?m)^## Files\s*$' -and !$readOnlyTask) { throw 'Item card has no Files section; add a Card: line naming the item card.' }
+    if ($card -notmatch '(?m)^## Files\s*$' -and !$readOnlyTask) { throw 'Item card has no Files section; add a Card: line naming the item card. -audit, -plan and -review names are exempt.' }
     $declared = [regex]::Match($briefText, '(?im)\bWork folder:\s*`?((?:[A-Za-z]:[/\\]|/)[^`\r\n]+?)(?:`|\.\s+(?:Never|Read)\b|\s*$)')
     $folder = if ($declared.Success) { $declared.Groups[1].Value.Trim().TrimEnd('.') } else { '' }
     if (!$folder -and $briefText -ceq $card) {
@@ -210,6 +212,39 @@ function Run {
         default { throw 'Use preview, ok, or check.' }
     }
 }
+function Scout([bool]$stubWorktree = $false) {
+    $item = $Role
+    if ($item -cnotmatch '^[A-Z][A-Za-z0-9]*(-[a-z0-9]+)+$') { throw 'Invalid task name.' }
+    $card = Join-Path $root ".coord/tasks/$item.md"
+    if (!(Test-Path -LiteralPath $card -PathType Leaf)) { throw 'Item card not found.' }
+    $briefPath = Join-Path $root ".coord/tasks/$item-audit.md"
+    if (Test-Path -LiteralPath $briefPath) { throw 'Scout brief already exists; never overwritten.' }
+    $work = Folder $root
+    if ($Repro) {
+        $work = Join-Path ([IO.Path]::GetTempPath()) ("$item-repro-" + [guid]::NewGuid().ToString('N'))
+        if ($stubWorktree) { New-Item -ItemType Directory -Path $work | Out-Null }
+        else {
+            & git -C $root worktree add --detach $work dev
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create detached dev worktree.' }
+        }
+    }
+    $roleName = if ($Unclear) { 'terra' } else { 'quick' }
+    $modeName = if ($Repro) { 'workspace-write' } else { 'read-only' }
+    $instructions = if ($Repro) { 'Repro mode: write only inside this throwaway worktree, including build output and your own data folder; wrapper logs are separate. Stop after two failures or a stated lower limit. A blocked sandbox build is "could not run"; if no failures occur, say "sandbox does not show it". Do not write in the main checkout.' } else { 'Read mode: do not write files or run builds; describe probes for the chat.' }
+    $template = [IO.File]::ReadAllText((Join-Path $root '.coord/templates/findings.md'))
+    $effortName = if ($Unclear) { 'medium' } else { 'low' }
+    $body = $template.Replace('<ID-slug>', $item).Replace('<WORK-FOLDER>', $work).Replace('<CARD-PATH>', $card).Replace('<ROLE>', $roleName).Replace('<MODEL-EFFORT>', "gpt-6.1-terra $effortName").Replace('<MODE>', $modeName).Replace('<MODE-INSTRUCTIONS>', $instructions)
+    $stream = [IO.File]::Open($briefPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try { $bytes = [Text.Encoding]::UTF8.GetBytes($body); $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+    $Role=$roleName; $Task="$item-audit"; $Brief=$briefPath; $Mode='preview'
+    $env:CODEX_WORKDIR=$work; $env:CODEX_SANDBOX=$modeName; $env:CODEX_NETWORK='0'
+    Run
+    $pwWork = $work.Replace("'", "''"); $pwBrief = $briefPath.Replace("'", "''")
+    $shWork = "'" + $work.Replace('\','/').Replace("'", "'`"'`"'") + "'"
+    $shBrief = "'" + $briefPath.Replace('\','/').Replace("'", "'`"'`"'") + "'"
+    Write-Output '' 'Record the user yes (replace the placeholder with their exact words):' "`$env:CODEX_WORKDIR='$pwWork'; `$env:CODEX_SANDBOX='$modeName'; `$env:CODEX_NETWORK='0'; pwsh -NoProfile -File .coord/tools/codex-preview.ps1 ok $roleName $Task '$pwBrief' -Said '<user yes>'" 'Run in Bash:' "CODEX_WORKDIR=$shWork CODEX_SANDBOX=$modeName CODEX_NETWORK=0 bash .coord/tools/codex-run.sh $roleName $Task $shBrief"
+    if ($Repro) { Write-Output "Before launch, snapshot the main checkout files including ignored files, excluding .git, other worktrees and .coord/logs; compare after the run. Any other main checkout change means the repro failed. Record the evidence." "After the run, remove the throwaway worktree: git -C `"$root`" worktree remove --force `"$work`"" }
+}
 if ($SelfTest) {
     # S2/S4: refusal checks operate on the card and brief without altering fingerprint inputs.
     $safe = "## Files`n- ``tools/a.ps1```n"
@@ -319,6 +354,34 @@ if ($SelfTest) {
         $copy = Join-Path $test 'brief-copy.md'; Copy-Item $Brief $copy; $Brief=$copy; Run | Out-Null
         Add-Content $Brief 'edit'
         try { Run; throw 'Expected stale OK refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }
+        New-Item -ItemType Directory -Force (Join-Path $test '.coord/templates') | Out-Null
+        Copy-Item (Join-Path $oldRoot '.coord/templates/findings.md') (Join-Path $test '.coord/templates/findings.md')
+        Copy-Item (Join-Path $oldScript 'codex-preview.ps1') (Join-Path $test '.coord/tools/codex-preview.ps1')
+        $savedSandbox=$env:CODEX_SANDBOX
+        try {
+            foreach ($variant in @('read','repro','unclear')) {
+                $item="Loop2-$variant"; $Role=$item; $Task=''; $Mode='scout'; $Repro=($variant -eq 'repro'); $Unclear=($variant -eq 'unclear')
+                Set-Content (Join-Path $test ".coord/tasks/$item.md") '## Request`nTest'
+                $output=@(Scout $true); $briefPath=Join-Path $test ".coord/tasks/$item-audit.md"
+                if (($output -join "`n") -notmatch '## Plan for approval' -or !(Test-Path $briefPath)) { throw 'Scout did not generate preview and brief.' }
+                $roleName=if ($Unclear) { 'terra' } else { 'quick' }; $Task="$item-audit"; $Role=$roleName; $Brief=$briefPath
+                if (!([IO.File]::ReadAllText($Brief).Contains((Join-Path $test ".coord/tasks/$item.md")))) { throw 'Scout card path is not explicit.' }
+                $workLine=[regex]::Match([IO.File]::ReadAllText($Brief), '(?m)^Work folder: (.+)$').Groups[1].Value.Trim()
+                $env:CODEX_WORKDIR=$workLine; $env:CODEX_SANDBOX=if ($Repro) { 'workspace-write' } else { 'read-only' }; $env:CODEX_NETWORK='0'
+                $okPath=Join-Path $test ".coord/logs/codex-ok/$Task.$Role.ok"
+                if (Test-Path $okPath) { throw 'Scout recorded an OK.' }
+                 $command = @($output | Where-Object { $_ -like '*pwsh -NoProfile -File* -Said*' })[0].Replace('<user yes>', 'yes')
+                if (!$command) { throw 'Printed OK command missing.' }
+                $previousLocation = Get-Location
+                try { Set-Location $test; Invoke-Expression $command | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'Printed OK command failed.' } } finally { Set-Location $previousLocation }
+                $Mode='check'; Run | Out-Null
+                $env:CODEX_SANDBOX=if ($Repro) { 'read-only' } else { 'workspace-write' }
+                try { Run; throw 'Expected changed sandbox refusal' } catch { if ($_.Exception.Message -notmatch 'does not match') { throw } }
+                $Role=$item; try { Scout $true; throw 'Expected overwrite refusal' } catch { if ($_.Exception.Message -notmatch 'already exists') { throw } }
+                if ($Repro) { Remove-Item -LiteralPath $workLine -Recurse -Force }
+            }
+        } finally { $env:CODEX_SANDBOX=$savedSandbox; $Repro=$false; $Unclear=$false }
+        Write-Output 'PASS: scout read, repro, unclear, approval and no overwrite'
         Write-Output 'PASS: folder and approval checks, drift, explicit cards, network and role fingerprints'
     } finally {
         $root=$oldRoot; $PSScriptRoot=$oldScript; $env:CODEX_WORKDIR=$oldWork; $env:CODEX_NETWORK=$oldNetwork; $env:CODEX_EFFORT=$oldEffort; $env:CODEX_REVIEW_EFFORT=$oldReviewEffort
@@ -326,4 +389,4 @@ if ($SelfTest) {
     }
     exit 0
 }
-try { Run } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 3 }
+try { if ($Mode -eq 'scout') { Scout } else { Run } } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 3 }
