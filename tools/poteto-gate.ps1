@@ -27,6 +27,32 @@ function Get-Text($Content) {
     return ((@($Content) | Where-Object { $_.type -eq 'text' } | ForEach-Object { $_.text }) -join "`n")
 }
 
+# A pstack update restores the user-only mark, and then launched chats cannot load these skills.
+$loopSkills = 'poteto-mode', 'how', 'why', 'interrogate', 'in-your-own-words', 'sharpen', 'tdd', 'architect', 'reframe', 'correct', 'blast-radius', 'unslop', 'no-comments'
+
+function Get-LockedSkills([string]$Root) {
+    $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+    $list = Join-Path $config 'plugins/installed_plugins.json'
+    if (-not (Test-Path -LiteralPath $list -PathType Leaf)) { return }
+    $entries = @((Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).plugins.'pstack@cursor-plugins')
+    $entry = @($entries | Where-Object { $_.projectPath -and [IO.Path]::GetFullPath($_.projectPath) -eq [IO.Path]::GetFullPath($Root) })
+    if ($entry.Count -eq 0) { $entry = @($entries | Where-Object { -not $_.projectPath }) }
+    if ($entry.Count -eq 0) { return }
+    foreach ($skill in $loopSkills) {
+        $file = Join-Path $entry[0].installPath "skills/$skill/SKILL.md"
+        if ((Test-Path -LiteralPath $file -PathType Leaf) -and (@(Get-Content -LiteralPath $file -TotalCount 12) -match '^disable-model-invocation:\s*true')) {
+            $script:skillsDir = Join-Path $entry[0].installPath 'skills'
+            $skill
+        }
+    }
+}
+
+# The unlock command is built from $loopSkills so the list lives in one place.
+function Get-UnlockCommand([string]$Names, [string]$SkillsDir) {
+    $list = ($Names -split ', ' | ForEach-Object { "'$_'" }) -join ','
+    return "$list | ForEach-Object { `$f = Join-Path '$SkillsDir' `"`$_/SKILL.md`"; (Get-Content `$f -Raw) -replace '(?m)^disable-model-invocation:\s*true\r?\n','' | Set-Content `$f -NoNewline }"
+}
+
 function Get-Verdict($Hook) {
     if ($Mode -eq 'Brief') {
         if ($null -eq $Hook.tool_input -or $null -eq $Hook.tool_input.prompt) { throw 'Missing prompt' }
@@ -56,6 +82,8 @@ function Get-Verdict($Hook) {
             }
             if (-not $found) { return "missing-row:$id" }
         }
+        $locked = @(try { Get-LockedSkills (Split-Path -Parent $common.Trim()) } catch { })
+        if ($locked.Count) { return "locked-skills:$($locked -join ', ')" }
         return 'valid-brief'
     }
     if ($Mode -ne 'Stop') { throw 'Mode is required' }
@@ -113,10 +141,12 @@ function Get-Verdict($Hook) {
 function Invoke-SelfTest {
     $root = Join-Path ([IO.Path]::GetTempPath()) ('poteto-' + [guid]::NewGuid().ToString('N'))
     $oldRoot = $env:CLAUDE_PROJECT_DIR
+    $oldConfig = $env:CLAUDE_CONFIG_DIR
     try {
         [void](New-Item -ItemType Directory -Path $root -Force)
         $env:CLAUDE_PROJECT_DIR = $root
         & git init -q $root
+        $env:CLAUDE_CONFIG_DIR = Join-Path $root 'claude'
         [void](New-Item -ItemType Directory -Path (Join-Path $root 'tools') -Force)
         $testScript = Join-Path $root 'tools/poteto-gate.ps1'
         Copy-Item -LiteralPath $PSCommandPath -Destination $testScript
@@ -137,6 +167,14 @@ function Invoke-SelfTest {
         function Json($Value) { return ($Value | ConvertTo-Json -Depth 20 -Compress) }
         $valid = "/pstack:poteto-mode`nYour first action is a Skill tool call with skill pstack:poteto-mode`nParent: director`nBuild with Codex`nYou are the item chat"
         Check 'valid brief' Brief (Json @{tool_input=@{prompt=$valid}}) 0
+        $install = Join-Path $root 'claude/plugins/pstack'
+        $skillFile = Join-Path $install 'skills/poteto-mode/SKILL.md'
+        [void](New-Item -ItemType Directory -Path (Split-Path -Parent $skillFile) -Force)
+        [IO.File]::WriteAllText((Join-Path $root 'claude/plugins/installed_plugins.json'), (Json @{plugins=@{'pstack@cursor-plugins'=@(@{projectPath=$root; installPath=$install})}}))
+        [IO.File]::WriteAllText($skillFile, "---`ndisable-model-invocation: true`n---`n")
+        Check 'locked skill warns' Brief (Json @{tool_input=@{prompt=$valid; cwd=$root}; cwd=$root}) 0 'user-only again'
+        [IO.File]::WriteAllText($skillFile, "---`nname: poteto-mode`n---`n")
+        Check 'unlocked skill is quiet' Brief (Json @{tool_input=@{prompt=$valid; cwd=$root}}) 0
         $template = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) '.coord/templates/subchat.md'))
         Check 'template brief' Brief (Json @{tool_input=@{prompt=$template}}) 0
         $named = $valid + ' for `Loop21-test-item`'
@@ -190,7 +228,7 @@ function Invoke-SelfTest {
         Check 'unrelated chat' Stop $stop 0
         Write-Output 'POTETO GATE SELFTEST PASS'
     }
-    finally { $env:CLAUDE_PROJECT_DIR = $oldRoot; Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { $env:CLAUDE_PROJECT_DIR = $oldRoot; $env:CLAUDE_CONFIG_DIR = $oldConfig; Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 if ($SelfTest) {
@@ -202,6 +240,7 @@ try {
     try { Write-GateLog "$verdict$(if ($LogOnly) { ' (log-only)' })" } catch { }
     if (-not $LogOnly -and $verdict -eq 'bad-brief') { Write-Warn $briefReason; exit 0 }
     if (-not $LogOnly -and $verdict -like 'missing-row:*') { Write-Warn "Missing STATUS or pending row for $($verdict.Substring(12)); add it before dispatch."; exit 0 }
+    if (-not $LogOnly -and $verdict -like 'locked-skills:*') { Write-Warn "pstack skills are user-only again ($($verdict.Substring(14))); a launched chat cannot load them. Before dispatch, give the user this command to run in PowerShell, and never run it yourself: $(Get-UnlockCommand $verdict.Substring(14) $script:skillsDir)"; exit 0 }
     if (-not $LogOnly -and $verdict -eq 'first-turn-missing') { [Console]::Error.WriteLine($fallback); exit 2 }
     exit 0
 }

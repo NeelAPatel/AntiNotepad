@@ -20,3 +20,4 @@ pstack 0.15.48 dropped its own "gates stay with the operator" sentence and its p
 2. Re-check the Codex-builds and Approve rules above against the new skill text.
 3. Edit the two user rule files (`~/.claude/rules/pstack-models.md`, `pstack-house-rules.md`), then refresh the mirror and the version in its README.
 4. Live check: a fresh item chat shows the Skill call, passes `tools/poteto-gate.ps1` and stops at Approve.
+5. An upgrade marks the skills "user only" again, so launched chats cannot load them. `tools/poteto-gate.ps1` warns at dispatch and prints the unlock command; the user (never a chat) runs it in PowerShell.
