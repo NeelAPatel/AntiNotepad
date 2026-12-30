@@ -24,7 +24,7 @@ Values are device-independent pixels unless stated otherwise. Use the named role
 - **New custom control:** declare it in Custom controls with its tokens and geometry.
 - **New screen:** add it to the walk in `product/AntiNotepad/SelfTest/Design.cs`.
 
-The shared selection and field controls follow these lab decisions: selection tint is .30 dark / .24 light; segment faces reserve strong-label width, have a 32 px face and 40 px hit height, and accept arrow keys. Other targets default to 32 px with 40 px opt-in. Focus rings appear for keyboard navigation with an 83 ms fade; text and number fields instead show a 2 px accent bottom line for mouse and keyboard focus. Hover washes use 83 ms in both directions. Disabled controls fade as a whole to .5 over 160 ms; text fields also retain a gray fill and muted text. Geometric marks use rounded strokes: 1 px is the target, to match Fluent icons (`docs/ui-checklist.md`), and the app draws 1.5 px until an approved item changes it; field Search and Dismiss use Fluent Regular drawings at 20 px.
+The shared selection and field controls follow these lab decisions: selection tint is .30 dark / .24 light; segment faces reserve strong-label width, have a 32 px face and 40 px hit height, and accept arrow keys. Other targets default to 32 px with 40 px opt-in. Focus rings appear for keyboard navigation with an 83 ms fade; text and number fields instead show a 2 px accent bottom line for mouse and keyboard focus. Hover washes use 83 ms in both directions. Disabled controls fade as a whole to .5 over 160 ms; text fields also retain a gray fill and muted text. Geometric marks use rounded strokes: 1 px, to match Fluent icons (`docs/ui-checklist.md`); field Search and Dismiss use Fluent Regular drawings at 20 px.
 
 `ButtonTokens.CornerGap` derives half the difference between the docked row and `ButtonTokens.Box`, clamped at zero, and is shared by top, bottom and Settings corner layout.
 
@@ -367,8 +367,6 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `ListTokens.ChoiceMinWidth` | `180` | `ListTokens.cs` |
 | `ListTokens.ChoiceTextInset` | `10` | `ListTokens.cs` |
 | `ListTokens.DisabledFill` | `.07` | `ListTokens.cs` |
-| `ListTokens.DisabledInk` | `.38` | `ListTokens.cs` |
-| `ListTokens.DisabledSecondary` | `.30` | `ListTokens.cs` |
 | `ListTokens.PopupMaxHeight` | `8 * RowHeight + 8` | `ListTokens.cs` |
 | `ListTokens.PopupOffset` | `4` | `ListTokens.cs` |
 | `ListTokens.PopupPadding` | `4` | `ListTokens.cs` |
@@ -383,9 +381,8 @@ The following names are generated from public constants in `Theme/*.cs` and regi
 | `Marks.ChevronUpData` | `"M4 10 L8 6 L12 10"` | `Marks.cs` |
 | `Marks.DashData` | `"M3.5 8 L12.5 8"` | `Marks.cs` |
 | `Marks.Size` | `16` | `Marks.cs` |
-| `Marks.Stroke` | `1.5` | `Marks.cs` |
+| `Marks.Stroke` | `1` | `Marks.cs` |
 | `Marks.TickData` | `"M3 8.5 L6.2 11.5 L13 4.5"` | `Marks.cs` |
-| `MenuTokens.DisabledInkAlpha` | `.62` | `MenuTokens.cs` |
 | `MenuTokens.Gap` | `10` | `MenuTokens.cs` |
 | `MenuTokens.HeroColumnsMinWidth` | `4 * HeroWidth + 3 * HeroDividerColumn` | `MenuTokens.cs` |
 | `MenuTokens.HeroDisabledOpacity` | `Paint.DisabledIcon` | `MenuTokens.cs` |

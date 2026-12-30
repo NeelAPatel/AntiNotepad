@@ -20,7 +20,6 @@ internal static class MenuTokens
     public const double SubmenuChevronOverlap = -4;
     public const double SubmenuHorizontalOffset = 2;
     public const double SubmenuVerticalOffset = -5;
-    public const double DisabledInkAlpha = .62;
     public const double HeroDisabledOpacity = Paint.DisabledIcon;
     public const double HeroColumnsMinWidth = 4 * HeroWidth + 3 * HeroDividerColumn;
 }

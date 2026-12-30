@@ -50,8 +50,8 @@ internal sealed class SliderField : StackPanel
             for (var i = 0; i < FieldTokens.TickCount; i++) { var line = new Avalonia.Controls.Shapes.Line { StartPoint = new Point(0, 0), EndPoint = new Point(0, FieldTokens.TickLength), Stroke = new SolidColorBrush(Contrast.EnsureOn(p.Muted, p.Surface, Contrast.Mark)), StrokeThickness = FieldTokens.FocusLine, StrokeLineCap = PenLineCap.Round }; _ticks.Add(line); canvas.Children.Add(line); var text = FieldChrome.Text((spec.Min + (spec.Max - spec.Min) * i / (FieldTokens.TickCount - 1)).ToString("0.##", CultureInfo.CurrentCulture), ControlContrast.Text(p.Muted, p.Surface), Typography.Small); _labels.Add(text); Canvas.SetTop(text, FieldTokens.TickLabelTop); canvas.Children.Add(text); }
             _rail.Children.Add(canvas);
         }
-        _rail.SizeChanged += (_, _) => Draw(); _rail.PointerEntered += (_, _) => Dot(FieldTokens.DotHover); _rail.PointerExited += (_, _) => { if (!_dragging) Dot(FieldTokens.DotRest); };
-        _rail.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(_rail).Properties.IsLeftButtonPressed) return; _dragging = true; FocusRing(false); _rail.Focus(); e.Pointer.Capture(_rail); Dot(FieldTokens.DotPressed, true); Move(e); e.Handled = true; };
+        _rail.SizeChanged += (_, _) => Draw(); _rail.PointerEntered += (_, _) => Dot(_dragging ? FieldTokens.DotPressed : FieldTokens.DotHover); _rail.PointerExited += (_, _) => Dot(FieldTokens.DotRest);
+        _rail.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(_rail).Properties.IsLeftButtonPressed) return; _dragging = true; FocusRing(false); _rail.Focus(); e.Pointer.Capture(_rail); Dot(FieldTokens.DotPressed); Move(e); e.Handled = true; };
         _rail.PointerMoved += (_, e) => { if (_dragging) Move(e); }; _rail.PointerReleased += (_, e) => { if (!_dragging) return; _dragging = false; e.Pointer.Capture(null); Dot(_rail.IsPointerOver ? FieldTokens.DotHover : FieldTokens.DotRest); }; _rail.PointerCaptureLost += (_, _) => { _dragging = false; Dot(_rail.IsPointerOver ? FieldTokens.DotHover : FieldTokens.DotRest); };
         _rail.GotFocus += (_, e) => FocusRing(e.NavigationMethod == NavigationMethod.Tab); _rail.LostFocus += (_, _) => FocusRing(false);
         _rail.KeyDown += (_, e) => { var n = _value; switch (e.Key) { case Key.Left: n -= spec.Step; break; case Key.Right: n += spec.Step; break; case Key.PageUp: n += spec.Step * 10; break; case Key.PageDown: n -= spec.Step * 10; break; case Key.Home: n = spec.Min; break; case Key.End: n = spec.Max; break; default: return; } Set(n); e.Handled = true; };
@@ -104,8 +104,8 @@ internal sealed class SliderField : StackPanel
         _dot.CornerRadius = new CornerRadius(Shape.Round(_size));
         _label.Text = _value.ToString("0.##", CultureInfo.CurrentCulture);
     }
-    /// <summary>Resizes the thumb dot with immediate pressed feedback.</summary>
-    private void Dot(double target, bool instant = false) { _dotAnim?.Cancel(); var from = _size; _dotAnim = Anim.Run(this, instant ? 0 : MotionTokens.Win11Faster, t => { _size = from + (target - from) * t; Draw(); }, easing: MotionTokens.Win11Enter); }
+    /// <summary>Fades the thumb dot from its current size.</summary>
+    private void Dot(double target, bool instant = false) { _dotAnim?.Cancel(); var from = _size; _dotAnim = Anim.Run(this, instant ? 0 : MotionTokens.HoverWash, t => { _size = from + (target - from) * t; Draw(); }, easing: MotionTokens.Win11Enter); }
     /// <summary>Fades the keyboard-only thumb focus ring.</summary>
     private void FocusRing(bool focus) { _focusAnim?.Cancel(); var from = _ring.Opacity; _focusAnim = Anim.Run(this, MotionTokens.Win11Faster, t => _ring.Opacity = from + ((focus ? 1 : 0) - from) * t, easing: MotionTokens.Win11Exit); }
     /// <summary>Fades the whole field when its effective enabled state changes.</summary>

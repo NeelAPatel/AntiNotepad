@@ -124,11 +124,11 @@ internal sealed class ChoiceField : Grid
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             {
-                _washAnimation?.Cancel();
                 Press(true);
             }
         }, RoutingStrategies.Tunnel, true);
-        AddHandler(PointerReleasedEvent, (_, _) => { _hover = IsPointerOver ? 1 : 0; Press(false); }, RoutingStrategies.Tunnel, true);
+        AddHandler(PointerReleasedEvent, (_, _) => Press(false), RoutingStrategies.Tunnel, true);
+        PointerCaptureLost += (_, _) => Press(false);
         PointerEntered += (_, _) => Hover(1);
         PointerExited += (_, _) => Hover(_forced == "Hover" ? 1 : 0);
         PropertyChanged += (_, e) =>
@@ -222,21 +222,23 @@ internal sealed class ChoiceField : Grid
             easing: MotionTokens.Win11Enter);
     }
 
-    /// <summary>Interpolates the hover wash in and out while leaving press immediate.</summary>
-    private void Hover(double target)
+    /// <summary>Interpolates the wash from its current on-screen level.</summary>
+    private void Hover(double target) => FadeWash(RowPaint.HoverAlpha(_palette) * target);
+
+    private void FadeWash(double target)
     {
         _washAnimation?.Cancel();
         var from = _hover;
         _washAnimation = Anim.Run(this, MotionTokens.HoverWash, t =>
         {
             _hover = from + (target - from) * t;
-            _wash.Background = RowPaint.Brush(_palette.Ink, RowPaint.HoverAlpha(_palette) * _hover);
+            _wash.Background = RowPaint.Brush(_palette.Ink, _hover);
         }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
     }
 
-    /// <summary>Applies or releases the immediate pressed wash.</summary>
-    private void Press(bool down) => _wash.Background = RowPaint.Brush(_palette.Ink,
-        down ? RowPaint.PressedAlpha(_palette) : RowPaint.HoverAlpha(_palette) * _hover);
+    /// <summary>Fades to the pressed or current pointer state.</summary>
+    private void Press(bool down) => FadeWash(down ? RowPaint.PressedAlpha(_palette)
+        : IsPointerOver || _forced == "Hover" ? RowPaint.HoverAlpha(_palette) : 0);
 
     /// <summary>Fades the accent line when focus enters or leaves by keyboard navigation.</summary>
     private void FadeLine(double target)

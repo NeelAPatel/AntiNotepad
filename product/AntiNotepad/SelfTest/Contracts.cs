@@ -423,10 +423,10 @@ internal static partial class SelfTest
                 "Dev copy: open each Settings dropdown and hover the selected option; both tint and wash stay visible."),
             new(
                 "list-menu-hover-timing",
-                "List and menu row washes share the 83 ms fade; the choice face keeps immediate press feedback.",
+                "List and menu row washes and choice face press feedback fade over 83 ms.",
                 "A40e-lists-menus",
-                controlsListsAndMenus,
-                "Dev copy: compare the 83 ms dropdown and menu row fades; field-face press feedback is immediate."),
+                () => { var rows = controlsListsAndMenus(); var choice = RunExistingCheck(ChoicePressFadeChecks, "choice press fade: "); return new ContractResult(rows.Passed && choice.Passed, rows.Detail + "; " + choice.Detail); },
+                "Dev copy: compare the 83 ms dropdown and menu row fades and press the choice face."),
             new(
                 "stock-menu-keyboard",
                 "The native flyout keeps Up, Down, Left, Right, and Escape menu navigation.",
@@ -451,6 +451,10 @@ internal static partial class SelfTest
                 "A40l-motion-teardown", () => RunExistingCheck(LookFadeRenderThrowChecks, "look fade failure: "), null),
             new("settings-closed-callbacks", "After Settings closes, posted focus and morph callbacks do nothing.",
                 "A40l-motion-teardown", () => RunExistingCheck(SettingsClosedCallbacksChecks, "Settings callback teardown: "), null),
+            new("press-frame-fades", "Press fades advance and reverse from their current frame.", "A50-ui-guideline-fixes", () => RunExistingCheck(PressFrameChecks, "press frames: "), null),
+            new("shared-mark-stroke", "Shared checks and chevrons use a 1 px stroke.", "A50-ui-guideline-fixes", () => { var toggles = controlsToggles(); var inputs = controlsInputs(); var rows = controlsListsAndMenus(); return new ContractResult(toggles.Passed && inputs.Passed && rows.Passed, toggles.Detail + "; " + inputs.Detail + "; " + rows.Detail); }, null),
+            new("disabled-row-opacity", "Disabled list and menu rows fade as a whole to .5.", "A50-ui-guideline-fixes", controlsListsAndMenus, null),
+            new("sidebar-gap-hit", "Sidebar gaps belong to the row above in normal and compact layouts.", "A50-ui-guideline-fixes", () => RunExistingCheck(SidebarGapChecks, "sidebar gap: "), null),
         ];
 
         var passed = 0;

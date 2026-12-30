@@ -29,7 +29,6 @@ internal static class RowPaint
     public static Color CheckInk(Palette p, bool hovered, bool pressed) =>
         Contrast.EnsureOn(p.Accent, Surface(p, true, hovered, pressed), Contrast.Mark);
 
-    public static Color TextInk(Palette p, bool enabled, bool selected = false, bool hovered = false, bool pressed = false) => enabled
-        ? ControlContrast.Text(p.Ink, Surface(p, selected, hovered, pressed))
-        : Contrast.Over(p.Ink, ListTokens.DisabledInk, p.Surface);
+    public static Color TextInk(Palette p, bool enabled, bool selected = false, bool hovered = false, bool pressed = false) =>
+        ControlContrast.Text(p.Ink, Surface(p, selected, enabled && hovered, enabled && pressed));
 }

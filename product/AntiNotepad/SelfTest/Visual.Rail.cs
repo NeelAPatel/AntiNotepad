@@ -19,6 +19,82 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
+    /// <summary>Checks actual Settings sidebar gap geometry and selection independently of rail paint.</summary>
+    private static bool SidebarGapChecks(out string report)
+    {
+        var errors = new List<string>();
+        using var fixture = new DataSafetyFixture();
+        var notes = new NotesSession(fixture.Store, fixture.Folder, fixture.Folder, null, _ => { });
+        var window = new SettingsWindow(fixture.Store.SettingsService, fixture.Pad, true, notes, devControls: true)
+        { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual };
+        var reduced = Anim.Reduced;
+        var driver = Anim.FrameDriverForTesting;
+        try
+        {
+            Anim.Reduced = true;
+            Anim.FrameDriverForTesting = null;
+            window.Show();
+            Thread.Sleep(40);
+            Dispatcher.UIThread.RunJobs();
+            var sidebar = ((Control)window.Content!).GetLogicalDescendants().OfType<SettingsSidebar>().Single();
+            foreach (var compact in new[] { false, true })
+            {
+                sidebar.Compact = compact;
+                window.UpdateLayout();
+                for (var i = 0; i < sidebar.Buttons.Count; i++)
+                {
+                    var button = sidebar.Buttons[i];
+                    var face = button.GetLogicalDescendants().OfType<Border>().First(b => b.Height == SettingsTokens.SidebarRow);
+                    var y = face.TranslatePoint(default, sidebar)!.Value.Y;
+                    if (Math.Abs(y - (SettingsSidebar.BarY(i) - (SettingsTokens.SidebarRow - SettingsTokens.BarHeight) / 2)) > .5)
+                        errors.Add($"face {i} moved, compact={compact}");
+                    sidebar.Selected = i;
+                    if (sidebar.Bar.RenderTransform is not TranslateTransform slide || Math.Abs(slide.Y - SettingsSidebar.BarY(i)) > .5)
+                        errors.Add($"bar {i} moved, compact={compact}");
+                    if (i == sidebar.Buttons.Count - 1) continue;
+                    var next = sidebar.Buttons[i + 1];
+                    var bottom = button.TranslatePoint(new Point(0, button.Bounds.Height), sidebar)!.Value.Y;
+                    var nextTop = next.TranslatePoint(default, sidebar)!.Value.Y;
+                    if (Math.Abs(bottom - nextTop) > .5) errors.Add($"buttons {i} do not touch, compact={compact}");
+                    var point = face.TranslatePoint(new Point(face.Bounds.Width / 2, face.Bounds.Height + SettingsTokens.SidebarGap / 2), window)!.Value;
+                    var hitClock = Stopwatch.StartNew();
+                    Visual? hit;
+                    do
+                    {
+                        hit = window.InputHitTest(point) as Visual;
+                        if (hit == button || (hit?.GetVisualAncestors().Contains(button) ?? false)) break;
+                        Thread.Sleep(16);
+                        Dispatcher.UIThread.RunJobs();
+                    } while (hitClock.ElapsedMilliseconds < 1000);
+                    if (hit != button && !(hit?.GetVisualAncestors().Contains(button) ?? false))
+                        errors.Add($"gap {i} misses row above, compact={compact}");
+                    else
+                    {
+                        sidebar.Selected = i + 1;
+                        var target = (InputElement)hit!;
+                        using var mouse = new Avalonia.Input.Pointer(19, PointerType.Mouse, true);
+                        target.RaiseEvent(new PointerPressedEventArgs(target, mouse, window, point, 0,
+                            new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None)
+                        { RoutedEvent = InputElement.PointerPressedEvent });
+                        target.RaiseEvent(new PointerReleasedEventArgs(target, mouse, window, point, 0,
+                            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left)
+                        { RoutedEvent = InputElement.PointerReleasedEvent });
+                        mouse.Capture(null);
+                        if (sidebar.Selected != i) errors.Add($"gap {i} click did not select, compact={compact}");
+                    }
+                }
+            }
+            report = errors.Count == 0 ? "ok" : string.Join("; ", errors);
+            return errors.Count == 0;
+        }
+        finally
+        {
+            Anim.Reduced = reduced;
+            Anim.FrameDriverForTesting = driver;
+            if (window.IsVisible) window.Close();
+        }
+    }
+
     /// <summary>Checks the visible sidebar's row spacing, rendered washes and exit transition.</summary>
     private static bool VisualRailChecks(out string report)
     {
@@ -52,7 +128,7 @@ internal static partial class SelfTest
                 return false;
             }
             var palette = fixture.Pad.CurrentPalette;
-            var positions = sidebar.Buttons.Select(b => b.TranslatePoint(default, sidebar)!.Value.Y).ToArray();
+            var positions = sidebar.Buttons.Select(b => b.GetLogicalDescendants().OfType<Border>().First(x => x.Height == SettingsTokens.SidebarRow).TranslatePoint(default, sidebar)!.Value.Y).ToArray();
             var gaps = positions.Zip(positions.Skip(1), (a, b) => b - a - SettingsTokens.SidebarRow).ToArray();
             if (gaps.Any(g => Math.Abs(g - SettingsTokens.SidebarGap) > .5)) errors.Add($"row gaps [{string.Join(",", gaps)}]: check SettingsTokens.SidebarGap and sidebar list spacing");
             var facePoint = face.TranslatePoint(new Point(face.Bounds.Width - 1, face.Bounds.Height / 2), button)!.Value;
@@ -72,6 +148,8 @@ internal static partial class SelfTest
             bool Within(Visual? hit, Visual ancestor) => hit == ancestor || (hit?.GetVisualAncestors().Contains(ancestor) ?? false);
             if (!Within(insideHit as Visual, button) || sidebar.Buttons.Any(b => Within(outsideHit as Visual, b)))
                 errors.Add("hit area invalid: check row button bounds, sidebar inset and hit-testable overlays");
+            sidebar.Compact = false;
+            window.UpdateLayout();
             var origin = face.TranslatePoint(default, root)!.Value;
             void Pointer(RoutedEvent ev)
             {

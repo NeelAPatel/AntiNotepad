@@ -20,6 +20,4 @@ internal static class ListTokens
     public const double RowIconColumn = 32;
     public const double CheckColumn = 24;
     public const double DisabledFill = .07;
-    public const double DisabledInk = .38;
-    public const double DisabledSecondary = .30;
 }

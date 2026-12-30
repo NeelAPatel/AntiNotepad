@@ -34,6 +34,8 @@ internal sealed class ListRow : Grid
     private readonly Palette _palette;
     private readonly TextBlock _label;
     private readonly Border _focus;
+    private Anim.Handle? _disabledAnimation;
+    private bool _selected;
 
     public RowHighlight Highlight { get; }
     public TextBlock Label => _label;
@@ -77,9 +79,7 @@ internal sealed class ListRow : Grid
             {
                 Text = spec.Secondary,
                 FontSize = Typography.Small,
-                Foreground = new SolidColorBrush(spec.Enabled
-                    ? palette.Muted
-                    : Contrast.Over(palette.Ink, ListTokens.DisabledSecondary, palette.Surface)),
+                Foreground = new SolidColorBrush(palette.Muted),
                 VerticalAlignment = VerticalAlignment.Center,
             });
         var labelColumn = hasIcon ? 1 : 0;
@@ -118,20 +118,31 @@ internal sealed class ListRow : Grid
         Highlight.StateChanged += ApplyState;
         Highlight.SetState(spec.Selected, spec.Hovered, spec.Pressed, spec.Enabled);
         if (spec.KeyboardHighlighted) _focus.BorderThickness = new Thickness(Shape.Thick);
+        Opacity = IsEffectivelyEnabled ? 1 : Paint.DisabledIcon;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property != IsEffectivelyEnabledProperty) return;
+            _disabledAnimation?.Cancel();
+            var from = Opacity;
+            var target = IsEffectivelyEnabled ? 1 : Paint.DisabledIcon;
+            Highlight.SetState(_selected, false, false, IsEffectivelyEnabled);
+            _disabledAnimation = Anim.Run(this, MotionTokens.PillFade, t => Opacity = from + (target - from) * t);
+        };
         AutomationProperties.SetName(this, spec.Label);
     }
 
     /// <summary>Sets the row's preview selection, pointer wash, and check mark.</summary>
     public void SetSelected(bool selected, bool hovered = false, bool pressed = false)
     {
-        Highlight.SetState(selected, hovered, pressed, IsEnabled);
+        Highlight.SetState(selected, hovered, pressed, IsEffectivelyEnabled);
     }
 
     /// <summary>Updates row content paint whenever the selector state changes.</summary>
     private void ApplyState(bool selected, bool hovered, bool pressed, bool enabled)
     {
+        _selected = selected;
         _label.Foreground = new SolidColorBrush(RowPaint.TextInk(_palette, enabled, selected, hovered, pressed));
-        Check.Stroke = new SolidColorBrush(RowPaint.CheckInk(_palette, hovered, pressed));
+        Check.Stroke = new SolidColorBrush(RowPaint.CheckInk(_palette, enabled && hovered, enabled && pressed));
         Check.Opacity = selected ? 1 : 0;
     }
 

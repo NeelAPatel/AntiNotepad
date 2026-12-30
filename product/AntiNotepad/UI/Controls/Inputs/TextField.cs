@@ -57,7 +57,8 @@ internal sealed class TextField : Grid
         AddHandler(PointerPressedEvent, (_, e) => { if (e.Source is Visual v && (v == _clear || _clear.IsVisualAncestorOf(v))) return; if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) Box.Focus(); }, RoutingStrategies.Tunnel, true);
         PointerEntered += (_, _) => SetHover(spec.ReadOnly || Box.IsFocused ? 0 : 1); PointerExited += (_, _) => SetHover(0);
         _clear.PointerEntered += (_, _) => SetClear(1); _clear.PointerExited += (_, _) => SetClear(0);
-        _clear.AddHandler(PointerPressedEvent, (_, e) => { if (e.GetCurrentPoint(_clear).Properties.IsLeftButtonPressed) SetClear(2, true); }, RoutingStrategies.Tunnel, true);
+        _clear.PointerCaptureLost += (_, _) => SetClear(_clear.IsPointerOver ? 1 : 0);
+        _clear.AddHandler(PointerPressedEvent, (_, e) => { if (e.GetCurrentPoint(_clear).Properties.IsLeftButtonPressed) SetClear(2); }, RoutingStrategies.Tunnel, true);
         _clear.AddHandler(PointerReleasedEvent, (_, _) => SetClear(_clear.IsPointerOver ? 1 : 0), RoutingStrategies.Tunnel, true);
         _clear.Click += (_, _) => { Value = ""; Box.Focus(); };
         PropertyChanged += (_, e) => { if (e.Property == IsEffectivelyEnabledProperty) Disabled(!IsEffectivelyEnabled); };
@@ -84,7 +85,7 @@ internal sealed class TextField : Grid
         }, easing: target > from ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
     }
 
-    /// <summary>Fades the clear cell independently and applies presses immediately.</summary>
+    /// <summary>Fades the clear cell independently from its current level.</summary>
     private void SetClear(double target, bool instant = false)
     {
         _clearAnim?.Cancel();
