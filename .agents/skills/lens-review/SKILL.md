@@ -35,6 +35,8 @@ signature or meaning changed (search with `rg`).
    script catch compile-time leaks; you check intent and runtime coupling).
 9. **Tests**: is each new promise covered by a `CONTRACTS` row or a small selftest check? Are test hooks kept out of product
    classes?
+10. **Visible changes**: if the diff changes what the user sees, go through `docs/ui-checklist.md` and test the report's
+    claims against the code. A check that applies but is missing from the report, or claimed without evidence, is a finding.
 
 ## Proof rule
 A finding counts only with evidence: a failing build or selftest, a short probe you ran (in `build/<ID-slug>-review`, deleted

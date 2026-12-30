@@ -75,6 +75,8 @@ Every Codex brief needs this table, and the user sees it in the launch preview b
 
 ## For Codex
 Role: <quick | terra | worker | director> (`docs/agents.md`), because <reason>. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
+- **Read first (links, not pasted text):** <rules; similar code as `file:line`; library names with exact versions; 1-3 docs URLs; past mistakes in `.coord/lessons.md` that apply>. Open these yourself and look up library details with Context7 or web search; never put project code or personal details in a search.
+- **Visible change** (delete this line if nothing visible changes): read `docs/ui-checklist.md` before building; in the report's "Checks run", list each check that applies as `pass`, `fail` or `not checked`, with evidence.
 - Build exactly the Plan's "After" lines for the Files above; no drive-by changes. If the Findings are wrong, stop and report that.
 - For app inputs, build into `build/<ID-slug>-check` with `AVALONIA_TELEMETRY_OPTOUT=1`, run `--selftest`, delete the folder. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task <ID-slug> -Offline`.
 - Never launch or kill AntiNotepad, never run `--quit`, never edit `.coord/STATUS.md` or this card. Offline checks only (no bash, ports, servers or browser). Codex runs no git itself; scripts it runs may run read-only git.

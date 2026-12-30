@@ -50,6 +50,7 @@ private static string Evaluate(string line)
 - No reformat-only commits: formatting is fixed on touch.
 
 ## Design values
+For any visible change, read `docs/ui-checklist.md` first: it holds the current answer for each look and motion rule.
 New radius, font, color, shadow, opacity, motion and timer values go in `Theme/` or `Motion/` tokens; the gate's Tokens step counts literals.
 - Restyle stock Avalonia controls with a `<Name>Style` resource file instead of a custom view.
 - A `<Name>Spec` record has `init` properties with token defaults and one static factory per variant.
@@ -81,7 +82,7 @@ Keep parts together when they share a lot of private state, or when neither can 
   - move the files and rename their namespaces;
   - fix every `using` line (C# resolves by namespace, not file path; the build gate catches any reference missed);
   - update the selftest LAYERS rules, which match namespaces, so the new sub-namespace stays under its parent's rule;
-  - update the code layout lines in `AGENTS.md`.
+  - update "Areas today" in `docs/architecture.md`.
 
 ## Planned splits (era two)
 Found 2026-10-29; each becomes an A item when the user confirms it.
