@@ -42,6 +42,38 @@ function Test-GateHead([string]$Root, [string]$Task, [string]$Tip, [string]$Repo
     @($files | Where-Object { $_ -cnotmatch $allowed -and $_ -cne '.coord/STATUS.md' }).Count -eq 0
 }
 
+function Assert-SelfTestResult([string]$Commit, [bool]$Exists, [int]$Code, [string[]]$Output, [string[]]$Stderr) {
+    if (-not $Exists) { throw "$Commit fails --selftest: missing executable" }
+    if ($Code -eq 0 -and @($Output | Where-Object { $_ -match '^SELFTEST PASS\s*$' }).Count) { return }
+    $marker = [Array]::IndexOf($Output, 'SELFTEST FAIL')
+    $details = @(if ($marker -ge 0 -and $marker + 1 -lt $Output.Count) { $Output[($marker + 1)..($Output.Count - 1)] | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } })
+    if ($details.Count) { $reason = ($details -join '; ') -replace '[\r\n]+', ' ' }
+    else {
+        $first = @($Stderr | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+        $diagnostic = if ($first.Count) { $first[0] -replace '[\r\n]+', ' ' } else { 'no failure details' }
+        $reason = "exit code $Code; $diagnostic"
+    }
+    throw "$Commit fails --selftest: $reason"
+}
+
+# Run the executable and carry its full failure summary into the preflight refusal.
+function Invoke-CommitSelfTest([string]$Commit, [string]$Exe, [string[]]$Arguments, [string]$WorkDir, [string]$Temp) {
+    Assert-SelfTestResult $Commit (Test-Path -LiteralPath $Exe -PathType Leaf) 0 @('SELFTEST PASS') @()
+    $logFile = Join-Path $Temp 'selftest.log'
+    $errFile = Join-Path $Temp 'selftest.err'
+    try {
+        $process = Start-Process -FilePath $Exe -ArgumentList $Arguments -WorkingDirectory $WorkDir -NoNewWindow -Wait `
+            -PassThru -RedirectStandardOutput $logFile -RedirectStandardError $errFile
+    } catch { throw "$Commit fails --selftest: process start failed: $($_.Exception.Message -replace '[\r\n]+', ' ')" }
+    $output = @(Get-Content -LiteralPath $logFile -ErrorAction SilentlyContinue)
+    $stderr = @(Get-Content -LiteralPath $errFile -ErrorAction SilentlyContinue)
+    if ($process.ExitCode -ne 0 -or @($output | Where-Object { $_ -match '^SELFTEST PASS\s*$' }).Count -eq 0) {
+        $output | Select-Object -Last 15 | Out-Host
+        $stderr | Out-Host
+        Assert-SelfTestResult $Commit $true $process.ExitCode $output $stderr
+    }
+}
+
 # Build each product-changing commit in an isolated detached worktree and remove it afterwards.
 function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
     $commits = @(Invoke-Git $Root @('rev-list', '--reverse', '--no-merges', "$Base..$Branch"))
@@ -101,16 +133,8 @@ function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {
             if ($LASTEXITCODE -ne 0) { throw "commit $short `"$subject`" does not build" }
             $env:ANTINOTEPAD_DATA = $data
             $exe = Join-Path $out 'AntiNotepad.exe'
-            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "commit $short `"$subject`" fails --selftest" }
-            # The exe is a GUI-subsystem program, so run it as a process with redirected output (as gate.ps1 does).
-            $logFile = Join-Path $temp 'selftest.log'
-            $process = Start-Process -FilePath $exe -ArgumentList '--selftest' -WorkingDirectory $out -NoNewWindow -Wait `
-                -PassThru -RedirectStandardOutput $logFile -RedirectStandardError (Join-Path $temp 'selftest.err')
-            $output = @(Get-Content -LiteralPath $logFile -ErrorAction SilentlyContinue)
-            if ($process.ExitCode -ne 0 -or @($output | Where-Object { $_ -match '^SELFTEST PASS\s*$' }).Count -eq 0) {
-                $output | Select-Object -Last 15 | Out-Host
-                throw "commit $short `"$subject`" fails --selftest"
-            }
+            $commitLabel = "commit $short `"$subject`""
+            Invoke-CommitSelfTest $commitLabel $exe @('--selftest') $out $temp
             $built++
         }
         if ($built -eq 0) { Write-Host "CHECK: all $skipped commit(s) skipped (loop-only)" }
@@ -171,7 +195,7 @@ if ($SelfTest) {
         [IO.File]::WriteAllText($cardPath, $card)
         Invoke-Git $fixture @('add', '.coord/tasks/T1-demo.md') | Out-Null
         Invoke-Git $fixture @('commit', '-qm', 'T1-demo: fixture') | Out-Null
-        function Run-Fixture([string]$body, [string]$status, [string]$review, [string]$subject = 'T1-demo: fixture', [string]$buildLine = '') {
+        function Run-Fixture([string]$body, [string]$status, [string]$review, [string]$subject = 'T1-demo: fixture', [string]$buildLine = '', [bool]$skipBuilds = $true) {
             [IO.File]::WriteAllText($cardPath, $body)
             [IO.File]::WriteAllText($statusPath, $status)
             [IO.File]::WriteAllText($reviewPath, $review)
@@ -180,10 +204,41 @@ if ($SelfTest) {
             if ($LASTEXITCODE -ne 0) { Invoke-Git $fixture @('commit', '-qm', $subject) | Out-Null }
             $tip = (Invoke-Git $fixture @('rev-parse', 'HEAD')) -join ''
             [IO.File]::WriteAllText($gatePath, "GATE: PASS`nHead: $tip`n$buildLine`n")
-            $result = @(& pwsh -NoProfile -File (Join-Path $fixture 'tools/merge-preflight.ps1') -Task T1-demo -Ready -SkipBuilds 2>&1)
+            $skip = @(); if ($skipBuilds) { $skip += '-SkipBuilds' }
+            $result = @(& pwsh -NoProfile -File (Join-Path $fixture 'tools/merge-preflight.ps1') -Task T1-demo -Ready @skip 2>&1)
             return [pscustomobject]@{ Output = ($result -join "`n"); Code = $LASTEXITCODE }
         }
         $status = '| T1-demo | x | Medium | Medium | accepted |'
+        $cases = @(
+            @{ Out = @('SELFTEST FAIL', 'contract first: bad', 'contract second: bad'); Err = @(); Code = 1; Exists = $true; Want = @('contract first: bad', 'contract second: bad') },
+            @{ Out = @('SELFTEST FAIL', 'contract early: bad') + @(1..20 | ForEach-Object { "detail $_" }); Err = @(); Code = 1; Exists = $true; Want = @('contract early: bad', 'detail 20') },
+            @{ Out = @(); Err = @('crash detail'); Code = 7; Exists = $true; Want = @('exit code 7', 'crash detail') },
+            @{ Out = @(); Err = @(); Code = 1; Exists = $true; Want = @('exit code 1', 'no failure details') },
+            @{ Out = @('other output'); Err = @(); Code = 0; Exists = $true; Want = @('exit code 0', 'no failure details') },
+            @{ Out = @(); Err = @(); Code = 0; Exists = $false; Want = @('missing executable') }
+        )
+        $fixtureScript = Join-Path $fixture 'tools/merge-preflight.ps1'
+        $originalScript = [IO.File]::ReadAllText($fixtureScript)
+        $casePath = Join-Path $temp 'case.xml'
+        $childScript = 'param($path) $case = Import-Clixml -LiteralPath $path; foreach ($line in $case.Out) { [Console]::Out.WriteLine($line) }; foreach ($line in $case.Err) { [Console]::Error.WriteLine($line) }; exit $case.Code'
+        $childPath = Join-Path $temp 'case.ps1'
+        [IO.File]::WriteAllText($childPath, $childScript)
+        foreach ($case in $cases) {
+            $case | Export-Clixml -LiteralPath $casePath
+            $injection = "function Test-CommitBuilds([string]`$Root, [string]`$Branch, [string]`$Task) {`n" +
+                "    `$case = Import-Clixml -LiteralPath '$($casePath.Replace("'", "''"))'`n" +
+                "    `$exe = if (`$case.Exists) { (Get-Process -Id `$PID).Path } else { Join-Path `$Root 'missing-selftest.exe' }`n" +
+                "    Invoke-CommitSelfTest 'commit test' `$exe @('-NoProfile', '-File', '`"$($childPath.Replace("'", "''"))`"', '`"$($casePath.Replace("'", "''"))`"') `$Root '$($temp.Replace("'", "''"))'`n    return`n"
+            $signature = 'function Test-CommitBuilds([string]$Root, [string]$Branch, [string]$Task) {'
+            $position = $originalScript.IndexOf($signature)
+            $fixtureText = $originalScript.Remove($position, $signature.Length).Insert($position, $injection)
+            [IO.File]::WriteAllText($fixtureScript, $fixtureText)
+            $r = Run-Fixture $card $status 'VERDICT: accept' 'T1-demo: fixture' '' $false
+            $filtered = @($r.Output -split "`n" | Where-Object { $_ -match '^- ' }) -join "`n"
+            if ($r.Code -eq 0) { throw 'refusal case unexpectedly passed' }
+            foreach ($want in $case.Want) { if (-not $filtered.Contains($want)) { throw "refusal case missing '$want': $filtered OUTPUT $($r.Output)" } }
+        }
+        [IO.File]::WriteAllText($fixtureScript, $originalScript)
         $r = Run-Fixture $card $status 'VERDICT: accept'
         if ($r.Code -ne 0 -or $r.Output -notmatch 'READY: T1-demo' -or $r.Output -notmatch '\[Loop Hub 77\]\(#local_abc123\)' -or $r.Output -notmatch 'builds skipped') { throw "ready fixture failed: $($r.Output)" }
         $r = Run-Fixture $card $status 'VERDICT: accept' 'T1-demo: fixture' 'Build: SKIP - loop-only'
@@ -229,7 +284,7 @@ if ($SelfTest) {
         $r = Run-Fixture ($card -replace 'Tier: Medium','Tier: High') $status 'VERDICT: accept'
         if ($r.Code -eq 0 -or $r.Output -notmatch 'design review') { throw "design fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123\n','') $status 'VERDICT: accept'
-        if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'Loop Hub 77') { throw "director fallback fixture failed: $($r.Output)" }
+        if ($r.Code -ne 0 -or $r.Output -cnotmatch '(?m)^WARN: No director owns this item prefix in \.coord/directors\.json\.$') { throw "director fallback fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123','Director: Loop Hub 77') $status 'VERDICT: accept'
         if ($r.Code -ne 0 -or $r.Output -notmatch 'WARN: Director link missing' -or $r.Output -notmatch 'In Loop Hub 77; ask Parent for the link') { throw "title-only director fixture failed: $($r.Output)" }
         $r = Run-Fixture ($card -replace 'Director: Loop Hub 77 local_abc123','Director: Loop Hub 76 local_abc123') $status 'VERDICT: accept'
