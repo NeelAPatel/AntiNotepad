@@ -1,5 +1,6 @@
 // Rendered Settings rail geometry, input and motion checks.
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using AntiNotepad.Model;
 using AntiNotepad.Motion;
@@ -157,7 +158,28 @@ internal static partial class SelfTest
                 args.RoutedEvent = ev;
                 button.RaiseEvent(args);
             }
-            void Pump(int milliseconds = 16) { Thread.Sleep(milliseconds); Dispatcher.UIThread.RunJobs(); }
+            var mediaType = typeof(AvaloniaObject).Assembly.GetType("Avalonia.Media.MediaContext");
+            var instance = mediaType?.GetProperty("Instance", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            var media = instance?.GetValue(null);
+            var clockField = mediaType?.GetField("_clock", BindingFlags.Instance | BindingFlags.NonPublic);
+            var animationClock = media is null ? null : clockField?.GetValue(media);
+            var pulse = animationClock?.GetType().GetMethod("Pulse", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, [typeof(TimeSpan)], null);
+            var missing = mediaType is null ? "MediaContext" : instance is null || media is null ? "MediaContext.Instance" :
+                clockField is null || animationClock is null ? "MediaContext._clock" : pulse is null ? "Pulse(TimeSpan)" : null;
+            if (missing is not null)
+            {
+                report = $"animation clock member missing: {missing}";
+                return false;
+            }
+            // Stay behind the real rendering clock so subsequent render pulses can advance normally.
+            var clockTime = TimeSpan.Zero;
+            void Pulse(double milliseconds) => pulse!.Invoke(animationClock, [clockTime + TimeSpan.FromMilliseconds(milliseconds)]);
+            void Settle()
+            {
+                Pulse(0);
+                Pulse(MotionTokens.Win11Faster + 1);
+                clockTime += TimeSpan.FromMilliseconds(MotionTokens.Win11Faster + 2);
+            }
             Color Pixel(string state, Color overlay)
             {
                 var x = (int)(origin.X + face.Bounds.Width - 12);
@@ -176,42 +198,31 @@ internal static partial class SelfTest
             }
             var rest = Pixel("rest", SettingsPaint.Wash(palette, false, false).Color);
             sidebar.Selected = 1;
-            for (var i = 0; i < 8; i++) Pump();
+            Settle();
             var selected = Pixel("selected", ((ISolidColorBrush)sidebar.Tints[1].Background!).Color);
             if (Math.Max(Math.Max(Math.Abs(selected.R - rest.R), Math.Abs(selected.G - rest.G)), Math.Max(Math.Abs(selected.B - rest.B), Math.Abs(selected.A - rest.A))) < 6)
                 errors.Add("selected pixel too close to rest: check sidebar selected tint and layer composition");
             sidebar.Selected = 0;
-            for (var i = 0; i < 8; i++) Pump();
+            Settle();
             Pointer(InputElement.PointerEnteredEvent);
-            for (var i = 0; i < 8; i++) Pump();
+            Settle();
             var hover = ((ISolidColorBrush)face.Background!).Color.A;
             Pixel("hover", SettingsPaint.Wash(palette, true, false).Color);
             Pointer(InputElement.PointerExitedEvent);
-            var clock = Stopwatch.StartNew();
-            var samples = new List<(long Time, byte Alpha)>();
-            var slowFrame = false;
-            while (clock.ElapsedMilliseconds < 1000)
+            var duration = MotionTokens.Win11Faster;
+            var sampleTimes = new[] { 0, duration / 2, duration - 5, duration };
+            var samples = new List<(double Time, byte Alpha)>();
+            foreach (var time in sampleTimes)
             {
-                Pump();
-                var elapsed = clock.ElapsedMilliseconds;
-                var alpha = ((ISolidColorBrush)face.Background!).Color.A;
-                var gap = samples.Count == 0 ? elapsed : elapsed - samples[^1].Time;
-                if (gap > 60)
-                {
-                    slowFrame = true;
-                    Console.WriteLine($"SLOW FRAME {gap} ms");
-                }
-                samples.Add((elapsed, alpha));
-                if (alpha == 0) break;
+                Pulse(time);
+                samples.Add((time, ((ISolidColorBrush)face.Background!).Color.A));
             }
-            Console.WriteLine("RAIL FADE [" + string.Join(", ", samples.Select(s => $"{s.Time}:{s.Alpha}")) + "]");
-            var increased = samples.Zip(samples.Skip(1), (a, b) => b.Alpha > a.Alpha).Any(ok => ok);
-            if (hover == 0 || samples.Count == 0 || (samples[0].Alpha == 0 && !slowFrame) || increased || samples[^1].Alpha != 0)
-                errors.Add("exit fade missing or invalid: check SettingsSidebar face Transitions and Win11Faster");
-            else if (!slowFrame && !samples.Any(s => s.Alpha > 0 && s.Alpha < hover))
-                errors.Add("exit fade intermediate missing: check SettingsSidebar face Transitions and Win11Faster");
-            else if (slowFrame && !samples.Any(s => s.Alpha > 0 && s.Alpha < hover))
-                Console.WriteLine("fade intermediate skipped by stall");
+            var sampleText = string.Join(", ", samples.Select(s => $"{s.Time:0.###}:{s.Alpha}"));
+            Console.WriteLine($"RAIL FADE [{sampleText}] IsPointerOver={button.IsPointerOver}");
+            if (hover == 0 || samples[0].Alpha != hover || samples[1].Alpha <= 0 || samples[1].Alpha >= hover ||
+                samples[2].Alpha == 0 || samples[3].Alpha != 0 ||
+                samples.Zip(samples.Skip(1), (a, b) => b.Alpha > a.Alpha).Any(increased => increased))
+                errors.Add($"exit fade missing or invalid [{sampleText}] IsPointerOver={button.IsPointerOver}: check SettingsSidebar face Transitions and Win11Faster");
             report = errors.Count == 0 ? "ok" : string.Join("; ", errors);
             return errors.Count == 0;
         }

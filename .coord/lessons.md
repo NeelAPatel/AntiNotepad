@@ -7,6 +7,8 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-30 | T32-selftest-flake | Build | plan | Codex | Findings | a wait-based fix could not work: Avalonia holds the animation clock until the frame is composed | - |
+| 2026-12-30 | T32-selftest-flake | Findings | env | user | Findings | Claude ran the 40-run repro and log search itself instead of Codex | planned: findings-offload |
 | 2026-12-30 | A50-ui-guideline-fixes | Check (review, 2 rounds) | test | codex-review | the card's scenarios | press, gap and release checks must send real pointer input, not set the state | - |
 | 2026-12-30 | A50-ui-guideline-fixes | Check (Codex use) | env | reviewer | build report | Codex gave no per-line checklist evidence and made no doc lookups although the card asked | - |
 | 2026-12-13 | A45-release-e2e | Check (design review) | test | design-review | card inventory list | a data fixture names every container it must fill | - |
@@ -37,6 +39,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-30 | T32-selftest-flake | Medium | 2 fix runs | 1 (sandbox could not download packages) | 0 (accepted) | - | - (nothing visible) | - |
 | 2026-12-30 | A50-ui-guideline-fixes | Medium | 2 review rework verdicts (tests only), accepted third | not recorded (final PASS) | test findings only, all fixed | - | 0 | - |
 | 2026-12-16 | Loop54-item-numbering | Medium | 13 build runs; 1 re-plan (version 2); 2 review rework verdicts | not recorded | 5 findings (v1), 1 major (v2, fixed, not re-reviewed) | - | 0 | - |
 | 2026-12-13 | A45-release-e2e | High | 4 fix rounds (r2 to r5) | 0 | 0 (accepted; 1 minor fixed) | 3 (2 fixed by r3, 1 wording) | 2 (steps 6 and 9; fixed) | - |

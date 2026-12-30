@@ -53,9 +53,7 @@
         "last": 32,
         "latest": "selftest-flake",
         "skip": [],
-        "working": [
-          "T32-selftest-flake"
-        ]
+        "working": []
       },
       "Loop": {
         "last": 54,
