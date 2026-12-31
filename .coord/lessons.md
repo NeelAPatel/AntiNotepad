@@ -7,6 +7,10 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2026-12-31 | A48-dev-exe-bare-launch | Build (two runs) | env | run result | - | two runs after a Files stop ended early with no blocker; next run treated as code | - |
+| 2026-12-31 | A48-dev-exe-bare-launch | Check (guard review) | code | codex-review | Plan review | a rename destination was not checked against the protected folders; recorded as a limit | - |
+| 2026-12-31 | A48-dev-exe-bare-launch | Build (step 3) | code | Claude | build run | no script had been run past the first check; `$Home` broke the installer | idea: build-run-runs-scripts |
+| 2026-12-31 | A48-dev-exe-bare-launch | Gate | code | gate | build run | format errors left in test code | idea: build-run-runs-scripts |
 | 2026-12-30 | Loop55-findings-offload | Build (run 1) | plan | Codex | Plan review | card did not say which steps are Claude's (`git worktree`) and pointed at a moved report | - |
 | 2026-12-30 | Loop55-findings-offload | Check (review) | code | codex-review | selftest | a failed scout left a worktree and brief; `-Repro` refused once a read brief existed | - |
 | 2026-12-30 | Loop55-findings-offload | Check (review) | plan | codex-review | Findings | scan inputs and the existing split threshold were missed; search callers of a rule before changing it | - |
@@ -42,6 +46,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-31 | A48-dev-exe-bare-launch | High | 2 fix runs | 1 (format) | guard review 1 major (limit) and 1 minor; code review 1 minor (fixed) | accept with follow-ups | 0 | - |
 | 2026-12-30 | Loop56-codex-sandbox-sdk-pin | Medium | 0 | 0 | 0 (accepted, no findings; plan review 3 majors before Approve) | - | 0 (none needed) | - |
 | 2026-12-30 | Loop55-findings-offload | Medium | 1 rework, 1 fix run; 1 build run stopped on a card fault | 0 | 4 majors (fix run accepted); later rule edits not reviewed | - | 0 (none needed) | - |
 | 2026-12-30 | T32-selftest-flake | Medium | 2 fix runs | 1 (sandbox could not download packages) | 0 (accepted) | - | - (nothing visible) | - |

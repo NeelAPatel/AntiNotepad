@@ -19,15 +19,26 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        if (args is ["--selftest"]) return SelfTest.Run();
+        if (args is ["--selftest"]) return SelfTest.Run(Start);
         if (args is ["--design-dump", var path]) return SelfTest.WriteDesignDump(path);
         var log = new RuntimeLog();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => log.Flush();
-        try { return RunApplication(args, log); }
+        var data = Environment.GetEnvironmentVariable(AppInfo.Env("DATA"));
+        var guard = AppInfo.IsDevBuild ? ProductionGuard.ForCurrentUser() : null;
+        try
+        {
+            return Start(args, AppInfo.IsDevBuild, data, () => guard!.CheckStartup(data),
+                StartupMessage.Show, a => RunApplication(a, log, data, guard));
+        }
         finally { log.Dispose(); }
     }
 
-    private static int RunApplication(string[] args, RuntimeLog log)
+    /// <summary>Runs startup effects only after the channel and location checks pass.</summary>
+    internal static int Start(string[] args, bool developer, string? data, Func<string?> validate,
+        Action<string> refuse, Func<string[], int> proceed) =>
+        ProductionGuard.Start(developer, data, validate, refuse, () => proceed(args));
+
+    private static int RunApplication(string[] args, RuntimeLog log, string? customDataFolder, ProductionGuard? productionGuard)
     {
         Environment.SetEnvironmentVariable("AVALONIA_TELEMETRY_OPTOUT", "1");
         // Any crash leaves its stack in the data folder's product log.
@@ -38,7 +49,6 @@ internal static class Program
 
         // A custom data folder (dev/test runs) gets its own instance. Slots are ignored without one.
         // Decided before --quit, so quitting a dev run never quits the real copy.
-        var customDataFolder = Environment.GetEnvironmentVariable(AppInfo.Env("DATA"));
         var usesCustomData = customDataFolder is { Length: > 0 };
         var slotName = usesCustomData ? AppInfo.SlotName : null;
         AppInfo.SetActiveSlotName(slotName);
@@ -99,7 +109,7 @@ internal static class Program
         // Solid windows need no GPU compositing: software rendering uses about 80 MB less memory.
         var softwareRendering = Environment.GetEnvironmentVariable(AppInfo.Env("RENDER")) is { } r ? r == "software" : settingsService.Current.Material == "solid";
         var launch = new AppLaunch(log, isDev, startHidden, startupNotice, softwareRendering, Attach);
-        var notesSession = new NotesSession(store, appHome, dataFolder, notesLocationError, log.Write);
+        var notesSession = new NotesSession(store, appHome, dataFolder, notesLocationError, log.Write, productionGuard);
         var builder = AppBuilder.Configure<App>(() => new App(launch, store, settingsService, notesSession)).UsePlatformDetect().LogToTrace()
             // UI-thread exceptions end the process before the handler above runs; log them on the way out too.
             .AfterSetup(_ => Dispatcher.UIThread.UnhandledException += (_, e) =>

@@ -6,6 +6,32 @@ using Microsoft.Win32;
 
 namespace AntiNotepad.Platform;
 
+/// <summary>Shows a startup refusal before the desktop framework is initialized.</summary>
+internal static class StartupMessage
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
+    private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
+
+    internal static void Show(string message) => MessageBox(IntPtr.Zero, message, AppInfo.Name, 0x10);
+}
+
+/// <summary>Creates a disposable junction for filesystem capability checks.</summary>
+internal static class TestJunction
+{
+    internal static void Create(string link, string target)
+    {
+        var command = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        command.ArgumentList.Add("/c");
+        command.ArgumentList.Add("mklink");
+        command.ArgumentList.Add("/J");
+        command.ArgumentList.Add(link);
+        command.ArgumentList.Add(target);
+        using var process = Process.Start(command) ?? throw new IOException("Could not start junction creation.");
+        process.WaitForExit();
+        if (process.ExitCode != 0) throw new IOException("Junction creation failed: " + process.StandardError.ReadToEnd());
+    }
+}
+
 /// <summary>Small Win32 helpers: clipboard listener, attention cues, run-at-login.</summary>
 internal static partial class DesktopPlatform
 {

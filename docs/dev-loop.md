@@ -23,19 +23,36 @@ asks, through `tools/install.ps1`. Dev work uses the separate repo scripts below
   copy launched from there can save notes where Explorer and the real app never see them. Dev work under `build/` is unaffected.
 - Preview safely: `pwsh -NoProfile -File tools/install.ps1 -DryRun`. This prints the plan without building, writing files,
   inspecting processes, accessing the registry or launching the app.
-- Install or upgrade: `pwsh -NoProfile -File tools/install.ps1`. It publishes Release, requests the installed copy to save and
-  quit with `--quit`, waits for exit, and moves the old install to a timestamped sibling backup before copying new files.
+- Install or upgrade: `pwsh -NoProfile -File tools/install.ps1`. It publishes a Production-marked Release and verifies the staged channel and selftest before requesting the installed copy to save and
+  quit. It verifies separate app-home and notes backups before moving the old install to a timestamped sibling backup and copying new files.
   It runs the installed `--selftest`, updates the Start menu shortcut `AntiNotepad`, preserves whether start with Windows is
   enabled while pointing an enabled entry at the installed exe, and starts the app. Any failure after the swap restores the
   old files; the old app is relaunched only if it was running before the upgrade. A failed first install removes its partial
-  files. A successful upgrade keeps only the latest previous-version backup beside the install. A quit timeout aborts
-  replacement; no force kill. The success message prints the notes folder from `%LOCALAPPDATA%\AntiNotepad\location.json`,
-  falling back to app home if the pointer cannot be read.
-- Installer rollback check: `pwsh -NoProfile -File tools/install.ps1 -InstallRoot <repo-build-folder> -TestFailSelfTest` runs
-  the publish and copy flow against a direct `build/A16-staged-upgrade-rollback-<suffix>` child, injects a selftest failure,
-  and must restore the fixture's old files. With `-InstallRoot`, the installer skips installed-process checks and `--quit`,
-  all Start menu shortcut and Run key access or changes, and app launch. This mode accepts no path outside that named build
-  child. It is for disposable repo fixtures only.
+  files. A successful upgrade keeps only the latest previous-version program backup; verified data backups are retained separately. A quit timeout aborts
+  replacement; no force kill. An unreadable or invalid notes pointer stops installation. See [build channels](build-channels.md) for backup paths, checks and recovery.
+- Installer rollback check: from the repo root, run the following in PowerShell. It creates unique, disposable fake install,
+  app-home, Documents and notes folders under `build/`, publishes, and injects an installed-selftest failure after the swap.
+  The expected installer exit code is 1; the final check must print `Rollback verified`. Keep the fixture and backup under
+  `build/` for inspection. Test mode skips installed-process checks, `--quit`, shortcut and Run key access, and app launch.
+
+  ```powershell
+  $suffix = [guid]::NewGuid().ToString('N')
+  $buildRoot = [IO.Path]::GetFullPath('build')
+  $installRoot = Join-Path $buildRoot "A16-staged-upgrade-rollback-$suffix"
+  $fixture = Join-Path $buildRoot "rollback-data-$suffix"
+  $appHome = Join-Path $fixture 'home'
+  $documents = Join-Path $fixture 'documents'
+  $notes = Join-Path $fixture 'notes'
+  New-Item -ItemType Directory -Path $installRoot, $appHome, $documents, $notes -Force | Out-Null
+  Set-Content -LiteralPath (Join-Path $installRoot 'AntiNotepad.exe') -Value 'old executable fixture'
+  Set-Content -LiteralPath (Join-Path $installRoot 'old.txt') -Value 'old files'
+  Set-Content -LiteralPath (Join-Path $notes 'note.txt') -Value 'fake note'
+  $pointer = Join-Path $appHome 'location.json'
+  @{ NotesFolder = $notes } | ConvertTo-Json | Set-Content -LiteralPath $pointer
+  pwsh -NoProfile -File tools/install.ps1 -InstallRoot $installRoot -TestAppHome $appHome -TestPointer $pointer -TestDocuments $documents -TestFailSelfTest
+  if ($LASTEXITCODE -ne 1 -or (Get-Content -Raw (Join-Path $installRoot 'old.txt')).Trim() -ne 'old files' -or (Get-Content -Raw (Join-Path $installRoot 'AntiNotepad.exe')).Trim() -ne 'old executable fixture') { throw 'Rollback check failed.' }
+  'Rollback verified'
+  ```
 - Publishing is framework-dependent to avoid shipping a duplicate runtime. The machine needs .NET 10; building needs the
   .NET 10 SDK. The installed exe and the Settings toggle always use the canonical install path for start with Windows.
 - Uninstall: `pwsh -NoProfile -File tools/uninstall.ps1`. It quits the installed copy, removes previous-install backups,
@@ -50,16 +67,14 @@ asks, through `tools/install.ps1`. Dev work uses the separate repo scripts below
   Preserve real data and the repo dev copy. Do not launch old binaries against real notes again.
 
 ## Dev copy
-- `pwsh -NoProfile -File tools/dev.ps1 [-Fresh]` or `bash tools/dev.sh [--fresh]` builds Debug into `build/dev` with the
-  compile-time property `AntiNotepadDev=true`, then launches that executable with `ANTINOTEPAD_DATA=<Documents>\AntiNotepadDevelopment\<label>`
+- `pwsh -NoProfile -File tools/dev.ps1 [-Fresh]` or `bash tools/dev.sh [--fresh]` builds Debug into `build/dev` as Developer, then launches that executable with `ANTINOTEPAD_DATA=<Documents>\AntiNotepadDevelopment\<label>`
   (absolute path, Documents from `MyDocuments`), `ANTINOTEPAD_SLOT=<Color>`, `ANTINOTEPAD_HOTKEY`, `ANTINOTEPAD_NEWNOTE_HOTKEY`, `ANTINOTEPAD_DEV=1` and `ANTINOTEPAD_SHOTS=build/shots`.
   Both routes share the same implementation. The dev build displays as `AntiNotepad (dev)` and uses its distinct dev icon.
 - The compile-time dev identity is separate from the runtime dev badge and dev-only UI. `AppInfo.IsDevBuild`,
   `AppInfo.DisplayName` and the selected `AppInfo.IconUri` follow the compile-time identity; stable `AppInfo.Name` remains
   `AntiNotepad`, even when the assembly's Product display name is `AntiNotepad (dev)`. The compile-time identity is independent
   of the runtime `ANTINOTEPAD_DEV=1` marker, which works with a custom data path to gate the dev badge and dev-only UI.
-- The dev script sets `AntiNotepadDev=true`; ordinary Debug/Release builds and the installed Release publish leave it unset
-  and retain the default `AntiNotepad` identity.
+- Unmarked Debug and Release builds are Developer builds; only the exact compile-time property `AntiNotepadChannel=production` marks Production. The installer and release packaging set and verify that mark. See [build channels](build-channels.md).
 - **Slots.** The main checkout always takes Blue, labeled `dev`. Each worktree's dev copy takes a color slot in the order
   Red, Green, Purple, Orange, Silver and never Blue (instance id `AntiNotepad-dev-<color>`, hotkeys Ctrl+Alt+Shift+1 to 6 and
   F1 to F6 in that color order). The launcher keeps its worktree's color if free, else the color it remembered

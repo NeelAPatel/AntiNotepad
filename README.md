@@ -94,7 +94,7 @@ dotnet build product/AntiNotepad -c Debug -o build/public-check
 .\build\public-check\AntiNotepad.exe --selftest
 ```
 
-For an isolated dev copy, run `pwsh -NoProfile -File tools/dev.ps1`. It builds and launches a separate dev instance with its own data; see [the dev loop](docs/dev-loop.md) before using it.
+An ordinary build is a Developer build and refuses a direct start without `ANTINOTEPAD_DATA`. Run `pwsh -NoProfile -File tools/dev.ps1` to build and launch an isolated dev copy; see [the dev loop](docs/dev-loop.md). The installer marks its build Production. A hand-built copy for daily use needs `-p:AntiNotepadChannel=production`; that mark makes it use the real Production identity and notes by default. See [build channels](docs/build-channels.md).
 
 ## Building with AI
 

@@ -6,10 +6,17 @@ namespace AntiNotepad;
 /// <summary>Disposable capability smoke: calculator, mode detection, timer parsing, store round trip. `AntiNotepad --selftest`.</summary>
 internal static partial class SelfTest
 {
-    public static int Run()
+    private static Func<string[], bool, string?, Func<string?>, Action<string>, Func<string[], int>, int> _start = null!;
+
+    public static int Run(Func<string[], bool, string?, Func<string?>, Action<string>, Func<string[], int>, int> start)
     {
+        _start = start;
         var failures = new List<string>();
         void Check(bool ok, string what) { if (!ok) failures.Add(what); }
+
+        Console.WriteLine($"CHANNEL: {(AppInfo.IsDevBuild ? "developer" : "production")}");
+        Check(AppInfo.IsDeveloperChannel(null) && AppInfo.IsDeveloperChannel("unknown")
+            && !AppInfo.IsDeveloperChannel("production"), "unmarked build is developer");
 
         var layerCheck = CheckLayers();
         foreach (var line in layerCheck.Lines) Console.WriteLine(line);

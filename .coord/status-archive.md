@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| A48-dev-exe-bare-launch | Developer builds cannot reach the real notes; install and release builds carry the Production mark; upgrade backs up notes first. Limits and standard in `docs/build-channels.md`. Card in `.coord/tasks/` | High | Small | done |
 | T32-selftest-flake | A failed merge check names the failing self-test; `visual-rail` steps the fade with a test clock; shortcut check cleanup. Card in `.coord/tasks/` | Medium | Small | done |
 | T31-visual-rail-no-frames | `visual-rail` selftest fails when the hover fade never starts. Fixed by T32-selftest-flake | Medium | Small | done |
 | A50-ui-guideline-fixes | Four controls follow the UI checklist: thinner marks, soft press, faded disabled rows, no sidebar gap. Card in `.coord/tasks/` | Medium | Small | done |

@@ -8,6 +8,209 @@ namespace AntiNotepad;
 
 internal static partial class SelfTest
 {
+    /// <summary>Exercises refusal ordering without creating an instance or opening real data.</summary>
+    private static bool DeveloperStartupChecks(out string report)
+    {
+        var failures = new List<string>();
+        foreach (var developer in new[] { false, true })
+            foreach (var data in new string?[] { null, "", " ", "safe" })
+                foreach (var args in new[] { "", "--hidden", "--quit" })
+                {
+                    var validate = 0;
+                    var effects = 0;
+                    var messages = 0;
+                    var argv = args.Length == 0 ? Array.Empty<string>() : new[] { args };
+                    var result = _start(argv, developer, data, () => { validate++; return null; },
+                        _ => messages++, passed => { if (!passed.SequenceEqual(argv)) failures.Add("arguments changed"); effects++; return 0; });
+                    var refused = developer && string.IsNullOrWhiteSpace(data);
+                    if (result != (refused ? 1 : 0) || effects != (refused ? 0 : 1)
+                        || messages != (refused ? 1 : 0) || validate != (developer && !refused ? 1 : 0))
+                        failures.Add($"{developer}/{data}/{args}");
+                }
+        report = failures.Count == 0 ? "startup decisions and side-effect ordering" : string.Join("; ", failures);
+        return failures.Count == 0;
+    }
+
+    /// <summary>Checks Production overlap, pointers and links using disposable roots only.</summary>
+    private static bool ProductionGuardChecks(out string report)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"antinotepad-guard-{Guid.NewGuid():N}");
+        var failures = new List<string>();
+        var aclNote = "access-denied ancestor checked";
+        void Check(bool passed, string name) { if (!passed) failures.Add(name); }
+        try
+        {
+            var home = Path.Combine(root, "production", "home");
+            var documents = Path.Combine(root, "documents");
+            var notes = Path.Combine(root, "production", "notes");
+            var data = Path.Combine(root, "development");
+            Directory.CreateDirectory(home);
+            Directory.CreateDirectory(notes);
+            Directory.CreateDirectory(data);
+            NotesLocation.WritePointer(home, notes);
+            var guard = new ProductionGuard(home, documents);
+            Check(guard.CheckStartup(null) is not null && guard.CheckStartup(" ") is not null, "missing data");
+            Check(guard.CheckStartup(data) is null, "separate data");
+            var defaultNotes = Path.Combine(documents, AppInfo.DataFolderName);
+            Directory.CreateDirectory(Path.Combine(defaultNotes, "child"));
+            Check(guard.CheckStartup(defaultNotes) is not null, "default notes folder");
+            Check(guard.CheckStartup(Path.Combine(defaultNotes, "child")) is not null, "default notes child");
+            Check(guard.CheckStartup(documents) is not null, "default notes parent");
+            Check(guard.CheckStartup(home) is not null, "home");
+            Check(guard.CheckStartup(Path.GetDirectoryName(home)) is not null, "parent");
+            Check(guard.CheckStartup(Path.Combine(notes, "missing")) is not null, "missing child");
+            Check(guard.CheckStartup(notes.ToUpperInvariant()) is not null, "case");
+            Check(guard.CheckStartup(Path.Combine(documents, "AntiNotepadDevelopment")) is null, "name prefix");
+            Check(guard.CheckChange(data, notes) is not null && guard.CheckChange(notes, data) is not null, "change source and target");
+            var store = new Store(data);
+            store.Load();
+            var session = new NotesSession(store, data, data, null, _ => { }, guard);
+            Check(!session.MoveNotes(notes, out _, out _), "move refuses Production");
+            var missing = Path.Combine(root, "missing-source");
+            var unavailable = new Store(missing, createDirectories: false);
+            unavailable.MarkUnavailable("unavailable");
+            var unavailableSession = new NotesSession(unavailable, data, missing, "unavailable", _ => { }, guard);
+            Check(!unavailableSession.UseFolderOnNextStart(notes, out _), "next start refuses Production");
+            NotesLocation.WritePointer(data, notes);
+            Check(guard.CheckStartup(data) is not null, "saved target");
+            File.Delete(Path.Combine(data, NotesLocation.PointerFileName));
+            File.WriteAllText(Path.Combine(home, NotesLocation.PointerFileName), "{bad");
+            Check(guard.CheckStartup(data) is not null, "unreadable pointer");
+            NotesLocation.WritePointer(home, notes);
+            var relative = Path.GetRelativePath(Environment.CurrentDirectory, data);
+            Check(guard.CheckStartup(relative) is null, "relative safe path");
+            Check(guard.CheckStartup(Path.GetRelativePath(Environment.CurrentDirectory, notes)) is not null, "relative Production path");
+            var blocked = Path.Combine(root, "not-directory");
+            File.WriteAllText(blocked, "file");
+            Check(guard.CheckStartup(Path.Combine(blocked, "child")) is not null, "unresolvable ancestor");
+            using (new FileStream(Path.Combine(home, NotesLocation.PointerFileName), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Check(guard.CheckStartup(data) is not null, "locked Production pointer");
+            NotesLocation.WritePointer(data, notes);
+            foreach (var arg in new[] { Array.Empty<string>(), new[] { "--hidden" }, new[] { "--quit" } })
+            {
+                var effects = 0;
+                var messages = 0;
+                var result = _start(arg, true, data, () => guard.CheckStartup(data), _ => messages++, _ => { effects++; return 0; });
+                Check(result == 1 && effects == 0 && messages == 1, "saved Production target stops startup effects " + string.Join(" ", arg));
+            }
+            File.Delete(Path.Combine(data, NotesLocation.PointerFileName));
+            NotesLocation.WritePointer(data, Path.Combine(root, "safe-target"));
+            using (new FileStream(Path.Combine(data, NotesLocation.PointerFileName), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Check(guard.CheckStartup(data) is not null, "locked Developer pointer");
+            File.Delete(Path.Combine(data, NotesLocation.PointerFileName));
+            var productionChild = Path.Combine(notes, "child");
+            Directory.CreateDirectory(productionChild);
+            var alias = Path.Combine(root, "production-alias");
+            TestJunction.Create(alias, notes);
+            bool Overlap(string? error) => error is not null && error.Contains("overlaps a Production folder", StringComparison.Ordinal);
+            Check(Overlap(guard.CheckStartup(alias)), "DATA junction resolves to Production");
+            var aliasChild = Path.Combine(alias, "child");
+            Check(Overlap(guard.CheckStartup(aliasChild)), "DATA under junction resolves to Production");
+            NotesLocation.WritePointer(data, aliasChild);
+            Check(Overlap(guard.CheckStartup(data)), "saved target under junction resolves to Production");
+            File.Delete(Path.Combine(data, NotesLocation.PointerFileName));
+            Check(Overlap(guard.CheckChange(data, aliasChild)), "change target under junction resolves to Production");
+            Directory.Delete(alias);
+
+            var deniedParent = Path.Combine(root, "denied-parent");
+            var denied = Path.Combine(deniedParent, "denied");
+            var deniedChild = Path.Combine(denied, "child");
+            Directory.CreateDirectory(deniedChild);
+            var deniedInfo = new DirectoryInfo(denied);
+            var parentInfo = new DirectoryInfo(deniedParent);
+            System.Security.AccessControl.DirectorySecurity? originalAcl = null;
+            System.Security.AccessControl.DirectorySecurity? originalParentAcl = null;
+            var aclApplied = false;
+            var parentAclApplied = false;
+            try
+            {
+                originalAcl = deniedInfo.GetAccessControl();
+                originalParentAcl = parentInfo.GetAccessControl();
+                var restrictedAcl = deniedInfo.GetAccessControl();
+                var identity = System.Security.Principal.WindowsIdentity.GetCurrent().User
+                    ?? throw new IOException("Cannot identify the current user for the access-denied check.");
+                restrictedAcl.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(identity,
+                    System.Security.AccessControl.FileSystemRights.ReadAttributes | System.Security.AccessControl.FileSystemRights.ListDirectory,
+                    System.Security.AccessControl.AccessControlType.Deny));
+                deniedInfo.SetAccessControl(restrictedAcl);
+                aclApplied = true;
+                var restrictedParentAcl = parentInfo.GetAccessControl();
+                restrictedParentAcl.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(identity,
+                    System.Security.AccessControl.FileSystemRights.ListDirectory,
+                    System.Security.AccessControl.AccessControlType.Deny));
+                parentInfo.SetAccessControl(restrictedParentAcl);
+                parentAclApplied = true;
+                var actuallyDenied = false;
+                try { _ = File.GetAttributes(denied); }
+                catch (UnauthorizedAccessException) { actuallyDenied = true; }
+                if (actuallyDenied) Check(guard.CheckStartup(deniedChild) is not null, "access-denied ancestor");
+                else aclNote = "not run: access-denied fixture remained readable";
+            }
+            catch (UnauthorizedAccessException) when (!parentAclApplied) { aclNote = "not run: cannot apply access-denied fixture ACL"; }
+            finally
+            {
+                try { if (parentAclApplied) parentInfo.SetAccessControl(originalParentAcl!); }
+                finally { if (aclApplied) deniedInfo.SetAccessControl(originalAcl!); }
+            }
+
+            var linkTarget = Path.Combine(root, "link-target");
+            Directory.CreateDirectory(linkTarget);
+            var link = Path.Combine(data, "junction");
+            TestJunction.Create(link, linkTarget);
+            Check(guard.CheckStartup(data) is not null, "junction in DATA");
+            Check(!session.MoveNotes(Path.Combine(root, "new"), out _, out _), "move refuses source junction");
+            Check(!unavailableSession.UseFolderOnNextStart(data, out _), "next start refuses target junction");
+            Directory.Delete(link);
+            var targetLink = Path.Combine(linkTarget, "junction");
+            Directory.Move(linkTarget, Path.Combine(root, "link-container"));
+            var container = Path.Combine(root, "link-container");
+            targetLink = Path.Combine(container, "junction");
+            TestJunction.Create(targetLink, data);
+            Check(!session.MoveNotes(container, out _, out _), "move refuses target junction");
+            var sourceUnavailable = new NotesSession(unavailable, data, container, "unavailable", _ => { }, guard);
+            Check(!sourceUnavailable.UseFolderOnNextStart(Path.Combine(root, "new"), out _), "next start refuses source junction");
+            NotesLocation.WritePointer(data, container);
+            Check(guard.CheckStartup(data) is not null, "saved target junction");
+            File.Delete(Path.Combine(data, NotesLocation.PointerFileName));
+            Directory.Delete(targetLink);
+            var file = Path.Combine(root, "link-file-target");
+            File.WriteAllText(file, "fixture");
+            var fileLink = Path.Combine(container, "file-link");
+            var fileLinkCreated = false;
+            try
+            {
+                File.CreateSymbolicLink(fileLink, file);
+                fileLinkCreated = true;
+            }
+            catch (UnauthorizedAccessException ex) { Console.WriteLine("not run: file symbolic link fixture: " + ex.Message); }
+            catch (IOException ex) { Console.WriteLine("not run: file symbolic link fixture: " + ex.Message); }
+            if (fileLinkCreated)
+            {
+                Check(guard.CheckStartup(container) is not null, "file link in DATA");
+                Check(!session.MoveNotes(container, out _, out _), "move refuses target file link");
+                Check(!sourceUnavailable.UseFolderOnNextStart(data, out _), "next start refuses source file link");
+                Check(!unavailableSession.UseFolderOnNextStart(container, out _), "next start refuses target file link");
+                var sourceStore = new Store(container);
+                sourceStore.Load();
+                var sourceSession = new NotesSession(sourceStore, data, container, null, _ => { }, guard);
+                Check(!sourceSession.MoveNotes(Path.Combine(root, "new"), out _, out _), "move refuses source file link");
+                NotesLocation.WritePointer(data, container);
+                Check(guard.CheckStartup(data) is not null, "saved target file link");
+                File.Delete(Path.Combine(data, NotesLocation.PointerFileName));
+                File.Delete(fileLink);
+            }
+            if (aclNote.StartsWith("not run:", StringComparison.Ordinal)) Console.WriteLine(aclNote);
+            report = failures.Count == 0 ? "separate paths, overlaps, missing tails and pointers; " + aclNote : string.Join("; ", failures.Append(aclNote));
+            return failures.Count == 0;
+        }
+        catch (Exception ex)
+        {
+            report = string.Join("; ", failures.Append(ex.Message));
+            return false;
+        }
+        finally { try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { } }
+    }
+
     private static bool RuntimeLogChecks(out string report)
     {
         var failures = new List<string>();
