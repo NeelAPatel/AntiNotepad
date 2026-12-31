@@ -120,17 +120,11 @@ internal sealed class ChoiceField : Grid
         Combo.Classes.CollectionChanged += (_, _) => Refresh();
         Combo.DropDownOpened += (_, _) => { Rotate(true); StylePopup(); FadePopup(); };
         Combo.DropDownClosed += (_, _) => Rotate(false);
-        AddHandler(PointerPressedEvent, (_, e) =>
+        _ = new PointerState(this, state =>
         {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            {
-                Press(true);
-            }
-        }, RoutingStrategies.Tunnel, true);
-        AddHandler(PointerReleasedEvent, (_, _) => Press(false), RoutingStrategies.Tunnel, true);
-        PointerCaptureLost += (_, _) => Press(false);
-        PointerEntered += (_, _) => Hover(1);
-        PointerExited += (_, _) => Hover(_forced == "Hover" ? 1 : 0);
+            if (state == PointerVisualState.Pressed) Press(true);
+            else Hover(state == PointerVisualState.Hover || _forced == "Hover" ? 1 : 0);
+        });
         PropertyChanged += (_, e) =>
         {
             if (e.Property == IsEffectivelyEnabledProperty) Disabled(!IsEffectivelyEnabled);

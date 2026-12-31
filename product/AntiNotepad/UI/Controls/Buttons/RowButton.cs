@@ -36,12 +36,8 @@ internal static class RowButton
             Template = new FuncControlTemplate<Button>((parent, _) => new ContentPresenter { Content = parent.Content })
         };
         AutomationProperties.SetName(button, name);
-        void Wash() => face.Background = SettingsPaint.Wash(p, button.IsEffectivelyEnabled && button.IsPointerOver,
-            button.IsEffectivelyEnabled && button.IsPointerOver && button.IsPressed);
-        button.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == InputElement.IsPointerOverProperty || e.Property == Button.IsPressedProperty || e.Property == InputElement.IsEffectivelyEnabledProperty) Wash();
-        };
+        _ = new PointerState(button, state => face.Background = SettingsPaint.Wash(p,
+            state is PointerVisualState.Hover or PointerVisualState.Pressed, state == PointerVisualState.Pressed));
         button.GotFocus += (_, e) => ring.Opacity = e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional ? 1 : 0;
         button.LostFocus += (_, _) => ring.Opacity = 0;
         return button;

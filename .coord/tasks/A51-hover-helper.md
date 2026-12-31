@@ -1,7 +1,7 @@
 # A51-hover-helper: one shared way to decide hover, press and disabled
 
 Tier: Medium · shared control behavior
-State: approved
+State: building
 Branch: `refactor/A51-hover-helper` in `.claude/worktrees/refactor/A51-hover-helper` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -25,6 +25,7 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
 - **Bug, shown headless on 59dd537b:** the toast action button (`product/AntiNotepad/UI/Controls/Dialogs/Toast.cs`, `Cell`) stays at the pressed shade after press, drag off, release, and shows only hover while held. Likely cause: `Wash()` runs in tunnel handlers, before `IsPressed` updates.
 - **Not stuck:** shared button, row button (all four cases); toast after hide, capture taken, remove and add. Native capture, hiding and on-screen motion are untested.
 - **Others (from code, not run):** each wires its own events and handles lost capture. Self-tests raise these events directly and read private paint methods and fields.
+- **Advisor, headless (relayed by the user, 2026-12-31):** off-on-capture-loss drops the highlight after every click (shared button, toast Undo). The new rule plus helper-owned keys passed click tests and four `HoverControlTests` in a throwaway copy; row button and gate not checked.
 - **Source:** `.coord/reports/A51-hover-helper-findings-run2.md`, `A51-hover-helper-repro-audit.md`, `A51-hover-helper-probe.txt`.
 
 ## Interview
@@ -39,7 +40,7 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
 - **After:** one helper decides rest, hover, pressed and disabled; the toast clears after a drag off.
   - 1. A guard test fails on new hover wiring under `UI/Controls`: it lists each permitted site by file and source line, fails on an unlisted line and on a listed line that is gone, so the list only shrinks. The two toast pause lines are permanent entries. A same-count swap must fail.
   - 2. Toast action shows the pressed shade while held and clears on drag off, in light and dark.
-  - 3. New `UI/Controls/PointerState.cs` reports the state from pointer events, `IsPointerOver`, `IsPressed` (tracked by itself where a control has none) and `IsEffectivelyEnabled`. It reports on every event it hears, even if the state looks unchanged, and an exit or capture-loss event means off even when the property did not change (existing self-tests raise bare events).
+  - 3. New `UI/Controls/PointerState.cs` reports the state from pointer events, `IsPointerOver`, `IsPressed` (tracked by itself where a control has none) and `IsEffectivelyEnabled`. It reports on every event it hears, even if the state looks unchanged. Exit means off. Capture loss clears the press, then hover follows `IsPointerOver` (a normal click ends in capture loss). Switched on for the shared button only, it also owns the Space and Enter press and clears it on key up, focus loss and disable.
   - 4. Shared button, row button, toast, toggle, segmented, chips, text field and clear, number stepper, slider, dropdown and rows use it. Each keeps its own paint, method names and timing.
   - 5. Headless pointer tests per moved control: release, drag off, capture loss, removal, parent disable, and where they apply keyboard press, hold-to-repeat and its stop, slider drag, selected plus hover, forced preview, mid-fade reversal. Plus one real pad journey (delete, press Undo, drag off); shared setup moves out of `DeleteUndoJourney`.
 - **Pstack:** how, tdd (toast), interrogate (Plan review), architect shapes in Findings. Skipped: why, reframe (nothing unclear).
@@ -47,7 +48,8 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
 - **Must not change:** looks except After 2, design hash, 83 ms hover and press, 160 ms disabled, focus ring, selected plus hover, forced preview states, keyboard press, hold-to-repeat, slider drag, toast pause, existing checks.
 - **Scope questions:** None.
 - **Failure rules:**
-  - A press or highlight stays after release, lost capture, removal or disable: it must clear.
+  - A press stays after release, lost capture, removal or disable, or a highlight stays with the pointer away: it must clear.
+  - Hover vanishes after a click with the pointer still on the control: it must stay.
   - Hold-to-repeat, slider drag or keyboard press stops working: they stay in their control.
   - An existing self-test goes red: fix the product code, never the check.
 - **Scenarios:** the pad journey and the toast test fail on today's code, then pass. Each other control's test is shown failing with that control's behavior deliberately broken, then passing.
@@ -57,7 +59,9 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
   | Run | Model:effort | Notes |
   |---|---|---|
   | Build | terra:medium | one run |
-  | Fix (max 2) | terra:high | only after a failure |
+  | Fix (max 2) | terra:high | used (r1, r2) |
+  | Slices r3 to r6 | terra:medium | one slice each, gate after each; next only when it passes |
+  | Slice retry | terra:high | only a failed slice; slice 1 failing again: stop, offer "toast fix only" |
   | Review | terra:medium | read-only |
 - **Needs from you:** the hand test.
 
@@ -89,14 +93,15 @@ Codex:
 
 ## Approve
 "Approved your plan" (user, 2026-12-31)
+Changed (user, 2026-12-31), verbatim: "Small slices. Rounds raised up to -r6: four runs, one slice each, Terra medium; Terra high only if a slice fails." With it: fix After 3 first; slices as in Steps; every moved control gets a click-and-stay test plus its plan tests.
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
 |---|---|---|---|---|---|
-| 1 | A | 1 | terra:medium | After 1: guard test with today's counts | Test passes; one added `PointerEntered` makes it fail |
-| 1 | A | 2 | terra:medium | After 2, 5: toast and pad journey tests, then shared setup | Both new tests fail on today's code |
-| 1 | A | 3 | terra:medium | After 3, 2: helper and toast | The two tests pass |
-| 1 | A | 4 | terra:medium | After 4, 5, 1: move the rest, add tests, lower counts | Tests fail with behavior broken, then pass; existing self-tests unchanged; `tools/gate.ps1 -Task A51-hover-helper -Offline` passes |
+| 1 | A | 1 | terra:medium | After 1, 2, 3, 5: slice 1, helper, shared button, row button, toast | Click-and-stay and plan tests seen failing, then pass; gate passes |
+| 2 | A | 2 | terra:medium | After 4, 5: slice 2, toggle, segmented, chips | Same |
+| 3 | A | 3 | terra:medium | After 4, 5: slice 3, text field and clear, number, slider | Same |
+| 4 | A | 4 | terra:medium | After 4, 5, 1: slice 4, dropdown (preview hover when disabled), rows, guard split lines, `toast-press-clears` | Same |
 
 ## For Codex
 Role: terra (`docs/agents.md`), because this is a build across shared controls. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files.
@@ -105,10 +110,17 @@ Role: terra (`docs/agents.md`), because this is a build across shared controls. 
 - Build only the After lines. Never edit an existing check's expectation, the card or STATUS. Never launch or kill AntiNotepad. Offline only.
 - **Order:** follow the Steps, run the gate and the lens review once, fix proven majors, rerun. Post [STEP n START] and [STEP n DONE].
 - **Done means:** the After lines hold, new tests pass and were seen failing, gate passes, build 0 warnings, `SELFTEST PASS`.
-- **Stop** if Findings are wrong, a change outside Files is needed, a scenario cannot run offline, or a third major fix is needed.
+- **Stop** if Findings are wrong, a change outside Files is needed, a scenario cannot run offline, or a third major fix is needed within one slice.
 
 Report `.coord/reports/A51-hover-helper.md`, short: summary; change list; behavior changes; out-of-scope files; deviations; contracts; lens review; checks run with fail-then-pass output; hand checks.
 
 ## Check
+Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs, one slice each, Terra medium; Terra high only if a slice fails." A retry that would need a round past -r6 is asked first.
+- Misses: Build (run 1) | cause `plan` | caught by Codex | should have: Plan review. "Never launch AntiNotepad" read as also banning the gate's `--selftest`; brief clarified, rerun at medium.
+- Misses: Build (run 2) | cause `code` | ended early, no blocker; fix 1/2 at terra high under the Approve yes.
+- Misses: Build (fix 1) | cause `code` | stopped on its third-major limit; Claude's check: gate then passed; its keyboard-press claim was not a change; `RowHighlight` lost its initial paint on attach (read from the diff, not run). Fix 2/2 at terra high.
+- Misses: Build (fix 2) | cause `plan` | one run over about 11 controls hit its third-major stop. Both automatic fix runs used; pointer state vs keyboard press had majors twice (`docs/stop-rules.md`): re-plan, ask the user. Tree not committed. Tests run by Claude: 6 of 7 pass, `SharedButtonShowsKeyboardPressAwayFromPointer` fails. Open: that; forced dropdown hover survives parent disable; guard misses split-line subscriptions; per-control tests; `toast-press-clears`.
+- r3 (slice 1, terra medium): both bugs fixed; Claude ran the gate: PASS, 10 tests. Slice failed on coverage (plan tests for the three controls not all written). Codex's own gate test step fails in its sandbox without `-m:1`. Retry r4 at terra high.
+- Briefs for the reruns: main checkout `.coord/tasks/A51-hover-helper-build2.md` and `-r1.md` (this chat could not write here until the user's "Yes, move it", 2026-12-31).
 
 ## Hand test

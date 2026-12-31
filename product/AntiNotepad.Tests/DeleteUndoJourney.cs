@@ -23,14 +23,10 @@ public class DeleteUndoJourney
     [AvaloniaFact]
     public void DeleteAndUndoRestoresNote()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "AntiNotepad-test-" + Guid.NewGuid().ToString("N"));
-        var oldReduced = Anim.Reduced;
-        var oldStrict = ControlContrast.Strict;
-        var oldBox = ButtonTokens.Box;
-        var oldLoad = Note.LoadBody;
-        var oldInvalidate = Note.InvalidateSearchBody;
-        using var log = new RuntimeLog();
-        var store = new Store(folder);
+        using var harness = new PadHarness();
+        var store = harness.Store;
+        var folder = harness.Folder;
+        var log = harness.Log;
         PadWindow? pad = null;
         try
         {
@@ -68,19 +64,11 @@ public class DeleteUndoJourney
         finally
         {
             pad?.Quit();
-            store.Flush();
-            log.Flush();
-            Anim.Reduced = oldReduced;
-            ControlContrast.Strict = oldStrict;
-            ButtonTokens.Box = oldBox;
-            Note.LoadBody = oldLoad;
-            Note.InvalidateSearchBody = oldInvalidate;
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
     }
 
     /// <summary>Clicks a button at its visible center through Avalonia's input system.</summary>
-    private static void Click(PadWindow pad, Button button)
+    internal static void Click(PadWindow pad, Button button)
     {
         var at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), pad)!.Value;
         pad.MouseMove(at);
@@ -91,7 +79,7 @@ public class DeleteUndoJourney
     }
 
     /// <summary>Pumps headless layout until the expected state appears or the deadline expires.</summary>
-    private static void WaitFor(Func<bool> condition)
+    internal static void WaitFor(Func<bool> condition)
     {
         var timer = Stopwatch.StartNew();
         while (!condition() && timer.Elapsed < TimeSpan.FromSeconds(5))

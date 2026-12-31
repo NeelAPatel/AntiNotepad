@@ -89,11 +89,7 @@ internal sealed class UiToggle : Grid
         Hit.VerticalContentAlignment = VerticalAlignment.Center;
         if (spec.Name is { } name) AutomationProperties.SetName(Hit, name);
         Children.Add(Hit);
-        Hit.PointerEntered += (_, _) => SetLevel(1);
-        Hit.PointerExited += (_, _) => SetLevel(0);
-        Hit.PointerCaptureLost += (_, _) => SetLevel(Hit.IsPointerOver ? 1 : 0);
-        Hit.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetLevel(2), RoutingStrategies.Tunnel, true);
-        Hit.AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetLevel(Hit.IsPointerOver ? 1 : 0), RoutingStrategies.Tunnel, true);
+        _ = new PointerState(Hit, state => SetLevel(state == PointerVisualState.Pressed ? 2 : state == PointerVisualState.Hover ? 1 : 0));
         Hit.Click += (_, _) => SetValue(!_value, true);
         Hit.GotFocus += (_, e) => { _keyboardFocus = e.NavigationMethod == NavigationMethod.Tab; SetFocus(); };
         Hit.LostFocus += (_, _) => { _keyboardFocus = false; SetFocus(); };

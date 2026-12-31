@@ -38,15 +38,8 @@ internal sealed class RowHighlight : Grid
         Children.Add(_wash);
         Children.Add(content);
         AttachedToVisualTree += AttachSelector;
-        PointerEntered += (_, _) => SetState(_selected, true, _pressed, _enabled);
-        PointerExited += (_, _) => SetState(_selected, false, false, _enabled);
-        AddHandler(InputElement.PointerPressedEvent, (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-                SetState(_selected, _hovered, true, _enabled);
-        }, RoutingStrategies.Tunnel, true);
-        AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetState(_selected, IsPointerOver, false, _enabled), RoutingStrategies.Tunnel, true);
-        AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => SetState(_selected, IsPointerOver, false, _enabled), RoutingStrategies.Tunnel, true);
+        _ = new PointerState(this, state => SetState(_selected, state is PointerVisualState.Hover or PointerVisualState.Pressed,
+            state == PointerVisualState.Pressed, state != PointerVisualState.Disabled));
     }
 
     /// <summary>Updates each paint layer from the selector or preview state.</summary>
@@ -84,18 +77,15 @@ internal sealed class RowHighlight : Grid
         var item = this.GetVisualAncestors().FirstOrDefault(_selectorItemType.IsInstanceOfType) as ListBoxItem;
         if (item is null) return;
         _wiredToItem = true;
-        void Sync() => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEffectivelyEnabled);
+        var current = item.IsPointerOver ? PointerVisualState.Hover : PointerVisualState.Rest;
+        void Sync() => SetState(item.IsSelected, current is PointerVisualState.Hover or PointerVisualState.Pressed,
+            current == PointerVisualState.Pressed, item.IsEffectivelyEnabled);
+        _ = new PointerState(item, state => { current = state; Sync(); });
         Sync();
         item.PropertyChanged += (_, change) =>
         {
-            if (change.Property == InputElement.IsPointerOverProperty
-                || change.Property == ListBoxItem.IsSelectedProperty
-                || change.Property == InputElement.IsEffectivelyEnabledProperty)
-                Sync();
+            if (change.Property == ListBoxItem.IsSelectedProperty) Sync();
         };
-        item.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, true, item.IsEffectivelyEnabled), RoutingStrategies.Tunnel, true);
-        item.AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEffectivelyEnabled), RoutingStrategies.Tunnel, true);
-        item.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => SetState(item.IsSelected, item.IsPointerOver, false, item.IsEffectivelyEnabled), RoutingStrategies.Tunnel, true);
     }
 
     /// <summary>Creates a border whose brush alpha, rather than brush opacity, carries the state.</summary>

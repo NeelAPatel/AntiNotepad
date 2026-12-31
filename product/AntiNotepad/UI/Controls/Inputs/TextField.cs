@@ -55,11 +55,8 @@ internal sealed class TextField : Grid
         Box.GotFocus += (_, _) => { SetHover(0); Refresh(); }; Box.LostFocus += (_, _) => { SetHover(IsPointerOver && !spec.ReadOnly ? 1 : 0); Refresh(); };
         Box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { _committed = Value; spec.Commit?.Invoke(Value); e.Handled = true; } else if (e.Key == Key.Escape) { Value = spec.Search ? "" : _committed; e.Handled = true; } };
         AddHandler(PointerPressedEvent, (_, e) => { if (e.Source is Visual v && (v == _clear || _clear.IsVisualAncestorOf(v))) return; if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) Box.Focus(); }, RoutingStrategies.Tunnel, true);
-        PointerEntered += (_, _) => SetHover(spec.ReadOnly || Box.IsFocused ? 0 : 1); PointerExited += (_, _) => SetHover(0);
-        _clear.PointerEntered += (_, _) => SetClear(1); _clear.PointerExited += (_, _) => SetClear(0);
-        _clear.PointerCaptureLost += (_, _) => SetClear(_clear.IsPointerOver ? 1 : 0);
-        _clear.AddHandler(PointerPressedEvent, (_, e) => { if (e.GetCurrentPoint(_clear).Properties.IsLeftButtonPressed) SetClear(2); }, RoutingStrategies.Tunnel, true);
-        _clear.AddHandler(PointerReleasedEvent, (_, _) => SetClear(_clear.IsPointerOver ? 1 : 0), RoutingStrategies.Tunnel, true);
+        _ = new PointerState(this, state => SetHover(!spec.ReadOnly && !Box.IsFocused && state is PointerVisualState.Hover or PointerVisualState.Pressed ? 1 : 0));
+        _ = new PointerState(_clear, state => SetClear(state == PointerVisualState.Pressed ? 2 : state == PointerVisualState.Hover ? 1 : 0));
         _clear.Click += (_, _) => { Value = ""; Box.Focus(); };
         PropertyChanged += (_, e) => { if (e.Property == IsEffectivelyEnabledProperty) Disabled(!IsEffectivelyEnabled); };
         Refresh();
