@@ -3,6 +3,8 @@
 Newest first. History before 2026-10-23 (overnight build log and write-up) is in git history and the tags `v0.1`,
 `antipad-v*` and `baseline/m8c-v1-compact`.
 
+- **2026-12-31 — Build channels:** Only the exact `AntiNotepadChannel=production` mark makes a Production build. Missing or other values are Developer; `prerelease` is reserved for future isolated Pre-release work. Install and stable release packaging mark and verify Production. See [build channels](build-channels.md).
+
 ## Locked choices (short list; detail and quotes below)
 1. Product: Windows 11 hotkey-summoned translucent scratchpad, Avalonia 12 + AvaloniaEdit 12 on .NET 10; show/hide speed first.
 2. Design changes are lab-first: the user approves the lab before the real change.
