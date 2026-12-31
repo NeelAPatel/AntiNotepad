@@ -1,7 +1,7 @@
 # A46a-test-project-trial: a separate test project drives the real pad with Avalonia.Headless and xUnit
 
 Tier: Medium · test regime
-State: approved
+State: checking
 Branch: `chore/A46a-test-project-trial` in `.claude/worktrees/chore/A46a-test-project-trial` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -98,7 +98,7 @@ None touched.
 
 ## For Codex
 Role: terra, because this is a normal build with offline tests. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files.
-- **Read first:** `docs/build-channels.md`; `.coord/research/test-project-trial.md` (working journey; it needed Skia with HarfBuzz or stub drawing); `product/AntiNotepad/SelfTest/UI.cs:28-80` (pad fixture); https://docs.avaloniaui.net/docs/testing/headless-xunit . SDK from `global.json`. Packages are already in the NuGet cache.
+- **Read first:** `docs/build-channels.md`; `.coord/research/test-project-trial.md` (working journey; it needed Skia with HarfBuzz or stub drawing); `product/AntiNotepad/SelfTest/UI.cs:28-80` (pad fixture); https://docs.avaloniaui.net/docs/testing/headless-xunit . SDK from `global.json`. Packages are already in the NuGet cache. Set `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` wherever the test builds or runs.
 - Temporary breaks: you may edit `DeleteCurrent` and `RestoreFromTrash` in `product/AntiNotepad/UI/PadWindow.Navigation.cs`, and the test files, only to prove the failure scenarios. Restore each; the final diff must not contain them.
 - Build exactly the After lines. Never launch or kill AntiNotepad. Offline checks only. Do not edit `release.yml`, this card or STATUS.
 - Done means: the Scenarios that run offline pass, the four failure outputs are in the report, gate passes with 0 warnings and `SELFTEST PASS`.
@@ -106,3 +106,8 @@ Role: terra, because this is a normal build with offline tests. The branch is ch
 - Post [STEP n START] and [STEP n DONE] as short updates. Run the `lens_reviewer` once and fix proven majors.
 Report `.coord/reports/A46a-test-project-trial.md`: summary, change list, behavior changes, out-of-scope files, deviations, lens review, checks run, hand checks.
 
+## Check
+- Gate on the user PC (not sandboxed), after -r1: PASS; build 0 warnings, SELFTEST PASS, Tests 1, Format, Scope.
+- Delete broken on purpose, rerun by the item chat: test fails (1 failed). Undo, zero tests and hang: Codex report only.
+- Codex review: rework (1 major Dependabot grouping, 1 minor Format). -r1 fixed both; no re-review. Dependabot `directories` and group order checked against GitHub docs (Context7).
+- Diff read before commit: nothing to remove. Fix runs: 1. GitHub gate: pending.
