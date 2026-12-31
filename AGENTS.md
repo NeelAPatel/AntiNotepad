@@ -8,7 +8,7 @@ Windows 11 hotkey-summoned translucent scratchpad; Avalonia 12 + AvaloniaEdit 12
 - Product code follows .claude/rules/coding.md; Codex reads docs/coding.md, which points there.
 - Visible design changes are lab-first; user approves the lab before implementation.
 - Never type into or stop the installed copy (%LOCALAPPDATA%/Programs/AntiNotepad, real data). Upgrade only on request with tools/install.ps1; dev uses tools/dev.ps1 or tools/dev.sh (docs/dev-loop.md).
-- Tests are small --selftest capability checks. Prefer first-party libraries; add maintained, documented dependencies only for a concrete need.
+- Tests include small --selftest capability checks and a separate headless xUnit project for input journeys. Prefer first-party libraries; add maintained, documented dependencies only for a concrete need.
 - Update .coord/STATUS.md at dispatch, milestone and completion; keep it minimal and link details.
 
 ## Roles and startup

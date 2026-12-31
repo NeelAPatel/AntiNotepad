@@ -74,7 +74,8 @@ function Invoke-CapturedProcess {
         [Parameter(Mandatory)][string[]]$Arguments,
         [Parameter(Mandatory)][string]$WorkingDirectory,
         [hashtable]$Environment = @{},
-        [string[]]$RemoveEnvironment = @()
+        [string[]]$RemoveEnvironment = @(),
+        [int]$TimeoutSeconds = 0
     )
 
     $startInfo = [Diagnostics.ProcessStartInfo]::new()
@@ -92,6 +93,11 @@ function Invoke-CapturedProcess {
     if ($null -eq $process) { throw "Could not start $FileName." }
     $stdoutTask = $process.StandardOutput.ReadToEndAsync()
     $stderrTask = $process.StandardError.ReadToEndAsync()
+    if ($TimeoutSeconds -gt 0 -and -not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        $process.Kill($true)
+        $process.WaitForExit()
+        throw "$FileName exceeded $TimeoutSeconds seconds and was killed."
+    }
     $process.WaitForExit()
     [pscustomobject]@{
         ExitCode = $process.ExitCode
@@ -296,7 +302,7 @@ try {
         } catch { Add-Step -Name 'Survival' -Status 'FAIL' -Summary $_.Exception.Message }
     }
     if ($script:loopOnly) {
-        foreach ($name in @('Build', 'Selftest', 'Seam', 'Tokens', 'Contract', 'Format')) { Add-Step -Name $name -Status 'SKIP' -Summary 'loop-only' }
+        foreach ($name in @('Build', 'Selftest', 'Tests', 'Seam', 'Tokens', 'Contract', 'Format')) { Add-Step -Name $name -Status 'SKIP' -Summary 'loop-only' }
     } else {
     try {
         Clear-BuildTarget -LiteralPath $script:buildPath
@@ -355,6 +361,32 @@ try {
     else {
         Add-Step -Name 'Selftest' -Status 'SKIP' -Summary 'build did not produce a runnable AntiNotepad.exe'
     }
+
+    try {
+        $testProject = Join-Path $script:repoRoot 'product/AntiNotepad.Tests/AntiNotepad.Tests.csproj'
+        $testOutput = Join-Path $script:buildPath 'tests'
+        $testExe = Join-Path $testOutput 'AntiNotepad.Tests.exe'
+        $testResult = Join-Path $testOutput 'results.xml'
+        $testBuildArgs = @('build', $testProject, '-c', 'Debug', '-o', $testOutput, '-p:UseSharedCompilation=false')
+        if ($Offline) { $testBuildArgs += '-p:NuGetAudit=false' }
+        $testEnv = @{ TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'; AVALONIA_TELEMETRY_OPTOUT = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0' }
+        $testBuild = Invoke-CapturedProcess -FileName 'dotnet' -Arguments $testBuildArgs -WorkingDirectory $script:repoRoot -Environment $testEnv
+        if ($testBuild.ExitCode -ne 0 -or (Get-CombinedOutput $testBuild) -notmatch '(?m)^\s*0 Warning\(s\)\s*$') { throw "Test build failed or had warnings: $(Get-CombinedOutput $testBuild)" }
+        if (-not (Test-Path -LiteralPath $testExe -PathType Leaf)) { throw 'Test program missing after build.' }
+        if (Test-Path -LiteralPath $testResult) { Remove-Item -LiteralPath $testResult -Force }
+        $testRun = Invoke-CapturedProcess -FileName $testExe -Arguments @('-xml', $testResult, '-failSkips') -WorkingDirectory $testOutput -Environment $testEnv -TimeoutSeconds 120
+        if (-not (Test-Path -LiteralPath $testResult -PathType Leaf)) { throw "Test result file missing; exit $($testRun.ExitCode). $(Get-CombinedOutput $testRun)" }
+        [xml]$results = Get-Content -LiteralPath $testResult -Raw
+        $assemblies = @($results.assemblies.assembly)
+        $total = 0; $failedTests = 0; $skippedTests = 0; $errors = 0
+        foreach ($assembly in $assemblies) {
+            $total += [int]$assembly.total; $failedTests += [int]$assembly.failed
+            $skippedTests += [int]$assembly.skipped; $errors += [int]$assembly.errors
+        }
+        if ($testRun.ExitCode -ne 0 -or $total -eq 0 -or $failedTests -ne 0 -or $skippedTests -ne 0 -or $errors -ne 0) { throw "Test run failed: exit $($testRun.ExitCode), total $total, failed $failedTests, skipped $skippedTests, errors $errors. $(Get-CombinedOutput $testRun)" }
+        Add-Step -Name 'Tests' -Status 'PASS' -Summary "$total test(s); exit $($testRun.ExitCode)"
+    }
+    catch { Add-Step -Name 'Tests' -Status 'FAIL' -Summary $_.Exception.Message }
 
     try {
         $seam = Invoke-CapturedProcess -FileName 'pwsh' -Arguments @('-NoProfile', '-File', $script:seamPath) -WorkingDirectory $script:repoRoot
@@ -427,11 +459,23 @@ try {
                     }
                     $touched[[IO.Path]::GetFullPath((Join-Path $script:repoRoot $file))] = $set
                 }
-                $formatArgs = @('format', $script:projectPath, '--verify-no-changes', '--verbosity', 'quiet', '--include') + $csFiles
-                $format = Invoke-CapturedProcess -FileName 'dotnet' -Arguments $formatArgs -WorkingDirectory $script:repoRoot
+                $formatOutput = @()
+                $formatFailures = [Collections.Generic.List[string]]::new()
+                $diagnosticPattern = '^(?<path>.+?\.cs)\((?<line>\d+),\d+\): (?:error|warning) (?<code>\S+): (?<msg>.*?)(?: \[.*\])?$'
+                foreach ($project in @($script:projectPath, (Join-Path $script:repoRoot 'product/AntiNotepad.Tests/AntiNotepad.Tests.csproj'))) {
+                    $projectFiles = @($csFiles | Where-Object { if ($project -eq $script:projectPath) { $_ -match '^product/AntiNotepad/' } else { $_ -match '^product/AntiNotepad.Tests/' } })
+                    if ($projectFiles.Count -eq 0) { continue }
+                    $formatArgs = @('format', $project, '--verify-no-changes', '--verbosity', 'quiet', '--include') + $projectFiles
+                    $format = Invoke-CapturedProcess -FileName 'dotnet' -Arguments $formatArgs -WorkingDirectory $script:repoRoot -Environment @{ TESTINGPLATFORM_TELEMETRY_OPTOUT = '1' }
+                    $projectOutput = @(Get-OutputLines (Get-CombinedOutput $format))
+                    if ($format.ExitCode -ne 0 -and @($projectOutput | Where-Object { $_ -match $diagnosticPattern }).Count -eq 0) {
+                        $formatFailures.Add("dotnet format failed without diagnostics for $project (exit $($format.ExitCode)).")
+                    }
+                    $formatOutput += $projectOutput
+                }
                 $new = [Collections.Generic.List[string]]::new(); $old = 0
-                foreach ($line in (Get-OutputLines (Get-CombinedOutput $format))) {
-                    $m = [regex]::Match($line, '^(?<path>.+?\.cs)\((?<line>\d+),\d+\): (?:error|warning) (?<code>\S+): (?<msg>.*?)(?: \[.*\])?$')
+                foreach ($line in $formatOutput) {
+                    $m = [regex]::Match($line, $diagnosticPattern)
                     if (-not $m.Success) { continue }
                     $path = [IO.Path]::GetFullPath($m.Groups['path'].Value)
                     $lineNo = [int]$m.Groups['line'].Value
@@ -445,6 +489,9 @@ try {
                 }
                 if ($new.Count -gt 0) {
                     Add-Step -Name 'Format' -Status 'FAIL' -Summary "$($new.Count) format problem(s) on changed lines (fix: dotnet format --include <file>); $old older one(s) ignored" -Lines @($new | Select-Object -First 40)
+                }
+                elseif ($formatFailures.Count -gt 0) {
+                    Add-Step -Name 'Format' -Status 'WARN' -Summary 'format check could not run' -Lines @($formatFailures)
                 }
                 else {
                     Add-Step -Name 'Format' -Status 'PASS' -Summary "$($csFiles.Count) changed C# file(s), no format problems on changed lines; $old older one(s) ignored"

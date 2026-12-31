@@ -11,10 +11,6 @@
     {
       "role": "Roadmap Hub",
       "number": 3
-    },
-    {
-      "role": "PStack Manager",
-      "number": null
     }
   ],
   "eras": {
@@ -38,9 +34,7 @@
         "skip": [
           60
         ],
-        "working": [
-          "A46a-test-project-trial"
-        ]
+        "working": []
       },
       "D": {
         "last": 15,

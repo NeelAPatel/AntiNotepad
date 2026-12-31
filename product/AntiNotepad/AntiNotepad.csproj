@@ -19,6 +19,7 @@
     <Product>$(AppName) (dev)</Product>
     <ApplicationIcon>antinotepad-dev.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="AntiNotepad.Tests" /></ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="AppName">
       <Value>$(AppName)</Value>
