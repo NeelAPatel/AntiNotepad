@@ -1,7 +1,7 @@
 # A46a-test-project-trial: a separate test project drives the real pad with Avalonia.Headless and xUnit
 
 Tier: Medium · test regime
-State: hand test
+State: accepted
 Branch: `chore/A46a-test-project-trial` in `.claude/worktrees/chore/A46a-test-project-trial` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -109,12 +109,15 @@ Report `.coord/reports/A46a-test-project-trial.md`: summary, change list, behavi
 ## Check
 - Gate on the user PC (not sandboxed), after -r1: PASS; build 0 warnings, SELFTEST PASS, Tests 1, Format, Scope.
 - Delete broken on purpose, rerun by the item chat: test fails (1 failed). Undo, zero tests and hang: Codex report only.
-- Codex review: rework (1 major Dependabot grouping, 1 minor Format). -r1 fixed both; no re-review. Dependabot `directories` and group order checked against GitHub docs (Context7).
+- Codex review: rework (1 major Dependabot grouping, 1 minor Format). -r1 fixed both; re-reviewed below. Dependabot `directories` and group order checked against GitHub docs (Context7).
 - Diff read before commit: nothing to remove. Fix runs: 1. GitHub gate: PASS, Tests 1, run 53010003274 on 9a59bc71.
 
 - Codex use check: no warnings (no output, exit 0).
 - Within plan: all After lines. Justified: third_party/AvaloniaEdit added to Dependabot so Avalonia versions move together (-r1).
-- Tidy: commits kept, each with one purpose; no lab or debug code. Verdict: accepted.
+- Tidy: commits kept, each with one purpose; no lab or debug code. 
+
+- Codex re-review of -r1: VERDICT: accept, no findings.
+Verdict: accepted
 
 ## Hand test
 Ran the gate command from the item worktree (nothing visible to check). "Passed" (user, 2026-12-31).
