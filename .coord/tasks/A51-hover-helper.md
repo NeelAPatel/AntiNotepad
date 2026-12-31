@@ -85,6 +85,7 @@ Codex:
 - `product/AntiNotepad.Tests/DeleteUndoJourney.cs`
 - `product/AntiNotepad.Tests/HoverJourney.cs`
 - `product/AntiNotepad.Tests/HoverControlTests.cs`
+- `product/AntiNotepad.Tests/HoverControlTests.Toggles.cs`
 - `product/AntiNotepad.Tests/HoverWiringGuard.cs`
 - `tools/playground/a51-hover-lab.html`
 
@@ -126,6 +127,9 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - Row fade test fixed (Claude, the user's one allowed edit): fails with the `SettingsItem` face fade removed (`Actual: 0.1098`), restored; 34/34 three times. Gate: FAIL, only Format on `HoverControlTests.cs:432` (whitespace). Stopped per the user: nothing committed, slice 2 not started.
 - For the final review, never seen failing: removal while pressed (all three); disable latch on keyboard press; row and toast keyboard cases; row tint with hover.
 - Hand check: move on and off a Settings row quickly, light and dark; the highlight fades fully in and out.
+- r5 (slice 2, terra medium): failed. 52 tests pass; `UiToggle.SetLevel` now clears hover/press paint on disable (seen failing first). Gate FAIL: Contract only, `HoverControlTests.cs` over 600 lines. Most slice 2 scenarios lack their own fail proof. Uncommitted; slice 3 not started. A high retry here would push slice 4 past -r7: asked the user.
+- Slice 2 finished (Claude, user: "Yes, you do it" to splitting the test file and running the fail proofs): toggle-family tests moved to `HoverControlTests.Toggles.cs`, assertions unchanged. Each failed with its behavior broken in `PointerState.cs` or the control, then restored: click-and-stay, capture loss, release, drag off, removal (broken by ignoring updates once removed; removing only the detach handler stays green, other events also clear), parent disable, keyboard, selected plus hover, preview hover and pressed, no fade.
+- Gap: `ToggleFamilyReversesFadeFromCurrentPaint` stays green when a reversed fade jumps (it reads paint before any new frame, and 0.06 tolerance is about the whole wash). Fix in slice 4 (Codex), shown failing with the jump.
 - Briefs for the reruns: main checkout `.coord/tasks/A51-hover-helper-build2.md` and `-r1.md` (this chat could not write here until the user's "Yes, move it", 2026-12-31).
 
 ## Hand test

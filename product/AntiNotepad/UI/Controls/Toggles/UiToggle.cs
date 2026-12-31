@@ -141,7 +141,6 @@ internal sealed class UiToggle : Grid
 
     private void SetLevel(double target, bool instant = false)
     {
-        if (!IsEffectivelyEnabled) return;
         var fromWash = _washLevel;
         _washFade?.Cancel();
         _washFade = Anim.Run(this, instant ? 0 : MotionTokens.HoverWash, t =>

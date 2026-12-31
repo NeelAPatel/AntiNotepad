@@ -19,7 +19,7 @@ using Xunit;
 namespace AntiNotepad.Tests;
 
 /// <summary>Checks the action cell while held and after a drag away.</summary>
-public class HoverControlTests
+public partial class HoverControlTests
 {
     [AvaloniaTheory]
     [InlineData("shared")]
@@ -446,4 +446,13 @@ public class HoverControlTests
         finally { window.Close(); }
     }
 
+    private static void AssertPaintClose((Color Color, double Opacity, double FaceOpacity) expected, (Color Color, double Opacity, double FaceOpacity) actual, double tolerance = 0.005)
+    {
+        Assert.InRange(Math.Abs(expected.Color.A / 255.0 * expected.Opacity - actual.Color.A / 255.0 * actual.Opacity), 0, tolerance);
+        Assert.InRange(Math.Abs(expected.Color.R - actual.Color.R) / 255.0, 0, tolerance);
+        Assert.InRange(Math.Abs(expected.Color.G - actual.Color.G) / 255.0, 0, tolerance);
+        Assert.InRange(Math.Abs(expected.Color.B - actual.Color.B) / 255.0, 0, tolerance);
+    }
+
 }
+
