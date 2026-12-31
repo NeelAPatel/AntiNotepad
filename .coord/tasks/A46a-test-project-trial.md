@@ -22,7 +22,7 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
 - **Teaching (user, 2026-12-28):** the user is new to testing at this scale; explain choices plainly with an example.
 
 ## Findings
-- **Headless probe (2026-12-31): works.** Throwaway program built from a copy of dev in the session scratch folder; source kept in `.coord/research/test-project-trial.md`. Package `Avalonia.Headless` 12.1.4 from nuget.org. Disposable notes folder; installed copy untouched.
+- **Headless probe (2026-12-31): works.** Throwaway program built from a copy of dev in the session scratch folder; source kept in `.coord/reports/A46a-test-project-trial-probe.md`. Package `Avalonia.Headless` 12.1.4 from nuget.org. Disposable notes folder; installed copy untouched.
   - The real `PadWindow` opened with no screen (stub and Skia drawing), no app change beyond test access to internal types (`InternalsVisibleTo`).
   - A headless pointer click on Delete moved the note to trash; a click on Undo restored it; reloaded files matched.
   - Delete broken on purpose: nothing was deleted and no Undo appeared. Undo broken on purpose: the note stayed in trash.
@@ -98,7 +98,7 @@ None touched.
 
 ## For Codex
 Role: terra, because this is a normal build with offline tests. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files.
-- **Read first:** `docs/build-channels.md`; `.coord/research/test-project-trial.md` (working journey; it needed Skia with HarfBuzz or stub drawing); `product/AntiNotepad/SelfTest/UI.cs:28-80` (pad fixture); https://docs.avaloniaui.net/docs/testing/headless-xunit . SDK from `global.json`. Packages are already in the NuGet cache. Set `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` wherever the test builds or runs.
+- **Read first:** `docs/build-channels.md`; `.coord/reports/A46a-test-project-trial-probe.md` (working journey; it needed Skia with HarfBuzz or stub drawing); `product/AntiNotepad/SelfTest/UI.cs:28-80` (pad fixture); https://docs.avaloniaui.net/docs/testing/headless-xunit . SDK from `global.json`. Packages are already in the NuGet cache. Set `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` wherever the test builds or runs.
 - Temporary breaks: you may edit `DeleteCurrent` and `RestoreFromTrash` in `product/AntiNotepad/UI/PadWindow.Navigation.cs`, and the test files, only to prove the failure scenarios. Restore each; the final diff must not contain them.
 - Build exactly the After lines. Never launch or kill AntiNotepad. Offline checks only. Do not edit `release.yml`, this card or STATUS.
 - Done means: the Scenarios that run offline pass, the four failure outputs are in the report, gate passes with 0 warnings and `SELFTEST PASS`.
