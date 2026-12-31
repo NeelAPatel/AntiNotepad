@@ -123,7 +123,7 @@ internal sealed class ChoiceField : Grid
         _ = new PointerState(this, state =>
         {
             if (state == PointerVisualState.Pressed) Press(true);
-            else Hover(state == PointerVisualState.Hover || _forced == "Hover" ? 1 : 0);
+            else Hover(state != PointerVisualState.Disabled && (state == PointerVisualState.Hover || _forced == "Hover") ? 1 : 0);
         });
         PropertyChanged += (_, e) =>
         {

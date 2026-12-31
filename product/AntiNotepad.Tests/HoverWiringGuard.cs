@@ -28,8 +28,17 @@ public class HoverWiringGuard
         var pattern = new Regex(@"\bPointer(?:Entered|Exited|Pressed|Released|CaptureLost)(?:Event)?\b\s*(?:\+=|,)");
         var actual = Directory.EnumerateFiles(controls, "*.cs", SearchOption.AllDirectories)
             .Where(file => Path.GetFileName(file) != "PointerState.cs")
-            .SelectMany(file => File.ReadLines(file).Where(line => pattern.IsMatch(line))
-                .Select(line => (File: Path.GetRelativePath(controls, file).Replace('\\', '/'), Line: line.Trim())))
+            .SelectMany(file =>
+            {
+                var source = File.ReadAllText(file);
+                return pattern.Matches(source).Select(match =>
+                {
+                    var start = source.LastIndexOf('\n', Math.Max(0, match.Index - 1)) + 1;
+                    var end = source.IndexOf('\n', match.Index + match.Length);
+                    if (end < 0) end = source.Length;
+                    return (File: Path.GetRelativePath(controls, file).Replace('\\', '/'), Line: source[start..end].Trim());
+                });
+            })
             .OrderBy(site => site.File).ThenBy(site => site.Line).ToArray();
         Assert.Equal(Allowed.OrderBy(site => site.File).ThenBy(site => site.Line), actual);
     }

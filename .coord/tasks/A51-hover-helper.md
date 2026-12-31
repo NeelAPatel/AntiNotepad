@@ -42,7 +42,12 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
   - 2. Toast action shows the pressed shade while held and clears on drag off, in light and dark.
   - 3. New `UI/Controls/PointerState.cs` reports the state from pointer events, `IsPointerOver`, `IsPressed` (tracked by itself where a control has none) and `IsEffectivelyEnabled`. It reports on every event it hears, even if the state looks unchanged. Exit means off. Capture loss clears the press, then hover follows `IsPointerOver` (a normal click ends in capture loss). Switched on for the shared button only, it also owns the Space and Enter press and clears it on key up, focus loss and disable.
   - 4. Shared button, row button, toast, toggle, segmented, chips, text field and clear, number stepper, slider, dropdown and rows use it. Each keeps its own paint, method names and timing.
-  - 5. Headless pointer tests per moved control: release, drag off, capture loss, removal, parent disable, and where they apply keyboard press, hold-to-repeat and its stop, slider drag, selected plus hover, forced preview, mid-fade reversal. Plus one real pad journey (delete, press Undo, drag off); shared setup moves out of `DeleteUndoJourney`.
+  - 5. Headless pointer tests. Shared button, row button, toast, toggle, segmented, chips keep their per-control tests (slices 1 and 2). Text field and clear, number buttons, slider, dropdown and rows share one table-driven test: click and stay, drag off and release, parent disable; proven once by breaking `PointerState.cs`. Plus the pad journey.
+  - 6. The dropdown's preview hover clears when its parent is disabled, with a test that fails first.
+  - 7. The guard also catches a subscription split over two lines, shown catching one.
+  - 8. `CONTRACTS` row `toast-press-clears` with a self-test.
+- **Dropped (user, 2026-12-31), for text field and clear, number, slider, dropdown, rows:** removal while pressed, mid-fade reversal, separate fail proofs.
+- **Listed gap:** `ToggleFamilyReversesFadeFromCurrentPaint` catches a missing fade, not a jumping one.
 - **Pstack:** how, tdd (toast), interrogate (Plan review), architect shapes in Findings. Skipped: why, reframe (nothing unclear).
 - **Assess:** None. **Expected time:** under an hour of build and check, plus your hand test (guess).
 - **Must not change:** looks except After 2, design hash, 83 ms hover and press, 160 ms disabled, focus ring, selected plus hover, forced preview states, keyboard press, hold-to-repeat, slider drag, toast pause, existing checks.
@@ -52,8 +57,8 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
   - Hover vanishes after a click with the pointer still on the control: it must stay.
   - Hold-to-repeat, slider drag or keyboard press stops working: they stay in their control.
   - An existing self-test goes red: fix the product code, never the check.
-- **Scenarios:** the pad journey and the toast test fail on today's code, then pass. Each other control's test is shown failing with that control's behavior deliberately broken, then passing.
-- **Test plan:** xUnit tests above; a `CONTRACTS` row `toast-press-clears` with a self-test. Hand check: drag off toast Undo and a few buttons in light and dark; hold a number button; drag a slider.
+- **Scenarios:** the pad journey, toast test and dropdown preview test fail on today's code, then pass. Slices 1 and 2 tests were each seen failing. The shared table test is seen failing once with `PointerState.cs` broken; the guard is seen catching a split line. If only a shared-table case cannot be finished, it moves to the hand test.
+- **Test plan:** xUnit tests above; the `toast-press-clears` self-test. Hand check: under "Hand test".
 - **Gates:** `tools/gate.ps1` (build, self-test, tests, contracts, design hash); Codex review (coupling, latches); hand test (screen).
 - **Run table:**
   | Run | Model:effort | Notes |
@@ -62,6 +67,7 @@ Follow `docs/planning.md`; mark guesses and retain the user's words.
   | Fix (max 2) | terra:high | used (r1, r2) |
   | Slices r3 to r6 | terra:medium | one slice each, gate after each; next only when it passes |
   | Slice retry | terra:high | only a failed slice; slice 1 failing again: stop, offer "toast fix only" |
+  | r7 (slices 3 and 4) | terra:high | one run; no -r8 |
   | Review | terra:medium | read-only |
 - **Needs from you:** the hand test.
 
@@ -86,6 +92,7 @@ Codex:
 - `product/AntiNotepad.Tests/HoverJourney.cs`
 - `product/AntiNotepad.Tests/HoverControlTests.cs`
 - `product/AntiNotepad.Tests/HoverControlTests.Toggles.cs`
+- `product/AntiNotepad.Tests/HoverControlTests.Inputs.cs`
 - `product/AntiNotepad.Tests/HoverWiringGuard.cs`
 - `tools/playground/a51-hover-lab.html`
 
@@ -95,14 +102,14 @@ Codex:
 ## Approve
 "Approved your plan" (user, 2026-12-31)
 Changed (user, 2026-12-31), verbatim: "Small slices. Rounds raised up to -r6: four runs, one slice each, Terra medium; Terra high only if a slice fails." With it: fix After 3 first; slices as in Steps; every moved control gets a click-and-stay test plus its plan tests.
+Changed again (user, 2026-12-31), verbatim: "Shrink what is left and finish in one run: -r7, Terra high, covering slices 3 and 4 together. No -r8. [...] Dropped for these five controls: removal while pressed, mid-fade reversal, and separate fail proofs. Also leave the toggle fade test's weak check as a listed gap. [...] Then run the full gate and the planned Codex review. If only a test from item 2 can't be finished, add that case to my hand test and carry on. If an app bug, item 1, 3 or 4, or the gate fails, stop and tell me."
 
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
 |---|---|---|---|---|---|
 | 1 | A | 1 | terra:medium | After 1, 2, 3, 5: slice 1, helper, shared button, row button, toast | Click-and-stay and plan tests seen failing, then pass; gate passes |
 | 2 | A | 2 | terra:medium | After 4, 5: slice 2, toggle, segmented, chips | Same |
-| 3 | A | 3 | terra:medium | After 4, 5: slice 3, text field and clear, number, slider | Same |
-| 4 | A | 4 | terra:medium | After 4, 5, 1: slice 4, dropdown (preview hover when disabled), rows, guard split lines, `toast-press-clears` | Same |
+| 3 | A | 3 | terra:high | After 5 to 8 (r7): slices 3 and 4 in one run | Dropdown and toast checks pass, guard catches a split line, shared test seen failing once |
 
 ## For Codex
 Role: terra (`docs/agents.md`), because this is a build across shared controls. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files.
@@ -126,10 +133,17 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - Rounds raised (user, 2026-12-31, up to -r7): "Keep slicing. Rounds raised up to -r7: slices 2, 3 and 4, one run each, Terra medium; Terra high only if a slice fails, and ask me before going past -r7." Fade tests in slices 2 to 4 reuse the `Tick` fix (invalidate the window each step).
 - Row fade test fixed (Claude, the user's one allowed edit): fails with the `SettingsItem` face fade removed (`Actual: 0.1098`), restored; 34/34 three times. Gate: FAIL, only Format on `HoverControlTests.cs:432` (whitespace). Stopped per the user: nothing committed, slice 2 not started.
 - For the final review, never seen failing: removal while pressed (all three); disable latch on keyboard press; row and toast keyboard cases; row tint with hover.
-- Hand check: move on and off a Settings row quickly, light and dark; the highlight fades fully in and out.
 - r5 (slice 2, terra medium): failed. 52 tests pass; `UiToggle.SetLevel` now clears hover/press paint on disable (seen failing first). Gate FAIL: Contract only, `HoverControlTests.cs` over 600 lines. Most slice 2 scenarios lack their own fail proof. Uncommitted; slice 3 not started. A high retry here would push slice 4 past -r7: asked the user.
 - Slice 2 finished (Claude, user: "Yes, you do it" to splitting the test file and running the fail proofs): toggle-family tests moved to `HoverControlTests.Toggles.cs`, assertions unchanged. Each failed with its behavior broken in `PointerState.cs` or the control, then restored: click-and-stay, capture loss, release, drag off, removal (broken by ignoring updates once removed; removing only the detach handler stays green, other events also clear), parent disable, keyboard, selected plus hover, preview hover and pressed, no fade.
-- Gap: `ToggleFamilyReversesFadeFromCurrentPaint` stays green when a reversed fade jumps (it reads paint before any new frame, and 0.06 tolerance is about the whole wash). Fix in slice 4 (Codex), shown failing with the jump.
+- Gap: `ToggleFamilyReversesFadeFromCurrentPaint` stays green when a reversed fade jumps (it reads paint before any new frame, and 0.06 tolerance is about the whole wash). Left as a listed gap (user, 2026-12-31).
+- r6 (slice 3, terra medium): failed, ran 7.3 min and ended incomplete (cause `code`). 54 tests pass; only forced previews and two arrow keys covered, one scenario seen failing; hold-repeat and slider drag not solved headless. No product change. Uncommitted. A high retry is -r7, so slice 4 needs -r8: asked the user.
 - Briefs for the reruns: main checkout `.coord/tasks/A51-hover-helper-build2.md` and `-r1.md` (this chat could not write here until the user's "Yes, move it", 2026-12-31).
 
 ## Hand test
+In light and dark:
+1. Drag off the toast Undo and a few buttons, then release: no highlight stays.
+2. Hold a number button and release; hold it again and drag off. The number stops changing both times.
+3. Drag a slider past its end and release outside.
+4. Open and close a dropdown.
+5. Hover a selected row.
+6. Move on and off a Settings row quickly: the highlight fades fully in and out.
