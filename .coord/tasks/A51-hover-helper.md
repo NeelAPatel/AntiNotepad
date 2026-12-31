@@ -138,6 +138,10 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - Gap: `ToggleFamilyReversesFadeFromCurrentPaint` stays green when a reversed fade jumps (it reads paint before any new frame, and 0.06 tolerance is about the whole wash). Left as a listed gap (user, 2026-12-31).
 - r6 (slice 3, terra medium): failed, ran 7.3 min and ended incomplete (cause `code`). 54 tests pass; only forced previews and two arrow keys covered, one scenario seen failing; hold-repeat and slider drag not solved headless. No product change. Uncommitted. A high retry is -r7, so slice 4 needs -r8: asked the user.
 - Briefs for the reruns: main checkout `.coord/tasks/A51-hover-helper-build2.md` and `-r1.md` (this chat could not write here until the user's "Yes, move it", 2026-12-31).
+- r7 (slices 3 and 4, terra high): done. Gate PASS (58 tests; self-test 131 contract rows, 129 pass, 1 manual, 1 deferred). `toast-press-clears` seen failing with the pressed state broken (`held=0.14` light, `0.11` dark). Shared-table cases for text field and clear, slider, dropdown moved to the hand test.
+- Codex review: rework, one major, ask the user. The guard skips any file named `PointerState.cs`, so wiring in a second file of that name passes (After 1). Within plan otherwise; no pending rows.
+- Misses: Check (review) | cause `test` | caught by Codex review | should have: the guard test in slice 1. Exclusion by file name, not by path.
+- Finding 1: the driver chat relayed that the user chose "Accept as a gap" (no fix run, guard unchanged). Gap: the guard skips any file named `PointerState.cs`. The `Limits accepted` line waits for the user's own message in this chat.
 
 ## Hand test
 In light and dark:
@@ -147,3 +151,8 @@ In light and dark:
 4. Open and close a dropdown.
 5. Hover a selected row.
 6. Move on and off a Settings row quickly: the highlight fades fully in and out.
+7. Text field: hover, click into it, move away; click elsewhere. No hover wash stays.
+8. Clear button (appears once the field has text): hover, click, drag off. No highlight stays.
+9. Slider and dropdown: hover, press, drag off and release. No highlight stays.
+
+Result (user, 2026-12-31), verbatim: "All pass"
