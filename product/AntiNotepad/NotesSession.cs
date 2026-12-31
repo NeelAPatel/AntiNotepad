@@ -6,19 +6,21 @@ namespace AntiNotepad;
 internal sealed class NotesSession : INotesLocation
 {
     private readonly Action<string> _log;
+    private readonly ProductionGuard? _productionGuard;
 
     internal Store Store { get; }
     internal string AppHome { get; }
     public string DataFolder { get; private set; }
     public string? NotesLocationError { get; private set; }
 
-    internal NotesSession(Store store, string appHome, string dataFolder, string? notesLocationError, Action<string> log)
+    internal NotesSession(Store store, string appHome, string dataFolder, string? notesLocationError, Action<string> log, ProductionGuard? productionGuard = null)
     {
         Store = store;
         AppHome = appHome;
         DataFolder = dataFolder;
         NotesLocationError = notesLocationError;
         _log = log;
+        _productionGuard = productionGuard;
     }
 
     internal bool MoveNotes(string target, out string message, out NotesMoveResult? moveResult)
@@ -34,6 +36,11 @@ internal sealed class NotesSession : INotesLocation
             message = Store.LastError is { } saveError
                 ? $"The current notes could not be saved before moving them. {saveError}"
                 : "The current notes could not be saved before moving them.";
+            return false;
+        }
+        if (_productionGuard?.CheckChange(DataFolder, target) is { } refusal)
+        {
+            message = refusal;
             return false;
         }
         var result = NotesLocation.Move(AppHome, DataFolder, target);
@@ -57,6 +64,11 @@ internal sealed class NotesSession : INotesLocation
         }
 
         string target;
+        if (_productionGuard?.CheckChange(DataFolder, folder) is { } refusal)
+        {
+            message = refusal;
+            return false;
+        }
         try
         {
             if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathFullyQualified(folder))

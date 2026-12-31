@@ -43,6 +43,13 @@ internal static partial class SelfTest
         });
         ContractRow[] rows =
         [
+            new("dev-bare-start-refused", "Developer startup refuses missing data before side effects.", "A48-dev-exe-bare-launch",
+                () => RunExistingCheck(DeveloperStartupChecks, "startup guard: "), null),
+            new("developer-cannot-reach-production-notes", "Developer paths are checked against Production.", "A48-dev-exe-bare-launch",
+                () => RunExistingCheck(ProductionGuardChecks, "path guard: "), null),
+            new("unmarked-build-is-developer", "Only the production mark selects Production.", "A48-dev-exe-bare-launch",
+                () => new ContractResult(AppInfo.IsDeveloperChannel(null) && AppInfo.IsDeveloperChannel("unknown")
+                    && !AppInfo.IsDeveloperChannel("production"), "Build channel defaults to Developer."), null),
             new("upgrade-v072", "Version 0.7.2 notes and settings load unchanged.", "A45-release-e2e", () => RunExistingCheck(UpgradeChecks, "upgrade: "), null),
             new("dispatcher-after-setup", "The UI dispatcher is accessed after platform setup and UI exceptions are logged.",
                 "A40j-hover-exit-fade", () => RunExistingCheck(DispatcherAfterSetupChecks, "startup: "),

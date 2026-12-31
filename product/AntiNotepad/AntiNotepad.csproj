@@ -11,9 +11,10 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <PropertyGroup>
-    <AntiNotepadDev Condition="'$(AntiNotepadDev)' == ''">false</AntiNotepadDev>
+    <AntiNotepadChannel Condition="'$(AntiNotepadChannel)' == ''">developer</AntiNotepadChannel>
+    <AntiNotepadIsProduction>$([System.String]::Equals('$(AntiNotepadChannel)', 'production', System.StringComparison.Ordinal))</AntiNotepadIsProduction>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(AntiNotepadDev)' == 'true'">
+  <PropertyGroup Condition="'$(AntiNotepadIsProduction)' != 'true'">
     <AssemblyTitle>$(AppName) (dev)</AssemblyTitle>
     <Product>$(AppName) (dev)</Product>
     <ApplicationIcon>antinotepad-dev.ico</ApplicationIcon>
@@ -22,11 +23,11 @@
     <AssemblyMetadata Include="AppName">
       <Value>$(AppName)</Value>
     </AssemblyMetadata>
-    <AssemblyMetadata Include="AntiNotepadDev">
-      <Value>$(AntiNotepadDev)</Value>
+    <AssemblyMetadata Include="AntiNotepadChannel">
+      <Value>$(AntiNotepadChannel)</Value>
     </AssemblyMetadata>
   </ItemGroup>
-  <ItemGroup Condition="'$(AntiNotepadDev)' == 'true' and '$(Configuration)' == 'Debug'">
+  <ItemGroup Condition="'$(AntiNotepadIsProduction)' != 'true' and '$(Configuration)' == 'Debug'">
     <AssemblyMetadata Include="AntiNotepadBranch" Value="$(AntiNotepadBranch)" />
     <AssemblyMetadata Include="AntiNotepadBuildTime" Value="$([System.DateTimeOffset]::Now.ToString('o'))" />
   </ItemGroup>

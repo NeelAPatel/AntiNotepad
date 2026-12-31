@@ -2,7 +2,14 @@
 param(
     [switch]$DryRun,
     [string]$InstallRoot,
-    [switch]$TestFailSelfTest
+    [switch]$TestFailSelfTest,
+    [switch]$TestUnmarked,
+    [switch]$TestFailBackup,
+    [switch]$TestWasRunning,
+    [ValidateSet('home', 'notes')][string]$TestSourceGone,
+    [string]$TestAppHome,
+    [string]$TestPointer,
+    [string]$TestDocuments
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,10 +21,10 @@ $appName = [string]$props.Project.PropertyGroup.AppName
 $appVersion = [string]$props.Project.PropertyGroup.AppVersion
 if ($appName -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]*$') { throw "Unsafe AppName in AppInfo.props: '$appName'" }
 $envPrefix = $appName.ToUpperInvariant() + '_'
-$localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
-if ([string]::IsNullOrWhiteSpace($localAppData)) { throw 'Windows did not provide a Local AppData path.' }
 $buildDirectory = Join-Path $repoRoot 'build'
 $testMode = -not [string]::IsNullOrWhiteSpace($InstallRoot)
+$localAppData = if ($testMode) { $null } else { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) }
+if (-not $testMode -and [string]::IsNullOrWhiteSpace($localAppData)) { throw 'Windows did not provide a Local AppData path.' }
 
 function Assert-DirectChildPath([string]$Path, [string]$Parent, [string]$ExpectedLeaf) {
     $fullPath = [IO.Path]::GetFullPath($Path)
@@ -36,6 +43,100 @@ function Assert-PlainDirectory([string]$Path, [string]$Label) {
     }
 }
 
+# Resolve links in existing path components while preserving a missing tail.
+function Resolve-CheckedPath([string]$Path, [int]$Depth = 0) {
+    if ($Depth -gt 32 -or [string]::IsNullOrWhiteSpace($Path)) { throw "Cannot resolve path: $Path" }
+    $full = [IO.Path]::GetFullPath($Path)
+    $root = [IO.Path]::GetPathRoot($full)
+    $current = $root
+    $missing = $false
+    $parts = $full.Substring($root.Length).Split([char[]]@('\', '/'), [StringSplitOptions]::RemoveEmptyEntries)
+    for ($index = 0; $index -lt $parts.Length; $index++) {
+        $part = $parts[$index]
+        $current = Join-Path $current $part
+        if ($missing) { continue }
+        try { $attributes = [IO.File]::GetAttributes($current) }
+        catch [IO.FileNotFoundException] { $missing = $true; continue }
+        catch [IO.DirectoryNotFoundException] { $missing = $true; continue }
+        if ($index -lt $parts.Length - 1 -and -not ($attributes -band [IO.FileAttributes]::Directory)) { throw "Path ancestor is not a folder: $current" }
+        if ($attributes -band [IO.FileAttributes]::ReparsePoint) {
+            $item = Get-Item -LiteralPath $current -Force -ErrorAction Stop
+            if ($null -ne $item.LinkTarget) {
+                $target = $item.ResolveLinkTarget($true)
+                if ($null -eq $target) { throw "Cannot resolve link: $current" }
+                $current = Resolve-CheckedPath $target.FullName ($Depth + 1)
+            }
+        }
+    }
+    return [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($current))
+}
+
+function Test-Overlap([string]$Left, [string]$Right) {
+    $a = Resolve-CheckedPath $Left
+    $b = Resolve-CheckedPath $Right
+    $relative = [IO.Path]::GetRelativePath($a, $b)
+    $reverse = [IO.Path]::GetRelativePath($b, $a)
+    return (-not [IO.Path]::IsPathRooted($relative) -and $relative -ne '..' -and -not $relative.StartsWith('..\')) -or
+        (-not [IO.Path]::IsPathRooted($reverse) -and $reverse -ne '..' -and -not $reverse.StartsWith('..\'))
+}
+
+function Assert-TestPath([string]$Path, [string]$Label, [bool]$MustExist) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { throw "Test mode requires $Label under build/." }
+    $resolved = Resolve-CheckedPath $Path
+    $build = (Resolve-CheckedPath $buildDirectory).TrimEnd('\') + '\'
+    if (-not $resolved.StartsWith($build, [StringComparison]::OrdinalIgnoreCase)) { throw "$Label must resolve under build/: $Path" }
+    if ($MustExist -and -not (Test-Path -LiteralPath $Path)) { throw "$Label does not exist: $Path" }
+}
+
+function Get-NotesFolder([string]$AppHome, [string]$Documents, [string]$Pointer) {
+    try { $json = [IO.File]::ReadAllText($Pointer) }
+    catch [IO.FileNotFoundException] { $json = $null }
+    catch [IO.DirectoryNotFoundException] { $json = $null }
+    if ($null -ne $json) {
+        $location = $json | ConvertFrom-Json -ErrorAction Stop
+        $candidate = [string]$location.NotesFolder
+        if ([string]::IsNullOrWhiteSpace($candidate) -or -not [IO.Path]::IsPathFullyQualified($candidate)) { throw "Invalid notes pointer: $Pointer" }
+        return [IO.Path]::GetFullPath($candidate)
+    }
+    if ((Test-Path -LiteralPath (Join-Path $AppHome 'index.json') -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $AppHome 'notes') -PathType Container)) { return $AppHome }
+    return (Join-Path $Documents $appName)
+}
+
+# Inspect the trees before shutdown, then copy and verify each file by SHA-256.
+function Assert-BackupTree([string]$Source) {
+    if (-not (Test-Path -LiteralPath $Source)) { return }
+    $pending = [Collections.Generic.Stack[string]]::new()
+    $pending.Push($Source)
+    while ($pending.Count -gt 0) {
+        foreach ($item in @(Get-ChildItem -LiteralPath $pending.Pop() -Force -ErrorAction Stop)) {
+            if ($null -ne $item.LinkTarget) { throw "Cannot safely back up a link: $($item.FullName)" }
+            if ($item.PSIsContainer) { $pending.Push($item.FullName) }
+        }
+    }
+}
+
+function Copy-VerifiedTree([string]$Source, [string]$Destination, [bool]$ExistedAtPreflight) {
+    if ($ExistedAtPreflight -and -not (Test-Path -LiteralPath $Source -PathType Container)) { throw "Backup source disappeared after preflight: $Source" }
+    New-Item -ItemType Directory -Path $Destination -ErrorAction Stop | Out-Null
+    if (-not (Test-Path -LiteralPath $Source)) { return }
+    if (-not (Test-Path -LiteralPath $Source -PathType Container)) { throw "Backup source is not a folder: $Source" }
+    $pending = [Collections.Generic.Stack[string]]::new()
+    $pending.Push($Source)
+    while ($pending.Count -gt 0) {
+        $directory = $pending.Pop()
+        foreach ($item in @(Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop)) {
+            if ($null -ne $item.LinkTarget) { throw "Cannot safely back up a link: $($item.FullName)" }
+            $relative = [IO.Path]::GetRelativePath($Source, $item.FullName)
+            $target = Join-Path $Destination $relative
+            if ($item.PSIsContainer) { New-Item -ItemType Directory -Path $target -ErrorAction Stop | Out-Null; $pending.Push($item.FullName) }
+            else {
+                Copy-Item -LiteralPath $item.FullName -Destination $target -ErrorAction Stop
+                if ((Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash -cne (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash) { throw "Backup hash mismatch: $($item.FullName)" }
+            }
+        }
+    }
+}
+
 if ($testMode) {
     if (Test-Path -LiteralPath $buildDirectory) { Assert-PlainDirectory $buildDirectory 'repository build directory' }
     $installDirectory = [IO.Path]::GetFullPath($InstallRoot)
@@ -44,6 +145,13 @@ if ($testMode) {
     if ($installLeaf -notmatch '^A16-staged-upgrade-rollback-[A-Za-z0-9._-]+$') {
         throw 'Test InstallRoot must be a direct child of this repo build folder named A16-staged-upgrade-rollback-<suffix>.'
     }
+    Assert-TestPath $installDirectory 'Test install root' $false
+    Assert-TestPath $TestAppHome 'Test app home' $true
+    Assert-TestPath $TestPointer 'Test pointer' $true
+    Assert-TestPath $TestDocuments 'Test Documents' $true
+    if (-not [string]::Equals((Resolve-CheckedPath $TestPointer), (Resolve-CheckedPath (Join-Path $TestAppHome 'location.json')), [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Test pointer must be location.json inside the test app home.'
+    }
 }
 else {
     $installDirectory = Join-Path (Join-Path $localAppData 'Programs') $appName
@@ -51,10 +159,14 @@ else {
 }
 
 if ($TestFailSelfTest -and -not $testMode) { throw '-TestFailSelfTest requires the safe -InstallRoot test mode.' }
+if (($TestUnmarked -or $TestFailBackup -or $TestWasRunning -or $TestSourceGone -or $TestAppHome -or $TestPointer -or $TestDocuments) -and -not $testMode) { throw 'Test options require -InstallRoot.' }
 if ($testMode -and $DryRun -and $TestFailSelfTest) { throw '-DryRun cannot be combined with -TestFailSelfTest.' }
 
 $installedExe = Join-Path $installDirectory "$appName.exe"
-$dataDirectory = Join-Path $localAppData $appName
+$dataDirectory = if ($testMode) { $TestAppHome } else { Join-Path $localAppData $appName }
+$documentsDirectory = if ($testMode) { $TestDocuments } else { [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments) }
+$pointerPath = if ($testMode) { $TestPointer } else { Join-Path $dataDirectory 'location.json' }
+if ([string]::IsNullOrWhiteSpace($documentsDirectory)) { throw 'Windows did not provide a Documents path.' }
 $programsDirectory = if ($testMode) { $null } else { [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs) }
 $shortcutPath = if ($testMode) { $null } else { Join-Path $programsDirectory "$appName.lnk" }
 $runKeyPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
@@ -89,6 +201,9 @@ function New-CleanAppProcessInfo([string]$Executable, [string[]]$Arguments, [boo
         if ($key.StartsWith($envPrefix, [StringComparison]::OrdinalIgnoreCase)) { [void]$info.Environment.Remove($key) }
     }
     $info.Environment['AVALONIA_TELEMETRY_OPTOUT'] = '1'
+    if ($Arguments.Count -eq 1 -and $Arguments[0] -eq '--selftest') {
+        $info.Environment[$envPrefix + 'DATA'] = Join-Path $buildDirectory ("selftest-data-" + [guid]::NewGuid().ToString('N'))
+    }
     foreach ($argument in $Arguments) { [void]$info.ArgumentList.Add($argument) }
     return $info
 }
@@ -160,22 +275,6 @@ function Set-StartMenuShortcut([string]$Executable) {
     finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
 }
 
-function Get-NotesDisplayPath {
-    if ($testMode) { return $dataDirectory }
-    try {
-        $pointerPath = Join-Path $dataDirectory 'location.json'
-        if (Test-Path -LiteralPath $pointerPath -PathType Leaf) {
-            $location = [System.IO.File]::ReadAllText($pointerPath) | ConvertFrom-Json -ErrorAction Stop
-            $candidate = [string]$location.NotesFolder
-            if (-not [string]::IsNullOrWhiteSpace($candidate) -and [IO.Path]::IsPathFullyQualified($candidate)) {
-                return [IO.Path]::GetFullPath($candidate)
-            }
-        }
-    }
-    catch { }
-    return $dataDirectory
-}
-
 function Remove-InstallDirectory([string]$Path, [string]$Parent, [string]$Leaf) {
     if (-not (Test-Path -LiteralPath $Path)) { return }
     Assert-DirectChildPath $Path $Parent $Leaf
@@ -190,6 +289,7 @@ $stageExe = Join-Path $stageDirectory "$appName.exe"
 $installParent = Split-Path -Parent $installDirectory
 $backupLeaf = "$installLeaf.previous-$stamp-$guid"
 $backupDirectory = Join-Path $installParent $backupLeaf
+$dataBackupDirectory = Join-Path $installParent "$installLeaf.data-backup-$stamp-$guid"
 $installedBefore = Test-Path -LiteralPath $installDirectory
 $startupEnabled = $false
 $wasRunningBefore = $false
@@ -200,6 +300,8 @@ $shortcutChanged = $false
 $runValueChanged = $false
 $swapStarted = $false
 $backupMoved = $false
+$quitCompleted = $false
+$previousFilesRestored = $false
 
 if ($installedBefore) {
     Assert-DirectChildPath $installDirectory $installParent $installLeaf
@@ -217,7 +319,8 @@ try {
     try {
         Push-Location -LiteralPath $repoRoot
         try {
-            & dotnet publish (Join-Path $repoRoot "product\AntiNotepad\$appName.csproj") -c Release -o $stageDirectory -r win-x64 --self-contained false
+            $channelArgs = @(); if (-not $TestUnmarked) { $channelArgs += '-p:AntiNotepadChannel=production' }
+            & dotnet publish (Join-Path $repoRoot "product\AntiNotepad\$appName.csproj") -c Release -o $stageDirectory -r win-x64 --self-contained false @channelArgs
             $publishExitCode = $LASTEXITCODE
         }
         finally { Pop-Location }
@@ -225,6 +328,24 @@ try {
     finally { [Environment]::SetEnvironmentVariable('AVALONIA_TELEMETRY_OPTOUT', $previousTelemetry, 'Process') }
     if ($publishExitCode -ne 0) { throw "dotnet publish failed with exit code $publishExitCode." }
     if (-not (Test-Path -LiteralPath $stageExe -PathType Leaf)) { throw "Publish did not produce $stageExe." }
+
+    $stagedSelftest = Invoke-InstalledCommand $stageExe '--selftest' 60 $repoRoot
+    if ($stagedSelftest.ExitCode -ne 0 -or $stagedSelftest.StandardOutput -notmatch '(?m)^SELFTEST PASS\s*$' -or $stagedSelftest.StandardOutput -notmatch '(?m)^CHANNEL: production\s*$') {
+        throw "Staged Production selftest failed (exit $($stagedSelftest.ExitCode)): $($stagedSelftest.StandardOutput) $($stagedSelftest.StandardError)"
+    }
+
+    $notesDisplayPath = Get-NotesFolder $dataDirectory $documentsDirectory $pointerPath
+    if ($testMode) { Assert-TestPath $notesDisplayPath 'Test notes' $true }
+    if ((Test-Path -LiteralPath $pointerPath) -and -not (Test-Path -LiteralPath $notesDisplayPath -PathType Container)) { throw "The notes folder is unavailable: $notesDisplayPath" }
+    $olderBackups = if (Test-Path -LiteralPath $installParent) { @(Get-ChildItem -LiteralPath $installParent -Directory -Filter "$installLeaf.previous-*" -Force) } else { @() }
+    foreach ($protected in @($dataDirectory, $notesDisplayPath)) {
+        foreach ($affected in @($installDirectory, $backupDirectory, $dataBackupDirectory) + @($olderBackups | ForEach-Object { $_.FullName })) {
+            if (Test-Overlap $protected $affected) { throw "Notes or app home overlaps an install or backup path: $protected and $affected" }
+        }
+    }
+    $homeExistedAtPreflight = Test-Path -LiteralPath $dataDirectory -PathType Container
+    $notesExistedAtPreflight = Test-Path -LiteralPath $notesDisplayPath -PathType Container
+    if ($installedBefore) { Assert-BackupTree $dataDirectory; Assert-BackupTree $notesDisplayPath }
 
     if (-not $testMode) {
         $startupState = Get-RunValueState
@@ -236,10 +357,28 @@ try {
                 $detail = if ($quit.StandardError) { $quit.StandardError.Trim() } else { 'The resident copy did not confirm shutdown.' }
                 throw "Could not safely upgrade the installed copy: $detail"
             }
+            $quitCompleted = $true
         }
         if (Test-Path -LiteralPath $shortcutPath -PathType Leaf) {
             $shortcutExistedBefore = $true
         }
+    }
+
+    if ($testMode -and $TestWasRunning -and $installedBefore) { $wasRunningBefore = $true; $quitCompleted = $true }
+    if ($installedBefore) {
+        $finalNotesPath = Get-NotesFolder $dataDirectory $documentsDirectory $pointerPath
+        if (-not [string]::Equals((Resolve-CheckedPath $finalNotesPath), (Resolve-CheckedPath $notesDisplayPath), [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'The notes location changed during shutdown; retry the upgrade.'
+        }
+        if ($TestSourceGone) {
+            $sourceToMove = if ($TestSourceGone -eq 'home') { $dataDirectory } else { $notesDisplayPath }
+            Move-Item -LiteralPath $sourceToMove -Destination "$sourceToMove.test-source-gone"
+        }
+        New-Item -ItemType Directory -Path $dataBackupDirectory -ErrorAction Stop | Out-Null
+        Copy-VerifiedTree $dataDirectory (Join-Path $dataBackupDirectory 'home') $homeExistedAtPreflight
+        if ($TestFailBackup) { throw 'Simulated backup failure requested by -TestFailBackup.' }
+        Copy-VerifiedTree $notesDisplayPath (Join-Path $dataBackupDirectory 'notes') $notesExistedAtPreflight
+        Write-Output "Verified data backup: $dataBackupDirectory"
     }
 
     $swapStarted = $true
@@ -290,7 +429,6 @@ try {
         $launch.Dispose()
     }
 
-    $notesDisplayPath = Get-NotesDisplayPath
     if ($backupMoved) {
         Write-Output "$appName $appVersion installed at $installDirectory. Latest previous version is backed up at $backupDirectory. Notes are at $notesDisplayPath."
     }
@@ -308,7 +446,6 @@ catch {
         if (-not $backupMoved -and $installedBefore -and (Test-Path -LiteralPath $backupDirectory) -and -not (Test-Path -LiteralPath $installDirectory)) {
             $backupMoved = $true
         }
-        $previousFilesRestored = $false
         if ($backupMoved) {
             try {
                 if (Test-Path -LiteralPath $installDirectory) {
@@ -351,7 +488,11 @@ catch {
             }
             catch { $rollbackMessages.Add("The Start menu shortcut could not be restored: $($_.Exception.Message)") }
         }
-        if ($previousFilesRestored -and $wasRunningBefore -and -not $testMode) {
+    }
+    else { $previousFilesRestored = $installedBefore -and (Test-Path -LiteralPath $installedExe -PathType Leaf) }
+    if ($previousFilesRestored -and $wasRunningBefore -and $quitCompleted) {
+        if ($testMode) { $rollbackMessages.Add('Test mode: previous app would be relaunched.') }
+        else {
             try {
                 $oldLaunch = [System.Diagnostics.Process]::Start((New-CleanAppProcessInfo $installedExe @() $false))
                 if ($null -eq $oldLaunch) { throw 'Process start returned no process.' }
@@ -360,8 +501,8 @@ catch {
             }
             catch { $rollbackMessages.Add("Previous files were restored, but the old app could not be relaunched: $($_.Exception.Message)") }
         }
-        elseif ($previousFilesRestored) { $rollbackMessages.Add('The previous app was not running before the upgrade, so it was left stopped.') }
     }
+    elseif ($previousFilesRestored -and -not $wasRunningBefore) { $rollbackMessages.Add('The previous app was not running before the upgrade, so it was left stopped.') }
     [Console]::Error.WriteLine("$appName installation failed: $failure")
     foreach ($message in $rollbackMessages) { [Console]::Error.WriteLine($message) }
     exit 1

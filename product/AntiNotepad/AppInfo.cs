@@ -18,7 +18,10 @@ public static class AppInfo
         Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? throw new InvalidOperationException("AppInfo.props must define the informational version.");
     private static readonly string _name = GetName();
-    private static readonly bool _isDevBuild = bool.TryParse(GetMetadata("AntiNotepadDev"), out var isDevBuild) && isDevBuild;
+    private static readonly bool _isDevBuild = IsDeveloperChannel(GetMetadata("AntiNotepadChannel"));
+
+    /// <summary>Unknown or absent marks retain the safe developer default.</summary>
+    internal static bool IsDeveloperChannel(string? channel) => channel != "production";
     private static string? _activeSlotName;
     private static readonly IReadOnlyList<DevSlot> _devSlots = Array.AsReadOnly(new[]
     {
