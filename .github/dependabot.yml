@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /product/AntiNotepad
+      - /product/AntiNotepad.Tests
+      - /third_party/AvaloniaEdit
+    schedule:
+      interval: monthly
+    target-branch: dev
+    groups:
+      avalonia:
+        patterns: ['Avalonia*']
+      other-packages:
+        patterns: ['*']

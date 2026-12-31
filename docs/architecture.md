@@ -15,6 +15,8 @@ Show and hide speed is the app's top priority. Anything on the show/hide path ch
 | `Platform/` | Win32 and OS: global hotkey, tray, taskbar, OCR, single instance, session end, notes location | UI |
 | `Theme/`, `Motion/` | Design tokens, palettes, animation | none |
 | `SelfTest/` | `--selftest` checks by area, including layer rules (`SelfTest/Layers.cs`) | n/a |
+The separate `product/AntiNotepad.Tests/` project uses Avalonia.Headless and xUnit to exercise input journeys on the real pad; it is not shipped with the app. The gate runs it alongside `--selftest`.
+
 Entry: `Program.cs` (arguments, single instance, notes session, app start), `NotesSession.cs`, `RuntimeLog.cs`.
 
 ## Show and hide path (the hot path)
