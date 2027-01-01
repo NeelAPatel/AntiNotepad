@@ -142,6 +142,8 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - Codex review: rework, one major, ask the user. The guard skips any file named `PointerState.cs`, so wiring in a second file of that name passes (After 1). Within plan otherwise; no pending rows.
 - Misses: Check (review) | cause `test` | caught by Codex review | should have: the guard test in slice 1. Exclusion by file name, not by path.
 - Finding 1: the driver chat relayed that the user chose "Accept as a gap" (no fix run, guard unchanged). Gap: the guard skips any file named `PointerState.cs`. The `Limits accepted` line waits for the user's own message in this chat.
+- Codex use check: ran, no output.
+- Tidy: card-only commits folded into one; already up to date with dev (RETEST: no); gate PASS at the tip (58 tests).
 
 ## Hand test
 In light and dark:
