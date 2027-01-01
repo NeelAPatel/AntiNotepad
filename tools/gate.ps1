@@ -452,9 +452,7 @@ try {
                     if (-not $m.Success) { continue }
                     $path = [IO.Path]::GetFullPath($m.Groups['path'].Value)
                     $lineNo = [int]$m.Groups['line'].Value
-                    $set = $touched[$path]
-                    # WHITESPACE problems start at the end of the line before the bad indent, so that line counts too.
-                    if ($touched.ContainsKey($path) -and ($null -eq $set -or $set.Contains($lineNo) -or $set.Contains($lineNo + 1))) {
+                    if (Test-FormatLineTouched $touched $path $lineNo) {
                         $rel = [IO.Path]::GetRelativePath($script:repoRoot, $path).Replace('\', '/')
                         $new.Add("${rel}:${lineNo} $($m.Groups['code'].Value): $($m.Groups['msg'].Value)")
                     }

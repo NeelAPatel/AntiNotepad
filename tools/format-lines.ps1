@@ -13,6 +13,13 @@ function Invoke-FormatGit {
     return [pscustomobject]@{ ExitCode = $p.ExitCode; StdOut = $out.GetAwaiter().GetResult(); StdErr = $err.GetAwaiter().GetResult() }
 }
 
+# WHITESPACE problems start at the end of the line before the bad indent, so that line counts too.
+function Test-FormatLineTouched {
+    param([hashtable]$Touched, [string]$Path, [int]$Line)
+    $set = $Touched[$Path]
+    return $Touched.ContainsKey($Path) -and ($null -eq $set -or $set.Contains($Line) -or $set.Contains($Line + 1))
+}
+
 function Get-FormatTouchedLines {
     param([string]$RepoRoot, [string]$BaseRevision, [string[]]$CsFiles)
     $touched = @{}
@@ -20,11 +27,13 @@ function Get-FormatTouchedLines {
     foreach ($file in $CsFiles) {
         $set = [Collections.Generic.HashSet[int]]::new()
         $diff = Invoke-FormatGit -RepoRoot $RepoRoot -Arguments @('diff', '-U0', $BaseRevision, '--', $file)
+        if ($diff.ExitCode -ne 0) { throw "git diff failed for ${file}: $($diff.StdErr)" }
         $tracked = (Invoke-FormatGit -RepoRoot $RepoRoot -Arguments @('cat-file', '-e', "${baseRevision}:$file")).ExitCode -eq 0
         if (-not $tracked) {
             if ($null -eq $removed) {
                 $removed = [Collections.Generic.HashSet[string]]::new()
                 $all = Invoke-FormatGit -RepoRoot $RepoRoot -Arguments @('diff', '-U0', '--no-renames', $BaseRevision, '--', 'product/*.cs')
+                if ($all.ExitCode -ne 0) { throw "git diff failed for product C#: $($all.StdErr)" }
                 foreach ($l in ($all.StdOut -split '\r?\n')) {
                     if ($l.StartsWith('-') -and -not $l.StartsWith('---')) { [void]$removed.Add($l.Substring(1).TrimEnd()) }
                 }
