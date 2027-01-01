@@ -121,5 +121,7 @@ Role: terra (`docs/agents.md`), used only if the user picks Codex at Approve. Th
 ## Check
 - Misses (2027-01-01; found at Check, by the user; should have been caught by the item chat; lesson pending, user will run `/pstack:correct`): the Claude reviewer ran one busy loop per core (`nproc` = 16, `timeout` 120 to 540 s) in 7 runs from 13:46 to about 14:18, PC at 100% CPU, without asking or saying. The brief asked it to hunt flaky waits and set no resource limit. Log: subagent `agent-a361171bd56b14c44`.
 
+- Re-review (2027-01-01, normal load): accept-with-followup. The three follow-ups are done; no second re-review (user: no new subagents). Retry plant and 10 runs rerun at normal load.
+
 ## Hand test
 None (nothing visible).
