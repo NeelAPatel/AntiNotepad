@@ -29,6 +29,7 @@ internal sealed class PadHarness : IDisposable
     private readonly Func<string, BodyReadResult>? _load = Note.LoadBody;
     private readonly Action<string>? _invalidate = Note.InvalidateSearchBody;
     private PadWindow? _pad;
+    private readonly string _copies = Path.Combine(Path.GetTempPath(), "AntiNotepad-test-copies-" + Guid.NewGuid().ToString("N"));
     internal string Folder { get; } = Path.Combine(Path.GetTempPath(), "AntiNotepad-test-" + Guid.NewGuid().ToString("N"));
     internal RuntimeLog Log { get; } = new();
     internal Store Store { get; private set; }
@@ -130,15 +131,49 @@ internal sealed class PadHarness : IDisposable
     }
 
     /// <summary>Waits until the files the pad itself wrote match. It only reads, so it never saves for the app.</summary>
-    internal Task WaitForDisk(Func<DiskNotes, bool> condition, string expected) =>
-        WaitForAsync(() => Peek() is { } disk && condition(disk), "on disk, " + expected);
+    internal async Task WaitForDisk(Func<DiskNotes, bool> condition, string expected)
+    {
+        try { await WaitForAsync(() => Peek() is { } disk && condition(disk), "on disk, " + expected); }
+        catch (Xunit.Sdk.TrueException failure)
+        {
+            Assert.Fail($"{failure.Message} Last save error: {Store.LastError ?? "none"}");
+        }
+    }
 
-    /// <summary>Loads the folder again, as the next start of the app would.</summary>
+    /// <summary>
+    /// Loads a copy of the folder, as the next start of the app would. A Store opened on the live folder could block
+    /// the pad's own file replace, or move aside a body the pad has not listed yet.
+    /// </summary>
     internal StoreData Reload()
     {
-        var store = new Store(Folder);
-        store.Load();
-        return store.Data;
+        var copy = Path.Combine(_copies, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(copy);
+        foreach (var path in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories))
+        {
+            if (path.EndsWith(".tmp", StringComparison.Ordinal)) continue;
+            var target = Path.Combine(copy, Path.GetRelativePath(Folder, path));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.WriteAllText(target, ReadShared(path));
+        }
+        // A new Store takes over the note-text hooks, so read every body now and give them back to the open pad.
+        var load = Note.LoadBody;
+        var invalidate = Note.InvalidateSearchBody;
+        try
+        {
+            var store = new Store(copy);
+            store.Load();
+            foreach (var note in store.Data.All)
+            {
+                _ = note.Text;
+                Assert.False(note.BodyUnavailable, "A note body could not be read from the copy.");
+            }
+            return store.Data;
+        }
+        finally
+        {
+            Note.LoadBody = load;
+            Note.InvalidateSearchBody = invalidate;
+        }
     }
 
     internal string BodyPath(string id) => Path.Combine(Folder, "notes", id + ".md");
@@ -180,6 +215,7 @@ internal sealed class PadHarness : IDisposable
         Note.LoadBody = _load;
         Note.InvalidateSearchBody = _invalidate;
         if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
+        if (Directory.Exists(_copies)) Directory.Delete(_copies, true);
     }
 }
 

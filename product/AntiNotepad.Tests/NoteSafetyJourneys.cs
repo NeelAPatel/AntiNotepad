@@ -29,7 +29,10 @@ public class NoteSafetyJourneys
 
         pad.KeyTextInput("typed by the robot");
 
-        await harness.WaitForDisk(disk => disk.TextOf(note.Id) == "typed by the robot", "the typed text");
+        // The body is written before the index, so wait for both.
+        await harness.WaitForDisk(
+            disk => disk.TextOf(note.Id) == "typed by the robot" && disk.Index.Stack is [{ Blank: false }],
+            "the typed text and its index entry");
         Assert.False(harness.HasQuit);
         Assert.Equal("typed by the robot", Assert.Single(harness.Reload().Stack).Text);
     }
@@ -147,17 +150,27 @@ public class NoteSafetyJourneys
 
         // Another program holding the files: they can be read but not replaced.
         using (Hold(Path.Combine(harness.Folder, "index.json")))
-        using (Hold(harness.BodyPath(note.Id)))
         {
-            pad.KeyTextInput("new ");
-            harness.Press(PhysicalKey.Q, CtrlShift);
+            using (Hold(harness.BodyPath(note.Id)))
+            {
+                pad.KeyTextInput("new ");
+                harness.Press(PhysicalKey.Q, CtrlShift);
 
-            harness.ButtonNamed("Retry");
+                harness.ButtonNamed("Retry");
+                Assert.True(harness.Shows("Couldn't save your notes"));
+                Assert.False(harness.HasQuit);
+                Assert.Equal("new old text", editor.Text);
+                Assert.Equal("old text", Assert.Single(harness.Reload().Stack).Text);
+            }
+
+            // Only the note list is held now: the text can be written, but the save must still be reported.
+            var prompt = harness.ButtonNamed("Retry");
+            harness.Click("Retry");
+            // The first prompt stays up for a moment. Only a Retry that ran and failed puts up a new one.
+            PadHarness.WaitFor(() => !ReferenceEquals(harness.ButtonNamed("Retry"), prompt));
+            Assert.Equal("new old text", Assert.Single(harness.Reload().Stack).Text);
             Assert.True(harness.Shows("Couldn't save your notes"));
             Assert.False(harness.HasQuit);
-            Assert.Equal("new old text", editor.Text);
-            var held = harness.Reload();
-            Assert.Equal("old text", Assert.Single(held.Stack).Text);
         }
 
         harness.Click("Retry");

@@ -119,7 +119,7 @@ None: test-only, no app promise changes.
 Role: terra (`docs/agents.md`), used only if the user picks Codex at Approve. Then: build the After lines in Files; temporary plants in app code are allowed and must be removed; follow `docs/coding.md`; offline checks; gate `pwsh -NoProfile -File tools/gate.ps1 -Task A46c-note-safety-journeys -Offline`; report in `.coord/reports/A46c-note-safety-journeys.md`.
 
 ## Check
-<`/review-task`>
+- Misses (2027-01-01; found at Check, by the user; should have been caught by the item chat; lesson pending, user will run `/pstack:correct`): the Claude reviewer ran one busy loop per core (`nproc` = 16, `timeout` 120 to 540 s) in 7 runs from 13:46 to about 14:18, PC at 100% CPU, without asking or saying. The brief asked it to hunt flaky waits and set no resource limit. Log: subagent `agent-a361171bd56b14c44`.
 
 ## Hand test
 None (nothing visible).

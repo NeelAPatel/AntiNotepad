@@ -12,6 +12,21 @@ None. `git diff dev -- product/AntiNotepad` is empty.
 ## Plan deviations
 - Blocked save (After 7): the test holds the note's body file as well as `index.json`. With only the index held, the app writes the new body text first, so "disk still has the old text" (added at Approve) would be false. The handles allow reading and block replacing.
 
+- `Reload` loads a new Store on a copy of the folder, not on the live one. A plain read of `index.json` blocks the pad's file replace (probe: 48 of 97 replaces failed; 0 of 97 with full sharing).
+
+## Review fixes
+- Autosave journey waits for the text and its index entry (it could read between the two writes).
+- Blocked save: a second step holds only `index.json` and expects the prompt again.
+- `docs/testing.md`: Delete-then-Undo no longer listed as proof of saving; blocked save means Quit; timing note added.
+- A failed disk wait now prints the last save error.
+
+## Open
+- One run under full CPU load timed out on "move later"; cause unknown, not reproduced at normal load.
+
+## Noticed
+- A failed save of order-only changes (such as a move) shows a toast and is not retried until the next edit or quit (`PadWindow.SaveTimerTick`). Read, not run. No app change here.
+- `HoverControlTests.BrushTransitionReversesFromCurrentPaint` fails under full CPU load (existing test).
+
 ## Out-of-scope files
 None.
 
