@@ -1,7 +1,7 @@
 # A52-selftest-icon-fade-lock: make the self-test stop failing by chance on a held note file
 
 Tier: Low · test-code only, cause reproduced (was Medium)
-State: pending
+State: accepted
 Branch: `fix/A52-selftest-icon-fade-lock` in `.claude/worktrees/fix/A52-selftest-icon-fade-lock` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -77,3 +77,18 @@ Role: quick (`docs/agents.md`), a small fix in 2 known files. The branch is chec
 - Post [STEP n START] and [STEP n DONE]. Stop if the Findings are wrong or a file outside Files is needed.
 - Done: row shown failing then passing, build 0 warnings, `SELFTEST PASS`.
 - Report `.coord/reports/A52-selftest-icon-fade-lock.md`, short: summary, changes, checks run.
+
+## Check
+- Gate: PASS at c841dc86 (build 0 warnings, `SELFTEST PASS`, 132 contracts, 58 tests, format, scope). Size WARN: `SelfTest/UI.cs`.
+- Codex's own gate failed on the test project and format in its sandbox; both pass outside it (env).
+- Held-file repro on the fixed code: 400 ms hold, save in flight at all 4 cleanups, `SELFTEST PASS` (before: 6 rows failed).
+- Bounds: within plan. Only difference: comment moved by the item chat (justified, comment only).
+- Noticed: none proposed.
+- Misses: build | code | item chat diff read | Codex build | new method inserted under another method's doc comment.
+- Codex use: 1 build run, 4.5 min.
+- Tidy-up: card, one code commit, one check commit.
+- Verdict: accepted
+- fix runs: 0; rework verdicts: 0.
+
+## Hand test
+None: not visible.
