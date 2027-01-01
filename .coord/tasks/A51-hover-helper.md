@@ -127,7 +127,7 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - Misses: Build (run 1) | cause `plan` | caught by Codex | should have: Plan review. "Never launch AntiNotepad" read as also banning the gate's `--selftest`; brief clarified, rerun at medium.
 - Misses: Build (run 2) | cause `code` | ended early, no blocker; fix 1/2 at terra high under the Approve yes.
 - Misses: Build (fix 1) | cause `code` | stopped on its third-major limit; Claude's check: gate then passed; its keyboard-press claim was not a change; `RowHighlight` lost its initial paint on attach (read from the diff, not run). Fix 2/2 at terra high.
-- Misses: Build (fix 2) | cause `plan` | one run over about 11 controls hit its third-major stop. Both automatic fix runs used; pointer state vs keyboard press had majors twice (`docs/stop-rules.md`): re-plan, ask the user. Tree not committed. Tests run by Claude: 6 of 7 pass, `SharedButtonShowsKeyboardPressAwayFromPointer` fails. Open: that; forced dropdown hover survives parent disable; guard misses split-line subscriptions; per-control tests; `toast-press-clears`.
+- Misses: Build (fix 2) | cause `plan` | one run over about 11 controls hit its third-major stop. Both automatic fix runs used; pointer state vs keyboard press had majors twice (`docs/stop-rules.md`): re-plan, ask the user (answered: user shrank the plan and ran r7). Tree not committed. Tests run by Claude: 6 of 7 pass, `SharedButtonShowsKeyboardPressAwayFromPointer` fails. Open: that; forced dropdown hover survives parent disable; guard misses split-line subscriptions; per-control tests; `toast-press-clears`.
 - r3 (slice 1, terra medium): both bugs fixed; Claude ran the gate: PASS, 10 tests. Slice failed on coverage (plan tests for the three controls not all written). Codex's own gate test step fails in its sandbox without `-m:1`. Retry r4 at terra high.
 - r4 (slice 1 retry, terra high): failed. Claude ran tests: 34, 33 pass; row mid-fade reversal fails, and fails the same with dev's `RowButton.cs`, so not caused by the helper (cause `test`, unconfirmed). Some scenarios lack fail proof (detach, some keyboard and tint). Tests and r4 report uncommitted. Stopped per the user's rule; "toast fix only" offered.
 - Rounds raised (user, 2026-12-31, up to -r7): "Keep slicing. Rounds raised up to -r7: slices 2, 3 and 4, one run each, Terra medium; Terra high only if a slice fails, and ask me before going past -r7." Fade tests in slices 2 to 4 reuse the `Tick` fix (invalidate the window each step).
@@ -139,13 +139,15 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - r6 (slice 3, terra medium): failed, ran 7.3 min and ended incomplete (cause `code`). 54 tests pass; only forced previews and two arrow keys covered, one scenario seen failing; hold-repeat and slider drag not solved headless. No product change. Uncommitted. A high retry is -r7, so slice 4 needs -r8: asked the user.
 - Briefs for the reruns: main checkout `.coord/tasks/A51-hover-helper-build2.md` and `-r1.md` (this chat could not write here until the user's "Yes, move it", 2026-12-31).
 - r7 (slices 3 and 4, terra high): done. Gate PASS (58 tests; self-test 131 contract rows, 129 pass, 1 manual, 1 deferred). `toast-press-clears` seen failing with the pressed state broken (`held=0.14` light, `0.11` dark). Shared-table cases for text field and clear, slider, dropdown moved to the hand test.
-- Codex review: rework, one major, ask the user. The guard skips any file named `PointerState.cs`, so wiring in a second file of that name passes (After 1). Within plan otherwise; no pending rows.
+- Codex review: rework, one major, ask the user (answered: accepted as a limit). The guard skips any file named `PointerState.cs`, so wiring in a second file of that name passes (After 1). Within plan otherwise; no pending rows.
 - Misses: Check (review) | cause `test` | caught by Codex review | should have: the guard test in slice 1. Exclusion by file name, not by path.
 - Finding 1: the driver chat relayed that the user chose "Accept as a gap" (no fix run, guard unchanged). Gap: the guard skips any file named `PointerState.cs`. The `Limits accepted` line waits for the user's own message in this chat.
 - Codex use check: ran, no output.
 - Tidy: card-only commits folded into one; already up to date with dev (RETEST: no); gate PASS at the tip (58 tests).
-Limits accepted (user, 2026-12-31, A51-hover-helper): "I accept the limit"; findings: 1
-- Verdict: accepted (limits accepted: A51-hover-helper)
+Limits accepted (user, 2026-12-31, A51-hover-helper-r7): "I accept the limit"; findings: 1
+- Verdict: accepted (limits accepted: A51-hover-helper-r7)
+- Review report renamed to `A51-hover-helper-r7.review.md`: it reviewed the tree after r7, and the readiness check reads the latest round's name.
+- Misses: Check (readiness) | cause `env` | a self-test file-lock flake failed one commit once; the gate at the tip passed. Same area as `selftest-icon-fade-lock`.
 
 ## Hand test
 In light and dark:
