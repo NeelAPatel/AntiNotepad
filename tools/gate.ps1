@@ -307,7 +307,7 @@ try {
     try {
         Clear-BuildTarget -LiteralPath $script:buildPath
         Clear-BuildTarget -LiteralPath $script:dataPath
-        $buildArguments = @('build', $script:projectPath, '-c', 'Debug', '-o', $script:buildPath, '-p:UseSharedCompilation=false')
+        $buildArguments = @('build', $script:projectPath, '-c', 'Debug', '-o', $script:buildPath, '-p:UseSharedCompilation=false', '-m:1', '-nodeReuse:false')
         if ($Offline) { $buildArguments += '-p:NuGetAudit=false' }
         $build = Invoke-CapturedProcess -FileName 'dotnet' -Arguments $buildArguments `
             -WorkingDirectory $script:repoRoot -Environment @{ AVALONIA_TELEMETRY_OPTOUT = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0' } -RemoveEnvironment @('ANTINOTEPAD_DEV', 'ANTINOTEPAD_DATA', 'ANTINOTEPAD_SLOT')
@@ -367,7 +367,7 @@ try {
         $testOutput = Join-Path $script:buildPath 'tests'
         $testExe = Join-Path $testOutput 'AntiNotepad.Tests.exe'
         $testResult = Join-Path $testOutput 'results.xml'
-        $testBuildArgs = @('build', $testProject, '-c', 'Debug', '-o', $testOutput, '-p:UseSharedCompilation=false')
+        $testBuildArgs = @('build', $testProject, '-c', 'Debug', '-o', $testOutput, '-p:UseSharedCompilation=false', '-m:1', '-nodeReuse:false')
         if ($Offline) { $testBuildArgs += '-p:NuGetAudit=false' }
         $testEnv = @{ TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'; AVALONIA_TELEMETRY_OPTOUT = '1'; DOTNET_CLI_USE_MSBUILD_SERVER = '0' }
         $testBuild = Invoke-CapturedProcess -FileName 'dotnet' -Arguments $testBuildArgs -WorkingDirectory $script:repoRoot -Environment $testEnv
