@@ -424,6 +424,8 @@ public partial class HoverControlTests
             window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
         }
         else (window, _, button, face) = MakeControl(kind, instant: false);
+        // A long fade leaves room for a slow PC: the mid-fade sample lands well before the end.
+        foreach (var fade in face.Transitions!.OfType<Avalonia.Animation.TransitionBase>()) fade.Duration = TimeSpan.FromMilliseconds(600);
         try
         {
             var at = Center(button, window);
@@ -431,16 +433,16 @@ public partial class HoverControlTests
             // The headless clock stops asking for frames mid-fade unless the window is invalidated each step.
             void Tick(int delay) { for (var elapsed = 0; elapsed <= delay; elapsed += 10) { window.InvalidateVisual(); Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(10); } }
             window.MouseMove(new Point(1, 1));
-            window.MouseMove(at); Tick(120);
+            window.MouseMove(at); Tick(700);
             Assert.True(button.IsPointerOver);
             var hover = Alpha();
-            window.MouseMove(new Point(1, 1)); Tick(120);
-            window.MouseMove(at); Tick(25);
+            window.MouseMove(new Point(1, 1)); Tick(700);
+            window.MouseMove(at); Tick(200);
             var midway = Alpha();
             Assert.InRange(midway, 0.001, hover - 0.001);
             window.MouseMove(new Point(1, 1));
-            Assert.InRange(Math.Abs(Alpha() - midway), 0, 0.05);
-            Tick(120);
+            Assert.InRange(Math.Abs(Alpha() - midway), 0, 0.01);
+            Tick(700);
             Assert.InRange(Alpha(), 0, 0.001);
         }
         finally { window.Close(); }

@@ -60,6 +60,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | A46b-steady-hover-tests | Low | 0 | 0 | - (no Codex run) | - | 0 (none needed) | - |
 | 2027-01-01 | Loop58-gate-build-reliability | Medium | 2 build runs, 1 fix round, then the lock report dropped | 0 at merge (hover test flaked during the item) | 3 majors (2 fixed, 1 gone with the dropped code; final accept) | - | 0 (none needed) | - |
 | 2027-01-01 | Loop57-post-mortem-fixes | Medium | 1 rework, 2 fix runs, then Claude edits on a yes; 2 build runs ended early | 1 (merge: locked build file, passed after the idle process was gone) | 2 majors (fixed, re-review accept) | - | 0 (none needed) | - |
 | 2026-12-31 | A52-selftest-icon-fade-lock | Low | 0 | 1 (locked build file at merge) | - (no review) | - | - (nothing visible) | - |
