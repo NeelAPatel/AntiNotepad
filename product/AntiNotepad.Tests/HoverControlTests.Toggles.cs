@@ -215,44 +215,45 @@ public partial class HoverControlTests
     public void ToggleFamilyReversesFadeFromCurrentPaint(string kind)
     {
         var reduced = Anim.Reduced;
+        var driver = Anim.FrameDriverForTesting;
+        var frames = new List<Action<double>>();
         Anim.Reduced = false;
+        // Fades are stepped by hand, so a slow PC cannot finish one before it is sampled.
+        Anim.FrameDriverForTesting = frames.Add;
         var (window, _, _, hit, face) = MakeToggleControl(kind);
         try
         {
-            void Tick(int delay)
+            // Moves the pointer, then steps only the fades that move started.
+            List<Action<double>> Move(Point to, double progress)
             {
-                for (var elapsed = 0; elapsed <= delay; elapsed += 10)
-                {
-                    window.InvalidateVisual();
-                    Dispatcher.UIThread.RunJobs();
-                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                    Dispatcher.UIThread.RunJobs();
-                    System.Threading.Thread.Sleep(10);
-                }
+                var before = frames.Count;
+                window.MouseMove(to);
+                var started = frames.Skip(before).ToList();
+                foreach (var frame in started) frame(progress);
+                return started;
             }
             var at = Center(hit, window);
             var away = new Point(1, 1);
-            window.MouseMove(away);
-            Tick(120);
+            Move(away, 1);
             var rest = Paint(face);
-            window.MouseMove(at);
-            Tick(120);
+            Move(at, 1);
             var hover = Paint(face);
-            window.MouseMove(away);
-            Tick(120);
-            window.MouseMove(at);
-            Tick(25);
+            Move(away, 1);
+            var entering = Move(at, 0.5);
             var midway = Paint(face);
             Assert.NotEqual(rest, midway);
             Assert.NotEqual(hover, midway);
-            window.MouseMove(away);
-            AssertPaintClose(midway, Paint(face), 0.06);
-            Tick(120);
+            var exiting = Move(away, 0);
+            AssertPaintClose(midway, Paint(face));
+            foreach (var frame in entering) frame(1);
+            AssertPaintClose(midway, Paint(face));
+            foreach (var frame in exiting) frame(1);
             Assert.Equal(rest, Paint(face));
         }
         finally
         {
             window.Close();
+            Anim.FrameDriverForTesting = driver;
             Anim.Reduced = reduced;
         }
     }

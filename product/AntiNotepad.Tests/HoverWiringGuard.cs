@@ -27,7 +27,7 @@ public class HoverWiringGuard
         var controls = Path.Combine(root.FullName, "product", "AntiNotepad", "UI", "Controls");
         var pattern = new Regex(@"\bPointer(?:Entered|Exited|Pressed|Released|CaptureLost)(?:Event)?\b\s*(?:\+=|,)");
         var actual = Directory.EnumerateFiles(controls, "*.cs", SearchOption.AllDirectories)
-            .Where(file => Path.GetFileName(file) != "PointerState.cs")
+            .Where(file => Path.GetRelativePath(controls, file) != "PointerState.cs")
             .SelectMany(file =>
             {
                 var source = File.ReadAllText(file);
