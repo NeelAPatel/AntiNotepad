@@ -111,3 +111,4 @@ Report `.coord/reports/Loop57-post-mortem-fixes.md`, short: summary; changes by 
 - Proven gap: the wrapper omits a problem the gate reports on the line before a changed line (moved-line fixture: gate 8, wrapper 7). Repeated entries are not merged in the result line.
 - Fix limit reached: asked the user who makes the three one-line fixes.
 - User, 2027-01-01, to "Shall I make the fixes, then have Codex re-review them?": "Yes, you fix". Claude edited (Advisor advice): byte[] assertion; one shared Test-FormatLineTouched for gate and wrapper; repeats merged; 3 s limit only for the hung case. New cases seen failing first, then CODEX FORMAT SELFTEST PASS.
+- Gate comparison with older problems (throwaway clone): old and new gate both PASS, 5 older ignored.
