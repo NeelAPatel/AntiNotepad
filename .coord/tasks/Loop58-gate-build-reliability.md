@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · gate script guards every merge; lock holder cause unproven (row said Low)
-State: pending
+State: accepted
 Branch: `chore/Loop58-gate-build-reliability` in `.claude/worktrees/chore/Loop58-gate-build-reliability` (created at Approve)
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
 Overrides: Medium's Codex Findings audit and Plan review skipped (user, 2027-01-01, at Approve)
@@ -36,7 +36,8 @@ Planned on: 173ea9a5461edc8b33aa096d4538c5e8165913be
   2. A locked file fails the gate with a raw MSBuild error naming no process.
   3. In the Codex sandbox the test build fails with 0 errors.
   4. -- Finish --
-- **After:** Gate builds use one build worker that exits, and a held file names its holder.
+- **Dropped (user, 2027-01-01):** After 2 and 3, their scenarios (the two stand-ins, the holder self-test) and "a held file names its holder". Only After 1 ships. Reason (user): MSBuild's own MSB3061 error already ends with "The file is locked by: <name> (<pid>)" (Advisor probed it on SDK 10.0.405), and the saved merge errors had no such text, so our report would probably have found nobody too.
+- **After (as approved):** Gate builds use one build worker that exits, and a held file names its holder.
   - 1. Both `dotnet build` calls in `tools/gate.ps1` add `-m:1 -nodeReuse:false`.
   - 2. When the Build or Tests step fails on a file in use or access denied, the gate adds, per file, the holder's process id, name and command line, or "holder not found" plus the running build workers. It covers both errors, "access denied" (a process loaded the DLL) and "in use by another process" (an open handle). It stops nothing and stays FAIL. Logic in `tools/lock-holders.ps1`, with `-SelfTest`.
   - 3. `tools/app-inputs.ps1` counts `tools/lock-holders.ps1` as an app input; its self-test covers it.
@@ -92,5 +93,23 @@ Role: terra (`docs/agents.md`), because this is a small script change with one n
 - Keep `tools/lock-holders.ps1` small. Its self-test covers both real errors: a child that loads a DLL (delete: access denied) and a child with an open handle (delete: in use), naming each.
 - Never stop a process you did not start. Never open, type into or close the app; a build's `--selftest` with a disposable `ANTINOTEPAD_DATA` is allowed. Offline only.
 - Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task Loop58-gate-build-reliability -Offline`; report its Tests line.
+- Run 2: After 1 is done and committed; do After 2 and 3. Known rare timing flake: `HoverControlTests.ToggleFamilyReversesFadeFromCurrentPaint` (failed in run 1's gate, then 24 of 24 test runs passed). If it is the only failure, run the gate once more, record both results and carry on; do not edit the test.
 - Stop if Findings or Plan are wrong, a change outside Files is needed, or a third major fix is needed.
 Report `.coord/reports/Loop58-gate-build-reliability.md`, short: summary; changes by After line; behavior changes; out-of-scope files; deviations; lens review; checks run.
+
+## Check
+- Miss: found at build (run 1); cause env (timing flake in a hover test; 12 runs outside and 12 inside the sandbox all passed); caught by gate; Codex stopped after After 1; lesson: name known flakes in the build brief. Rerun at the same effort, not a fix round.
+- Review (reviewer, Terra medium): rework, 2 proven majors in the lock report (path cut at an apostrophe; no worker list if the helper fails to load). codex-use-check: no output.
+- Miss: found at Check (review); cause code; caught by codex-review; should have been caught by the helper self-test; lesson: test paths with quotes and the helper failing to load. Fix round r1 (worker, high), the only one allowed for the lock report.
+- Outside the sandbox before r1: gate PASS; lock self-test PASS; real gate named the holder for a loaded DLL and an open handle, holder left running; planted failing test and compile error both GATE FAIL; no build worker left.
+- Re-review of r1 (reviewer, Terra high; user: "Run the review"): rework, 1 major. A single-quoted locked file followed by a project path containing an apostrophe is parsed wrong, so the holder is not named; the gate still FAILs. Reproduced outside the sandbox; the double-quoted form parses correctly. Both first-review findings closed in substance except this wording.
+- Miss: found at Check (re-review); cause code; caught by codex-review; should have been caught by the helper self-test; lesson: parse quoted paths against real tool wording first. Stop rule: a second fix round is not allowed; waiting on the user (drop After 2 and 3, or accept as a limit).
+- User's decision on the re-review (2027-01-01): drop the naming, ship After 1 alone. The re-review finding goes away with the code. `tools/` differs from dev only in the two build lines of `gate.ps1`; app-inputs self-test PASS.
+- Hover test `HoverControlTests.ToggleFamilyReversesFadeFromCurrentPaint` (user, 2027-01-01): not fixed here; first job of A46b-living-test-coverage. If that exact test fails a gate, record it and rerun once; any other failure stops as usual. Normal gates outside Codex: about 2 failures in 25 with the new flags, 0 in 25 with the old script; direct test exe 0 in 139.
+- Tidy: branch folded to card, build flags, check (old history kept in local tag backup/Loop58-lock-report, never pushed). Full gate at that tip: PASS 58/58 outside and inside the Codex sandbox, no build worker left. Planted failing test and compile error were shown earlier with the same two build lines.
+- Hand test: none needed, nothing visible.
+- Final review (reviewer, Terra medium; user: "Run the review"): accept, no findings. codex-use-check: no output.
+- Verdict: accepted.
+
+## Hand test
+none needed (nothing visible)
