@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB.
 
 Tier: Medium · codex wrapper and shared gate logic (you said Low; Medium confirmed at Approve)
-State: approved
+State: accepted
 Branch: `chore/Loop57-post-mortem-fixes` in `.claude/worktrees/chore/Loop57-post-mortem-fixes`
 Director: Loop Hub 9 local_478f1acb-b38d-441e-927f-4179375fb3ac
 Planned on: 8440c09177b5518da7f6fa684b505412bb8daff4
@@ -112,3 +112,11 @@ Report `.coord/reports/Loop57-post-mortem-fixes.md`, short: summary; changes by 
 - Fix limit reached: asked the user who makes the three one-line fixes.
 - User, 2027-01-01, to "Shall I make the fixes, then have Codex re-review them?": "Yes, you fix". Claude edited (Advisor advice): byte[] assertion; one shared Test-FormatLineTouched for gate and wrapper; repeats merged; 3 s limit only for the hung case. New cases seen failing first, then CODEX FORMAT SELFTEST PASS.
 - Gate comparison with older problems (throwaway clone): old and new gate both PASS, 5 older ignored.
+- Re-review (reviewer, Terra medium): VERDICT: accept, no proven findings; saved as the -r2 review because it covers that round and the fixes after it.
+- codex-use-check: no output.
+- Difference: the formatter check keeps `exit 3` on a limit-handling error, as before this item (within plan). `CODEX_FORMAT_TOOL` and `CODEX_FORMAT_TIMEOUT_SEC` are test-only hooks (justified). The `-r2` fix used a shared `Test-FormatLineTouched` in format-lines.ps1 for gate and wrapper (within plan).
+- Noticed (proposal, not started): Codex builds stop early because the sandbox fails the gate Tests step and `.coord/templates/item.md` says to stop on it; fix before A46b.
+- Verdict: accepted.
+
+## Hand test
+none needed (nothing visible in the app).
