@@ -1,7 +1,7 @@
 # A51-hover-helper: one shared way to decide hover, press and disabled
 
 Tier: Medium · shared control behavior
-State: building
+State: accepted
 Branch: `refactor/A51-hover-helper` in `.claude/worktrees/refactor/A51-hover-helper` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -144,6 +144,8 @@ Rounds raised (user, 2026-12-31, up to -r6): "Rounds raised up to -r6: four runs
 - Finding 1: the driver chat relayed that the user chose "Accept as a gap" (no fix run, guard unchanged). Gap: the guard skips any file named `PointerState.cs`. The `Limits accepted` line waits for the user's own message in this chat.
 - Codex use check: ran, no output.
 - Tidy: card-only commits folded into one; already up to date with dev (RETEST: no); gate PASS at the tip (58 tests).
+Limits accepted (user, 2026-12-31, A51-hover-helper): "I accept the limit"; findings: 1
+- Verdict: accepted (limits accepted: A51-hover-helper)
 
 ## Hand test
 In light and dark:
