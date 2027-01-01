@@ -105,3 +105,4 @@ Report `.coord/reports/Loop57-post-mortem-fixes.md`, short: summary; changes by 
 
 ## Check
 - Miss: found at build; cause env/code, Codex ended early with no blocker (run 1 on the missing self-test, run 2 on a sandbox-only Tests failure; the gate passes outside); caught by run result; should have been caught by the brief saying do not stop; lesson: name expected failures in the build brief. Fix 1 of 2 started at High.
+- Review (reviewer, Terra medium): rework, 2 majors (verify failure counted as checked; no reason on query failure); plus 3 found by Claude checks (self-test not on the wrapper, limit-error exit code, unchanged lines reported). Cause code; caught by review and real runs. Fix 2 of 2 at High.
