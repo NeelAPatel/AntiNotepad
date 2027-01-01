@@ -7,6 +7,8 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2027-01-01 | Loop57-post-mortem-fixes | Build (runs 1, 2) | env | run result | Plan | build brief said stop on a failing check, and a test step always fails inside the Codex sandbox; name expected failures | idea: codex-build-stop-on-sandbox-tests |
+| 2027-01-01 | Loop57-post-mortem-fixes | Check (review and real runs) | code | codex-review | selftest | a failed verify counted as checked, and the self-test did not drive the real wrapper | - |
 | 2026-12-31 | A52-selftest-icon-fade-lock | Merge (gate) | env | gate | gate | test build denied on a locked build file; passed with build reuse off | idea: gate-build-servers-off |
 | 2026-12-31 | A52-selftest-icon-fade-lock | Check | code | item chat diff read | Codex build | new method inserted under another method's doc comment | - |
 | 2026-12-31 | A51-hover-helper | Build (run 1) | plan | Codex | Plan review | "never launch the app" read as also banning the gate self-test; say what a ban covers | planned: Loop57-post-mortem-fixes |
@@ -55,6 +57,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | Loop57-post-mortem-fixes | Medium | 1 rework, 2 fix runs, then Claude edits on a yes; 2 build runs ended early | 1 (merge: locked build file, passed after the idle process was gone) | 2 majors (fixed, re-review accept) | - | 0 (none needed) | - |
 | 2026-12-31 | A52-selftest-icon-fade-lock | Low | 0 | 1 (locked build file at merge) | - (no review) | - | - (nothing visible) | - |
 | 2026-12-31 | A51-hover-helper | Medium | 2 fix runs, 5 slice runs | 2 (format, file size) | 1 major (accepted as a limit) | - | 0 | - |
 | 2026-12-31 | A46a-test-project-trial | Medium | 1 fix run | 0 | 1 major, 1 minor (both fixed; re-review accept) | - | 0 | - |

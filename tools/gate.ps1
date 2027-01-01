@@ -430,35 +430,8 @@ try {
             }
             else {
                 $baseRevision = Resolve-BaseRevision
-                $touched = @{}
-                $removed = $null
-                foreach ($file in $csFiles) {
-                    $set = [Collections.Generic.HashSet[int]]::new()
-                    $diff = Invoke-CapturedProcess -FileName 'git' -Arguments @('-C', $script:repoRoot, 'diff', '-U0', $baseRevision, '--', $file) -WorkingDirectory $script:repoRoot
-                    $tracked = (Invoke-CapturedProcess -FileName 'git' -Arguments @('-C', $script:repoRoot, 'cat-file', '-e', "${baseRevision}:$file") -WorkingDirectory $script:repoRoot).ExitCode -eq 0
-                    if (-not $tracked) {
-                        if ($null -eq $removed) {
-                            $removed = [Collections.Generic.HashSet[string]]::new()
-                            $all = Invoke-CapturedProcess -FileName 'git' -Arguments @('-C', $script:repoRoot, 'diff', '-U0', '--no-renames', $baseRevision, '--', 'product/*.cs') -WorkingDirectory $script:repoRoot
-                            foreach ($l in (Get-OutputLines $all.StdOut)) {
-                                if ($l.StartsWith('-') -and -not $l.StartsWith('---')) { [void]$removed.Add($l.Substring(1).TrimEnd()) }
-                            }
-                        }
-                        $lineNo = 0
-                        foreach ($l in [IO.File]::ReadAllLines((Join-Path $script:repoRoot $file))) {
-                            $lineNo++
-                            if (-not $removed.Contains($l.TrimEnd())) { [void]$set.Add($lineNo) }
-                        }
-                    }
-                    else {
-                        foreach ($m in [regex]::Matches($diff.StdOut, '(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@')) {
-                            $start = [int]$m.Groups[1].Value
-                            $count = if ($m.Groups[2].Success) { [int]$m.Groups[2].Value } else { 1 }
-                            for ($i = $start; $i -lt $start + $count; $i++) { [void]$set.Add($i) }
-                        }
-                    }
-                    $touched[[IO.Path]::GetFullPath((Join-Path $script:repoRoot $file))] = $set
-                }
+                . (Join-Path $script:repoRoot 'tools/format-lines.ps1')
+                $touched = Get-FormatTouchedLines -RepoRoot $script:repoRoot -BaseRevision $baseRevision -CsFiles $csFiles
                 $formatOutput = @()
                 $formatFailures = [Collections.Generic.List[string]]::new()
                 $diagnosticPattern = '^(?<path>.+?\.cs)\((?<line>\d+),\d+\): (?:error|warning) (?<code>\S+): (?<msg>.*?)(?: \[.*\])?$'
@@ -479,9 +452,7 @@ try {
                     if (-not $m.Success) { continue }
                     $path = [IO.Path]::GetFullPath($m.Groups['path'].Value)
                     $lineNo = [int]$m.Groups['line'].Value
-                    $set = $touched[$path]
-                    # WHITESPACE problems start at the end of the line before the bad indent, so that line counts too.
-                    if ($touched.ContainsKey($path) -and ($null -eq $set -or $set.Contains($lineNo) -or $set.Contains($lineNo + 1))) {
+                    if (Test-FormatLineTouched $touched $path $lineNo) {
                         $rel = [IO.Path]::GetRelativePath($script:repoRoot, $path).Replace('\', '/')
                         $new.Add("${rel}:${lineNo} $($m.Groups['code'].Value): $($m.Groups['msg'].Value)")
                     }

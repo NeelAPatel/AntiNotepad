@@ -91,6 +91,13 @@ finish_run() {
   printf '{"type":"codex_wrapper.exit","task":"%s","role":"%s","ended":"%s","exit_code":%s}\n' \
     "$(json_escape "$task")" "$(json_escape "$r")" "$ended" "$rc" >> "$log"
   write_result "$r" "$rc"
+  if [[ "$SANDBOX" == read-only ]]; then
+    printf '%s\n' 'Format: not checked (read-only run)' | tee -a "$LOGS/$task.$r.result.md"
+  else
+    local format_line
+    format_line="$(pwsh -NoProfile -File "$ROOT/.coord/tools/codex-format.ps1" -Workdir "$WORKDIR" 2>&1)" || format_line="Format: not checked (format check failed: $format_line)"
+    printf '%s\n' "$format_line" | tee -a "$LOGS/$task.$r.result.md"
+  fi
 }
 
 if [[ "$MODE" == resume && "${CODEX_DRY:-0}" == 1 ]]; then
@@ -117,8 +124,8 @@ if [[ "$MODE" == resume ]]; then
   if [[ $rc -ne 0 ]]; then
     pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" limit "$task" "$role" -ExitCode "$rc" -Workdir "$WORKDIR" -BriefFile "$BRIEF_SOURCE" -Model "$model" -Effort "$effort" -Sandbox "$SANDBOX" -Network "$network" -Resuming
     limit_rc=$?
-    if [[ $limit_rc -eq 0 ]]; then exit "$rc"; fi
-    if [[ $limit_rc -ne 1 ]]; then echo "LIMIT-ERROR: $log: limit handling failed; nothing will resume by itself." >&2; exit 3; fi
+    if [[ $limit_rc -eq 0 ]]; then write_result "$role" "$rc"; echo "Format: not checked (usage limit)" | tee -a "$LOGS/$task.$role.result.md"; exit "$rc"; fi
+    if [[ $limit_rc -ne 1 ]]; then write_result "$role" "$rc"; echo "Format: not checked (limit handling failed)" | tee -a "$LOGS/$task.$role.result.md"; echo "LIMIT-ERROR: $log: limit handling failed; nothing will resume by itself." >&2; exit 3; fi
     finish_run "$role" "$rc"; pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" resume-failed "$task" "$role" -ExitCode "$rc"; echo "FAIL: $role exit=$rc. Record retained for manual resume (see log)." >&2; exit "$rc"
   fi
   finish_run "$role" 0; pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" clear "$task" "$role"; echo "DONE via resume. Last message: $out  Log: $log"; exit 0
@@ -146,8 +153,8 @@ if [[ $rc -ne 0 ]]; then
   resume_args=(); [[ "$MODE" == resume ]] && resume_args=(-Resuming)
   pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" limit "$task" "$r" -ExitCode "$rc" -BeforeFile "$before_file" -BriefFile "$BRIEF_SOURCE" -PromptBriefFile "$file" -Workdir "$WORKDIR" -EncodedArgs "$encoded" -Model "$model" -Effort "$effort" -Sandbox "$SANDBOX" -Network "${CODEX_NETWORK:-0}" "${resume_args[@]}"
   limit_rc=$?
-  if [[ $limit_rc -eq 0 ]]; then exit "$rc"; fi
-  if [[ $limit_rc -ne 1 ]]; then echo "LIMIT-ERROR: $log: limit handling failed; nothing will resume by itself." >&2; exit 3; fi
+  if [[ $limit_rc -eq 0 ]]; then write_result "$role" "$rc"; echo "Format: not checked (usage limit)" | tee -a "$LOGS/$task.$role.result.md"; exit "$rc"; fi
+  if [[ $limit_rc -ne 1 ]]; then write_result "$role" "$rc"; echo "Format: not checked (limit handling failed)" | tee -a "$LOGS/$task.$role.result.md"; echo "LIMIT-ERROR: $log: limit handling failed; nothing will resume by itself." >&2; exit 3; fi
   finish_run "$r" "$rc"; echo "FAIL: $r exit=$rc. Not retrying (see log)." >&2; exit "$rc"
 fi
 finish_run "$r" 0; pwsh -NoProfile -File "$ROOT/.coord/tools/codex-feed.ps1" clear "$task" "$r"; echo "DONE via $r. Last message: $out  Log: $log"; exit 0

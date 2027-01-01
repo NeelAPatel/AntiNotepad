@@ -68,7 +68,7 @@ Role defaults: `quick` Terra low; `terra` Terra medium; `worker` Terra high; `di
   more than about 5 files: `quick` with `CODEX_SANDBOX=read-only`. Claude serves labs and checks them in the browser pane.
 
 ## What Codex can and cannot check
-The sandbox cannot bind ports, open a browser, see the screen or launch AntiNotepad. **A brief's "Done means" lists only
+The sandbox cannot bind ports, open a browser, see the screen or open, type into or close AntiNotepad. A build's `--selftest` with `ANTINOTEPAD_DATA` set to a disposable folder is allowed when the run mode permits a build and is not launching the app. **A brief's "Done means" lists only
 checks Codex can run offline:** build, `--selftest`, `tools/gate.ps1 -Offline`, a script's `-Check`, file contents and
 diffs. Live servers, ports, browser pages, the dev copy and anything on screen are checked by the Claude session after
 the run (T1-roadmap-overview: briefs asked for live server probes; every run hit "could not bind port" and kept working
@@ -87,7 +87,7 @@ around it).
 - Directors spawn the project role `lens_reviewer` (`.codex/agents/lens-reviewer.toml`) before reporting. Codex loads
   project `.codex/` only for trusted folders; a worktree outside the repo folder may need trusting once.
 - Codex cannot write to `.git` in its sandbox: it never commits; the Claude session reviews and commits.
-- Codex never launches or kills AntiNotepad; for app inputs it builds into `build/<task>-check`, runs `--selftest` there, then deletes that folder. Loop-only changes use the gate and may skip app checks.
+- Codex never opens, types into or closes AntiNotepad. For app inputs it may build into `build/<task>-check` and run `--selftest` with `ANTINOTEPAD_DATA` set to a disposable folder when the run mode permits a build; this is not launching the app. It then deletes the folder. Loop-only changes use the gate and may skip app checks.
 - Builds need `AVALONIA_TELEMETRY_OPTOUT=1` inside the sandbox.
 
 ## Reporting to the user
