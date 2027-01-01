@@ -29,8 +29,8 @@
     },
     "Era 1": {
       "A": {
-        "last": 51,
-        "latest": "hover-helper",
+        "last": 52,
+        "latest": "selftest-icon-fade-lock",
         "skip": [
           60
         ],
@@ -49,10 +49,12 @@
         "working": []
       },
       "Loop": {
-        "last": 56,
-        "latest": "codex-sandbox-sdk-pin",
+        "last": 57,
+        "latest": "post-mortem-fixes",
         "skip": [],
-        "working": []
+        "working": [
+          "Loop57-post-mortem-fixes"
+        ]
       }
     }
   }

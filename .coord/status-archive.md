@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| A52-selftest-icon-fade-lock | The self-test waits for its own saves before deleting its temp folder, so `icon-disabled-fade` no longer fails by chance. A normal save that hits a held file loses nothing. Card in `.coord/tasks/` | Low | Small | done |
 | A51-hover-helper | One shared helper decides rest, hover, pressed and disabled for each control; the toast Undo no longer stays lit after a drag off. Limit: the guard skips any file named `PointerState.cs`. Card in `.coord/tasks/` | Medium | Medium | done |
 | A48-dev-exe-bare-launch | Developer builds cannot reach the real notes; install and release builds carry the Production mark; upgrade backs up notes first. Limits and standard in `docs/build-channels.md`. Card in `.coord/tasks/` | High | Small | done |
 | T32-selftest-flake | A failed merge check names the failing self-test; `visual-rail` steps the fade with a test clock; shortcut check cleanup. Card in `.coord/tasks/` | Medium | Small | done |

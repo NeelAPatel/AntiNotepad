@@ -304,6 +304,7 @@ internal static partial class SelfTest
                 () => RunExistingCheck(ListCommandsChecks, "convert to list: "),
                 "Dev copy: select mixed lines with a blank, convert to each list kind and undo once; check submenu pointer and keyboard navigation."),
             // Keep these final: both checks initialize shared Avalonia state and construct a PadWindow.
+            new("selftest-cleanup-drains-saves", "Self-test cleanup completes queued saves before removing the folder.", "A52-selftest-icon-fade-lock", () => RunExistingCheck(SelfTestCleanupChecks, "self-test cleanup: "), null),
             new("icon-disabled-fade", "Icon buttons settle at the disabled opacity and restore full opacity.",
                 "A34-pill-bar-per-mode-r10", barInteraction, "Dev copy: enabled state fades in both directions."),
             new("chrome-pointer-hold", "Docked fading chrome stays visible under the bar or top row, including after swap.",

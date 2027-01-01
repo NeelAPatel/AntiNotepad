@@ -7,7 +7,9 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
-| 2026-12-31 | A51-hover-helper | Build (run 1) | plan | Codex | Plan review | "never launch the app" read as also banning the gate self-test; say what a ban covers | idea: brief-wording-check |
+| 2026-12-31 | A52-selftest-icon-fade-lock | Merge (gate) | env | gate | gate | test build denied on a locked build file; passed with build reuse off | idea: gate-build-servers-off |
+| 2026-12-31 | A52-selftest-icon-fade-lock | Check | code | item chat diff read | Codex build | new method inserted under another method's doc comment | - |
+| 2026-12-31 | A51-hover-helper | Build (run 1) | plan | Codex | Plan review | "never launch the app" read as also banning the gate self-test; say what a ban covers | planned: Loop57-post-mortem-fixes |
 | 2026-12-31 | A51-hover-helper | Build (two runs) | code | run result | build run | one run ended early and one hit its third-major stop | - |
 | 2026-12-31 | A51-hover-helper | Build (fix 2) | plan | Codex | Plan review | one run over about 11 controls was too big; slice by control family | - |
 | 2026-12-31 | A51-hover-helper | Check (review) | test | codex-review | guard test | a guard excluded a file by name, not by path | - |
@@ -53,6 +55,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-31 | A52-selftest-icon-fade-lock | Low | 0 | 1 (locked build file at merge) | - (no review) | - | - (nothing visible) | - |
 | 2026-12-31 | A51-hover-helper | Medium | 2 fix runs, 5 slice runs | 2 (format, file size) | 1 major (accepted as a limit) | - | 0 | - |
 | 2026-12-31 | A46a-test-project-trial | Medium | 1 fix run | 0 | 1 major, 1 minor (both fixed; re-review accept) | - | 0 | - |
 | 2026-12-31 | A48-dev-exe-bare-launch | High | 2 fix runs | 1 (format) | guard review 1 major (limit) and 1 minor; code review 1 minor (fixed) | accept with follow-ups | 0 | - |

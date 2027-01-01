@@ -249,6 +249,36 @@ internal static partial class SelfTest
         return passed;
     }
 
+    /// <summary>Removes a self-test store's temporary folder after its work is complete.</summary>
+    private static void CleanupStoreFolder(Store store, string folder)
+    {
+        store.Flush();
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); } catch (IOException) { }
+    }
+
+    /// <summary>Checks that cleanup completes queued saves before removing their folder.</summary>
+    private static bool SelfTestCleanupChecks(out string report)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "AntiNotepad-cleanup-" + Guid.NewGuid().ToString("N"));
+        var store = new Store(folder);
+        try
+        {
+            store.Load();
+            var note = store.Data.All.First();
+            note.Text = "cleanup save";
+            _ = store.QueueSave();
+            CleanupStoreFolder(store, folder);
+            var passed = !note.Dirty && note.SavedAt is not null && store.LastError is null && !Directory.Exists(folder);
+            report = $"save acknowledged={!note.Dirty && note.SavedAt is not null}; error={store.LastError ?? "none"}; folder removed={!Directory.Exists(folder)}";
+            return passed;
+        }
+        finally
+        {
+            store.Flush();
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
     /// <summary>Checks the real ring's state, palette, geometry, and input ownership without showing a window.</summary>
     private static bool PinRingChecks(out string report)
     {
@@ -260,12 +290,12 @@ internal static partial class SelfTest
         var barPassed = BarChecks(out var barReport);
         Expect(barPassed, $"bottom bar content and settings: {barReport}");
         var folder = Path.Combine(Path.GetTempPath(), "AntiNotepad-ring-" + Guid.NewGuid().ToString("N"));
+        var store = new Store(Path.Combine(folder, Palette.All[0].Id));
         using var log = new RuntimeLog();
         var reduced = Anim.Reduced;
         try
         {
             var palette = Palette.All[0];
-            var store = new Store(Path.Combine(folder, palette.Id));
             store.Load();
             var settings = store.SettingsService;
             settings.Current.Theme = palette.Dark ? "dark" : "light";
@@ -343,7 +373,7 @@ internal static partial class SelfTest
         finally
         {
             Anim.Reduced = reduced;
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            CleanupStoreFolder(store, folder);
         }
     }
 
