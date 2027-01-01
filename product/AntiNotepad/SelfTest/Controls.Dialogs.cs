@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Automation;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AntiNotepad.Motion;
@@ -152,4 +154,45 @@ internal static partial class SelfTest
         report = failures.Count == 0 ? "dialog and toast geometry, choices, lifetime and contrast pass" : string.Join("; ", failures);
         return failures.Count == 0;
     }
+    /// <summary>Checks the toast action's held and drag-off paint in both palettes.</summary>
+    private static bool ToastPressClearsChecks(out string report)
+    {
+        var failures = new List<string>();
+        foreach (var dark in new[] { false, true })
+        {
+            var pill = Toast.Pill(Palette.Get("paper", dark), new ToastSpec("message", Action: "Undo"), null, out _);
+            var button = pill.GetLogicalDescendants().OfType<Button>().Single(item => AutomationProperties.GetName(item) == "Undo");
+            var face = (Border)button.Content!;
+            face.Transitions = null;
+            var window = new Window { Width = 400, Height = 200, Content = pill, ShowInTaskbar = false, ShowActivated = false };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                using var pointer = new Pointer(42, PointerType.Mouse, true);
+                var at = button.TranslatePoint(new Point(2, 2), window)!.Value;
+                button.RaiseEvent(new PointerPressedEventArgs(button, pointer, window, at, 0,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None)
+                { RoutedEvent = InputElement.PointerPressedEvent });
+                var held = ((ISolidColorBrush)face.Background!).Opacity;
+                var exit = (PointerEventArgs)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(PointerEventArgs));
+                exit.RoutedEvent = InputElement.PointerExitedEvent;
+                button.RaiseEvent(exit);
+                button.RaiseEvent(new PointerReleasedEventArgs(button, pointer, window, new Point(0, 0), 0,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left)
+                { RoutedEvent = InputElement.PointerReleasedEvent });
+                var released = ((ISolidColorBrush)face.Background!).Opacity;
+                var expected = dark ? ButtonTokens.InkPressedLight : ButtonTokens.InkPressedDark;
+                if (held != expected || released != 0) failures.Add($"dark={dark}: held={held}, released={released}");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        report = failures.Count == 0 ? "held and released paint pass in light and dark" : string.Join("; ", failures);
+        return failures.Count == 0;
+    }
+
 }

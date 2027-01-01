@@ -165,23 +165,16 @@ internal static class UiButton
                 Step, easing: entering ? MotionTokens.Win11Enter : MotionTokens.Win11Exit);
         }
 
-        button.PointerEntered += (_, _) => { if (button.IsEnabled) SetState(ButtonState.Hover); };
-        button.PointerExited += (_, _) => SetState(button.IsEnabled ? ButtonState.Rest : ButtonState.Disabled);
-        button.AddHandler(InputElement.PointerPressedEvent,
-            (_, _) => { if (button.IsEnabled) SetState(ButtonState.Pressed); },
-            Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.PointerReleasedEvent,
-            (_, _) => { if (button.IsEnabled) SetState(button.IsPointerOver ? ButtonState.Hover : ButtonState.Rest); },
-            Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        _ = new PointerState(button, state =>
         {
-            if (button.IsEnabled && e.Key is Key.Space or Key.Enter) SetState(ButtonState.Pressed);
-        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.KeyUpEvent, (_, e) =>
-        {
-            if ((e.Key is Key.Space or Key.Enter) && button.IsEnabled)
-                SetState(button.IsPointerOver ? ButtonState.Hover : ButtonState.Rest);
-        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            if (state == PointerVisualState.Pressed) SetState(ButtonState.Pressed);
+            else SetState(state switch
+            {
+                PointerVisualState.Hover => ButtonState.Hover,
+                PointerVisualState.Disabled => ButtonState.Disabled,
+                _ => ButtonState.Rest
+            });
+        }, keyboardPress: true);
         button.PropertyChanged += (_, e) =>
         {
             if (e.Property != InputElement.IsEnabledProperty) return;

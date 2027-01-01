@@ -1,0 +1,90 @@
+using AntiNotepad.Motion;
+using AntiNotepad.Theme;
+using AntiNotepad.UI.Controls.Buttons;
+using AntiNotepad.UI.Controls.Dialogs;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Xunit;
+
+namespace AntiNotepad.Tests;
+public class HoverAuditProbe
+{
+    [AvaloniaFact]
+    public void Probe()
+    {
+        var lines = new List<string>();
+        var old = Anim.Reduced;
+        Anim.Reduced = true;
+        try
+        {
+            foreach (var kind in new[] { "button", "toast", "row" })
+            foreach (var scenario in new[] { "drag-release", "hide-show", "capture-loss", "remove-add" })
+            {
+                Window? window = null;
+                try
+                {
+                    var p = Palette.All[0];
+                    Border face;
+                    Button button;
+                    Control target;
+                    if (kind == "button")
+                    {
+                        button = UiButton.Plain(new TextBlock { Text = "Probe" }, p, 100, 40);
+                        face = (Border)button.Content!; target = button;
+                    }
+                    else if (kind == "toast")
+                    {
+                        target = Toast.Pill(p, new ToastSpec("Probe", Action: "Act", OnAction: () => { }), null, out _);
+                        button = null!; face = null!;
+                    }
+                    else
+                    {
+                        face = new Border { Background = Brushes.Transparent };
+                        button = RowButton.Create(p, face, RowButton.Ring(p), "Probe");
+                        button.Width = 100; button.Height = 40; target = button;
+                    }
+                    var host = new Canvas();
+                    Canvas.SetLeft(target, 20); Canvas.SetTop(target, 20); host.Children.Add(target);
+                    var other = new Border { Width = 50, Height = 50, Background = Brushes.Red };
+                    Canvas.SetLeft(other, 220); Canvas.SetTop(other, 120); host.Children.Add(other);
+                    window = new Window { Width = 300, Height = 200, Content = host };
+                    window.Show(); Pump();
+                    if (kind == "toast") { button = target.GetVisualDescendants().OfType<Button>().First(); face = (Border)button.Content!; face.Transitions = null; }
+                    var at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                    var away = new Point(245, 145);
+                    IPointer? pointer = null;
+                    button.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Tunnel, true);
+                    string State() { var b = face.Background as ISolidColorBrush; return $"{b?.Color.ToString() ?? "null"}@{b?.Opacity.ToString("0.###") ?? "-"}/over={button.IsPointerOver}/pressed={button.IsPressed}"; }
+                    window.MouseMove(away); Pump(); var rest = State();
+                    window.MouseMove(at); Pump(); var hover = State();
+                    window.MouseDown(at, MouseButton.Left); Pump(); var pressed = State();
+                    switch (scenario)
+                    {
+                        case "drag-release": window.MouseMove(away); window.MouseUp(away, MouseButton.Left); break;
+                        case "hide-show": window.Hide(); Pump(); window.Show(); Pump(); window.MouseMove(away); break;
+                        case "capture-loss": if (pointer is null) throw new Exception("No pointer captured from press"); pointer.Capture(other); window.MouseMove(away); window.MouseUp(away, MouseButton.Left); break;
+                        case "remove-add": host.Children.Remove(target); Pump(); host.Children.Add(target); Pump(); window.MouseMove(away); break;
+                    }
+                    Pump(); var after = State();
+                    lines.Add($"{kind} {scenario} rest={rest} hover={hover} press={pressed} after={after}");
+                }
+                catch (Exception e) { lines.Add($"{kind} {scenario} ERROR {e.GetType().Name}: {e.Message}"); }
+                finally { window?.Close(); Pump(); }
+            }
+        }
+        finally
+        {
+            Anim.Reduced = old;
+            Directory.CreateDirectory(".repro-temp");
+            File.WriteAllLines(".repro-temp/probe.txt", lines);
+        }
+    }
+    private static void Pump() { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+}

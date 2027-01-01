@@ -29,8 +29,8 @@
     },
     "Era 1": {
       "A": {
-        "last": 50,
-        "latest": "ui-guideline-fixes",
+        "last": 51,
+        "latest": "hover-helper",
         "skip": [
           60
         ],

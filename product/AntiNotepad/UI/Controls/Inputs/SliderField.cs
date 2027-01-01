@@ -50,9 +50,12 @@ internal sealed class SliderField : StackPanel
             for (var i = 0; i < FieldTokens.TickCount; i++) { var line = new Avalonia.Controls.Shapes.Line { StartPoint = new Point(0, 0), EndPoint = new Point(0, FieldTokens.TickLength), Stroke = new SolidColorBrush(Contrast.EnsureOn(p.Muted, p.Surface, Contrast.Mark)), StrokeThickness = FieldTokens.FocusLine, StrokeLineCap = PenLineCap.Round }; _ticks.Add(line); canvas.Children.Add(line); var text = FieldChrome.Text((spec.Min + (spec.Max - spec.Min) * i / (FieldTokens.TickCount - 1)).ToString("0.##", CultureInfo.CurrentCulture), ControlContrast.Text(p.Muted, p.Surface), Typography.Small); _labels.Add(text); Canvas.SetTop(text, FieldTokens.TickLabelTop); canvas.Children.Add(text); }
             _rail.Children.Add(canvas);
         }
-        _rail.SizeChanged += (_, _) => Draw(); _rail.PointerEntered += (_, _) => Dot(_dragging ? FieldTokens.DotPressed : FieldTokens.DotHover); _rail.PointerExited += (_, _) => Dot(FieldTokens.DotRest);
-        _rail.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(_rail).Properties.IsLeftButtonPressed) return; _dragging = true; FocusRing(false); _rail.Focus(); e.Pointer.Capture(_rail); Dot(FieldTokens.DotPressed); Move(e); e.Handled = true; };
-        _rail.PointerMoved += (_, e) => { if (_dragging) Move(e); }; _rail.PointerReleased += (_, e) => { if (!_dragging) return; _dragging = false; e.Pointer.Capture(null); Dot(_rail.IsPointerOver ? FieldTokens.DotHover : FieldTokens.DotRest); }; _rail.PointerCaptureLost += (_, _) => { _dragging = false; Dot(_rail.IsPointerOver ? FieldTokens.DotHover : FieldTokens.DotRest); };
+        _rail.SizeChanged += (_, _) => Draw();
+        _ = new PointerState(_rail,
+            state => Dot(state == PointerVisualState.Pressed ? FieldTokens.DotPressed : state == PointerVisualState.Hover ? FieldTokens.DotHover : FieldTokens.DotRest),
+            e => { if (!e.GetCurrentPoint(_rail).Properties.IsLeftButtonPressed) return; _dragging = true; FocusRing(false); _rail.Focus(); e.Pointer.Capture(_rail); Move(e); e.Handled = true; },
+            e => { if (!_dragging) return; _dragging = false; e.Pointer.Capture(null); }, () => _dragging = false);
+        _rail.PointerMoved += (_, e) => { if (_dragging) Move(e); };
         _rail.GotFocus += (_, e) => FocusRing(e.NavigationMethod == NavigationMethod.Tab); _rail.LostFocus += (_, _) => FocusRing(false);
         _rail.KeyDown += (_, e) => { var n = _value; switch (e.Key) { case Key.Left: n -= spec.Step; break; case Key.Right: n += spec.Step; break; case Key.PageUp: n += spec.Step * 10; break; case Key.PageDown: n -= spec.Step * 10; break; case Key.Home: n = spec.Min; break; case Key.End: n = spec.Max; break; default: return; } Set(n); e.Handled = true; };
         PropertyChanged += (_, e) => { if (e.Property == IsEffectivelyEnabledProperty) Disabled(!IsEffectivelyEnabled); }; Draw();

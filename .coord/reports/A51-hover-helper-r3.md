@@ -1,0 +1,8 @@
+# A51-hover-helper-r3
+
+- Changes: capture loss now clears pointer press and takes hover from `IsPointerOver`; shared button opts into helper-owned Space/Enter press, cleared on key up, focus loss, disable and removal. The shared button maps pressed through the existing `SetState(ButtonState.Pressed);` self-test requirement.
+- Behavior: clicking and staying preserves hover for shared button, row button and toast Undo; shared-button keyboard press paints while pointer is away.
+- Fail then pass: `ClickAndStayKeepsHover` failed all three cases with hover replaced by rest, then all three passed. `HoverControlTests` passed 7 cases after the fix, including the existing keyboard and toast drag tests. The explicit test-project build passed with 0 warnings and 0 errors using `-m:1` and offline restore disabled.
+- Gate: `tools/gate.ps1 -Task A51-hover-helper -Offline` failed: its test build exited unsuccessfully without diagnostics (0 warnings, 0 errors); format also could not run without diagnostics. Gate build passed with 0 warnings, self-test reported `SELFTEST PASS`, and seam, tokens, contract, scope and size passed. The gate's own test-build command does not specify `-m:1`.
+- Review: lens reviewer found missing required per-control scenario coverage and fail-then-pass evidence; verdict rework. No additional proven product defect reported.
+- Untested: required per-control capture loss, removal, parent disable, and applicable keyboard, selected/preview and mid-fade reversal scenarios have not all been exercised or demonstrated failing before passing. Native input and visual hand checks were not run. Slice is incomplete.

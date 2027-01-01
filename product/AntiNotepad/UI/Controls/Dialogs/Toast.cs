@@ -301,16 +301,12 @@ internal static class Toast
         };
         var button = UiButton.CreateHost(face, minWidth: ToastTokens.CellMinWidth);
         AutomationProperties.SetName(button, name);
-        void Wash()
+        _ = new PointerState(button, state =>
         {
-            var amount = button.IsPressed ? (!p.Dark ? ButtonTokens.InkPressedDark : ButtonTokens.InkPressedLight)
-                : button.IsPointerOver ? (!p.Dark ? ButtonTokens.InkHoverDark : ButtonTokens.InkHoverLight) : 0;
+            var amount = state == PointerVisualState.Pressed ? (!p.Dark ? ButtonTokens.InkPressedDark : ButtonTokens.InkPressedLight)
+                : state == PointerVisualState.Hover ? (!p.Dark ? ButtonTokens.InkHoverDark : ButtonTokens.InkHoverLight) : 0;
             face.Background = new SolidColorBrush(ink, amount);
-        }
-        button.PointerEntered += (_, _) => Wash();
-        button.PointerExited += (_, _) => Wash();
-        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => Wash(), RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => Wash(), RoutingStrategies.Tunnel, true);
+        });
         button.GotFocus += (_, e) =>
         {
             if (e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional) face.BorderBrush = new SolidColorBrush(ink, Paint.FocusBorder);

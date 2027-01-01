@@ -154,11 +154,7 @@ internal sealed class SegmentedControl : Grid
         _focusRings.Add(focus);
         _focusFades.Add(null);
         _row.Children.Add(button);
-        button.PointerEntered += (_, _) => SetWash(index, ToggleTokens.Hover(_palette.Dark));
-        button.PointerExited += (_, _) => SetWash(index, 0);
-        button.PointerCaptureLost += (_, _) => SetWash(index, button.IsPointerOver ? ToggleTokens.Hover(_palette.Dark) : 0);
-        button.AddHandler(InputElement.PointerPressedEvent, (_, _) => SetWash(index, ToggleTokens.Pressed(_palette.Dark)), RoutingStrategies.Tunnel, true);
-        button.AddHandler(InputElement.PointerReleasedEvent, (_, _) => SetWash(index, button.IsPointerOver ? ToggleTokens.Hover(_palette.Dark) : 0), RoutingStrategies.Tunnel, true);
+        _ = new PointerState(button, state => SetWash(index, state == PointerVisualState.Pressed ? ToggleTokens.Pressed(_palette.Dark) : state == PointerVisualState.Hover ? ToggleTokens.Hover(_palette.Dark) : 0));
         button.Click += (_, _) => Select(index);
         button.GotFocus += (_, e) => SetFocus(index, _focusByArrow || e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional);
         button.LostFocus += (_, _) => SetFocus(index, false);

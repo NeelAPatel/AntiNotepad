@@ -1,0 +1,12 @@
+button drag-release rest=#002b2a27@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+button hide-show rest=#002b2a27@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+button capture-loss rest=#002b2a27@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+button remove-add rest=#002b2a27@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+toast drag-release rest=Transparent@1/over=False/pressed=False hover=#fffbf8f1@0.14/over=True/pressed=False press=#fffbf8f1@0.14/over=True/pressed=True after=#fffbf8f1@0.28/over=False/pressed=False
+toast hide-show rest=Transparent@1/over=False/pressed=False hover=#fffbf8f1@0.14/over=True/pressed=False press=#fffbf8f1@0.14/over=True/pressed=True after=#fffbf8f1@0/over=False/pressed=False
+toast capture-loss rest=Transparent@1/over=False/pressed=False hover=#fffbf8f1@0.14/over=True/pressed=False press=#fffbf8f1@0.14/over=True/pressed=True after=#fffbf8f1@0/over=False/pressed=False
+toast remove-add rest=Transparent@1/over=False/pressed=False hover=#fffbf8f1@0.14/over=True/pressed=False press=#fffbf8f1@0.14/over=True/pressed=True after=#fffbf8f1@0/over=False/pressed=False
+row drag-release rest=Transparent@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+row hide-show rest=Transparent@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+row capture-loss rest=Transparent@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False
+row remove-add rest=Transparent@1/over=False/pressed=False hover=#1c2b2a27@1/over=True/pressed=False press=#3d2b2a27@1/over=True/pressed=True after=#002b2a27@1/over=False/pressed=False

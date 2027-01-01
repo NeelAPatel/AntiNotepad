@@ -449,6 +449,7 @@ internal static partial class SelfTest
             new("progress-keeps-motion-reduced", "Progress motion continues when reduced motion is enabled.", "A40g-status-feedback", controlsStatus, null),
             new("badge-count-caps-99", "A count badge hides at zero and caps its display at 99+.", "A40g-status-feedback", controlsStatus, null),
             new("dialog-esc-dismisses-scrim-does-not", "Escape dismisses the dialog and the scrim does not dismiss by default.", "A40g-status-feedback", controlsDialogs, null),
+            new("toast-press-clears", "The toast action shows press while held and clears after release away.", "A51-hover-helper", () => RunExistingCheck(ToastPressClearsChecks, "toast press: "), null),
             new("toast-warning-alert-closable", "Warning uses Alert and persistent toasts keep a close button.", "A40g-status-feedback", controlsDialogs, null),
             new("anim-ends-on-detach", "A real frame ends a detached control tween at its final state exactly once, while a window-owned tween continues.",
                 "A40l-motion-teardown", () => RunExistingCheck(AnimEndsOnDetachChecks, "animation teardown: "), null),
