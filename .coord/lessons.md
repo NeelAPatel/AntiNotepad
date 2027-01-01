@@ -7,6 +7,9 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2027-01-01 | Loop58-gate-build-reliability | Build (run 1) | env | gate | Plan | a hover test flaked and Codex stopped after the first step; name known flakes in the build brief | - |
+| 2027-01-01 | Loop58-gate-build-reliability | Check (review, then re-review) | code | codex-review | selftest | helper self-test did not use quoted paths, real tool wording or a failing load; helper dropped | idea: selftest-real-inputs |
+| 2027-01-01 | Loop58-gate-build-reliability | Approve | override | user | - | Medium Findings audit and Plan review skipped at Approve; the item chat had probed the causes | - |
 | 2027-01-01 | Loop57-post-mortem-fixes | Build (runs 1, 2) | env | run result | Plan | build brief said stop on a failing check, and a test step always fails inside the Codex sandbox; name expected failures | idea: codex-build-stop-on-sandbox-tests |
 | 2027-01-01 | Loop57-post-mortem-fixes | Check (review and real runs) | code | codex-review | selftest | a failed verify counted as checked, and the self-test did not drive the real wrapper | - |
 | 2026-12-31 | A52-selftest-icon-fade-lock | Merge (gate) | env | gate | gate | test build denied on a locked build file; passed with build reuse off | idea: gate-build-servers-off |
@@ -57,6 +60,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | Loop58-gate-build-reliability | Medium | 2 build runs, 1 fix round, then the lock report dropped | 0 at merge (hover test flaked during the item) | 3 majors (2 fixed, 1 gone with the dropped code; final accept) | - | 0 (none needed) | - |
 | 2027-01-01 | Loop57-post-mortem-fixes | Medium | 1 rework, 2 fix runs, then Claude edits on a yes; 2 build runs ended early | 1 (merge: locked build file, passed after the idle process was gone) | 2 majors (fixed, re-review accept) | - | 0 (none needed) | - |
 | 2026-12-31 | A52-selftest-icon-fade-lock | Low | 0 | 1 (locked build file at merge) | - (no review) | - | - (nothing visible) | - |
 | 2026-12-31 | A51-hover-helper | Medium | 2 fix runs, 5 slice runs | 2 (format, file size) | 1 major (accepted as a limit) | - | 0 | - |

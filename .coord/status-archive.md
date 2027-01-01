@@ -444,3 +444,4 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 | Loop56-codex-sandbox-sdk-pin | Found in Loop55-findings-offload (2026-12-30): inside the Codex sandbox, `dotnet build` with SDK 11.0.101 is denied a named pipe; with 10.0.405 it builds and `--selftest` runs. Decide whether app item runs should pin the SDK | Medium | Small | done |
 | A46a-test-project-trial | First step of A46, split out (user, 2026-12-30; was A49): separate test project with Avalonia.Headless and xUnit, one delete-and-undo journey, run in the gate. Before A46b | Medium | Small | done |
 | Loop57-post-mortem-fixes | Codex runs check their own formatting, `dotnet test` runs the tests, and briefs and Plans say what was checked (user, 2026-12-31, from the A51 post-mortem; approved 2027-01-01) | Medium | Small | done |
+| Loop58-gate-build-reliability | Gate builds use one worker that exits | Medium | Small | done |
