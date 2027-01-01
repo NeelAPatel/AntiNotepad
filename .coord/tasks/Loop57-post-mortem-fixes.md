@@ -102,3 +102,6 @@ Role: terra (`docs/agents.md`), because the change is scripts and docs with one 
 - Never open, type into or close the app; a build's `--selftest` with a disposable `ANTINOTEPAD_DATA` is allowed. Offline only. Gate: `pwsh -NoProfile -File tools/gate.ps1 -Task Loop57-post-mortem-fixes -Offline`.
 - Stop if Findings or Plan are wrong, a change outside Files is needed, or a third major fix is needed.
 Report `.coord/reports/Loop57-post-mortem-fixes.md`, short: summary; changes by After line; behavior changes; out-of-scope files; deviations; lens review; checks run.
+
+## Check
+- Miss: found at build; cause env/code, Codex ended early with no blocker (run 1 on the missing self-test, run 2 on a sandbox-only Tests failure; the gate passes outside); caught by run result; should have been caught by the brief saying do not stop; lesson: name expected failures in the build brief. Fix 1 of 2 started at High.

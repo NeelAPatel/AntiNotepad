@@ -16,6 +16,10 @@ On an audit `READY: no`, an unshown cause or library behavior, or a failed fix r
 
 ## Plan and Approve
 
+Every Plan line describing how Windows, a library or a tool behaves must name the probe supporting it or explicitly say "guess". The Plan review flags each such claim with neither; for example, "capture loss means off" needs a probe or a guess label.
+
+When several controls share behavior, plan one shared table test and one basic check per control. Implement and check the shared part first, then implement controls in slices by family.
+
 Intent entries live in [docs/intent/](intent/README.md). The user may say just the name; the card’s Like line writes the entry’s path and the part meant. Add an entry only by the library’s grow rule.
 
 Every card's Request includes Your words, Change, Never and You will see; include other fields, such as UI and motion, only when they apply. Only files listed under `## Files` may change; `tools/gate.ps1` reads that list, and any other changed files need an "Out-of-scope files" line in the report.

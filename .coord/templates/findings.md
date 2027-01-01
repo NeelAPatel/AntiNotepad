@@ -3,7 +3,7 @@
 Card: .coord/tasks/<ID-slug>.md
 
 Work folder: <WORK-FOLDER>
-Role: <ROLE> (<MODEL-EFFORT>), <MODE>. Never launch or kill AntiNotepad, switch, merge or commit.
+Role: <ROLE> (<MODEL-EFFORT>), <MODE>. Never open, type into or close AntiNotepad; running a build's `--selftest` with `ANTINOTEPAD_DATA` set to a disposable folder is allowed when the run mode permits a build and is not launching the app. Never switch, merge or commit.
 Read `AGENTS.md`, then the item card `<CARD-PATH>`. First check whether backlog, lessons or an existing report already covers this.
 <MODE-INSTRUCTIONS>
 
