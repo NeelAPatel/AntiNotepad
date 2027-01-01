@@ -1,17 +1,11 @@
 // Exercises delete and undo through the real pad with disposable storage.
-using System.Diagnostics;
 using AntiNotepad.Model;
-using AntiNotepad.Motion;
-using AntiNotepad.Theme;
 using AntiNotepad.UI;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Avalonia.LogicalTree;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Xunit;
 
@@ -24,69 +18,27 @@ public class DeleteUndoJourney
     public void DeleteAndUndoRestoresNote()
     {
         using var harness = new PadHarness();
+        var note = new Note { Text = "note to delete" };
+        harness.Seed(data => data.Stack.AddRange([new Note { Text = "first note" }, note]));
         var store = harness.Store;
-        var folder = harness.Folder;
-        var log = harness.Log;
-        PadWindow? pad = null;
-        try
-        {
-            store.Load();
-            store.SettingsService.Current.ReduceMotion = true;
-            Anim.Reduced = true;
-            store.Data.Stack.Clear();
-            store.Data.Stack.Add(new Note { Text = "first note" });
-            var note = new Note { Text = "note to delete" };
-            store.Data.Stack.Add(note);
-            store.Data.Current = 1;
-            store.Data.ViewSlot = 0;
-            var notes = new NotesSession(store, folder, folder, null, log.Write);
-            pad = new PadWindow(store, store.SettingsService, log, false, true, notes);
-            pad.ShowResident();
-            WaitFor(() => pad.GetVisualDescendants().OfType<Button>().Any(b => AutomationProperties.GetName(b) == "Delete note" && b.Bounds.Width > 0));
-            var delete = pad.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Delete note");
-            Click(pad, delete);
-            WaitFor(() => store.Data.Trash.Contains(note));
-            Assert.DoesNotContain(note, store.Data.Stack);
-            Assert.Contains(note, store.Data.Trash);
-            WaitFor(() => pad.GetVisualDescendants().OfType<Button>().Any(b => b.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Undo") && b.Bounds.Width > 0));
-            var undo = pad.GetVisualDescendants().OfType<Button>().First(b => b.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Undo"));
-            Click(pad, undo);
-            WaitFor(() => store.Data.Stack.Contains(note));
-            Assert.DoesNotContain(note, store.Data.Trash);
-            Assert.Equal("note to delete", note.Text);
-            Assert.True(store.Save());
-            Assert.True(store.Flush());
-            var reloaded = new Store(folder);
-            reloaded.Load();
-            Assert.Contains(reloaded.Data.Stack, n => n.Id == note.Id && n.Text == "note to delete");
-            Assert.DoesNotContain(reloaded.Data.Trash, n => n.Id == note.Id);
-        }
-        finally
-        {
-            pad?.Quit();
-        }
-    }
-
-    /// <summary>Clicks a button at its visible center through Avalonia's input system.</summary>
-    internal static void Click(PadWindow pad, Button button)
-    {
-        var at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), pad)!.Value;
-        pad.MouseMove(at);
-        var hit = pad.InputHitTest(at) as Visual;
-        Assert.True(hit is not null && (ReferenceEquals(hit, button) || button.IsVisualAncestorOf(hit)));
-        pad.MouseDown(at, MouseButton.Left);
-        pad.MouseUp(at, MouseButton.Left);
-    }
-
-    /// <summary>Pumps headless layout until the expected state appears or the deadline expires.</summary>
-    internal static void WaitFor(Func<bool> condition)
-    {
-        var timer = Stopwatch.StartNew();
-        while (!condition() && timer.Elapsed < TimeSpan.FromSeconds(5))
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-        Assert.True(condition(), "The expected pad state did not appear within five seconds.");
+        var pad = harness.Open();
+        PadHarness.WaitFor(() => pad.GetVisualDescendants().OfType<Button>().Any(b => AutomationProperties.GetName(b) == "Delete note" && b.Bounds.Width > 0));
+        var delete = pad.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Delete note");
+        PadHarness.Click(pad, delete);
+        PadHarness.WaitFor(() => store.Data.Trash.Contains(note));
+        Assert.DoesNotContain(note, store.Data.Stack);
+        Assert.Contains(note, store.Data.Trash);
+        PadHarness.WaitFor(() => pad.GetVisualDescendants().OfType<Button>().Any(b => b.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Undo") && b.Bounds.Width > 0));
+        var undo = pad.GetVisualDescendants().OfType<Button>().First(b => b.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Undo"));
+        PadHarness.Click(pad, undo);
+        PadHarness.WaitFor(() => store.Data.Stack.Contains(note));
+        Assert.DoesNotContain(note, store.Data.Trash);
+        Assert.Equal("note to delete", note.Text);
+        Assert.True(store.Save());
+        Assert.True(store.Flush());
+        var reloaded = new Store(harness.Folder);
+        reloaded.Load();
+        Assert.Contains(reloaded.Data.Stack, n => n.Id == note.Id && n.Text == "note to delete");
+        Assert.DoesNotContain(reloaded.Data.Trash, n => n.Id == note.Id);
     }
 }
