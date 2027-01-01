@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Low · test fix
-State: checking (accepted)
+State: accepted
 Branch: `chore/A46b-steady-hover-tests` in `.claude/worktrees/chore/A46b-steady-hover-tests` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
