@@ -34,7 +34,7 @@ None. `git diff dev -- product/AntiNotepad` is empty.
 None.
 
 ## Proof
-- Tests: 64 of 64, 10 runs one after another at normal load, 12.4 to 13.0 s, build 0 warnings. Version run: commit 6d476fa2 (all review follow-ups in).
+- Tests: 64 of 64, 10 runs one after another at normal load, 12.4 to 13.0 s, build 0 warnings. Version run: the test folder `product/AntiNotepad.Tests` at Git tree b71ec940 (all review follow-ups in).
 - Retry disconnected again on that test code: only the blocked save failed, waiting for the second prompt.
 - Each app action disconnected for one run, then restored:
 

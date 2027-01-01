@@ -123,5 +123,14 @@ Role: terra (`docs/agents.md`), used only if the user picks Codex at Approve. Th
 
 - Re-review (2027-01-01, normal load): accept-with-followup. The three follow-ups are done; no second re-review (user: no new subagents). Retry plant and 10 runs rerun at normal load.
 
+- Gate: PASS (warnings: card and loop docs over size budget).
+- Codex use check: warns that no Codex build or review ran; expected, Approve set Claude to build and review.
+- Difference, justified: the blocked save also holds the note's body file, otherwise "disk still has the old text" is false.
+- Difference, justified: Reload loads a copy of the folder, so a read cannot block the pad's own save.
+- Difference, within plan: the three re-review follow-ups.
+- Noticed (proposal, not fixed here): a failed move save is not retried until the next edit or quit (read in code, not run).
+- Tidy-up: the two follow-up code commits folded into the earlier test-fix commit; code unchanged by the fold.
+- Verdict: accepted.
+
 ## Hand test
 None (nothing visible).
