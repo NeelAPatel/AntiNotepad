@@ -177,5 +177,8 @@ Build, 2027-01-02 (before the separate review):
 - Re-review, 2027-01-02: **accept**. Left, minor: Silver taken between the check and the launch is reported as "did not run", with a hint, not detected.
 - Practice repo: user said "Create it" (2027-01-02). The push guard (`tools/guard-bash.ps1`) blocks a push to any `main` or `dev` from this worktree, so the user runs `build/t33-practice/rehearse.ps1` (untracked; dry run PASS).
 - Accepted (Codex): write access covers the whole draft job, including the download step. GitHub grants permissions per job, not per step.
+- Practice run on GitHub: unchanged notes, off-main tag and failed gate each refused (runs 53321879350, 53322172677, 53322268349). The gate failed on the deliberate test (81 run, 1 failed: `DeliberateFailure.Fails`), not a warning.
+- Advisor read (2027-01-02), fixed by Claude on the user's yes, in `docs/releasing.md` only (not Codex reviewed): step 1 named `AppVersionLabel` instead of `AppVersion`; no recovery step for a refused tag.
+- Also not proven (Advisor): a stranger's browser download, unsigned-app warning and double-click first run under the normal identity; upgrading the installed app over real notes; in the real repo, finding v0.8.0 as the last release and pushing main forward.
 
 ## Hand test
