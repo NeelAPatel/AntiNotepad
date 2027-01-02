@@ -1,4 +1,4 @@
-# T33-release-runs-gate-review-r2: lens re-review
+# T33-release-runs-gate-r2-review: lens re-review
 
 Card: .coord/tasks/T33-release-runs-gate.md
 Work folder: F:\LocalVSProj\Visual Studio Apps\AntiQuickPad\.claude\worktrees\chore\T33-release-runs-gate

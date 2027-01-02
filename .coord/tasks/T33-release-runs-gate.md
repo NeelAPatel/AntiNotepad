@@ -174,6 +174,8 @@ Build, 2027-01-02 (before the separate review):
 - Review, 2027-01-02: rework. (a) Confirmed: `releasing.md` and `dev-loop.md` now point at each other for moving main, and the ancestor check and `git branch -f main dev` are gone. (b) Silver can still be taken in the instant between check and launch; Claude judges it minor (the launcher then says the trial did not run).
 - Reproduced before r2 (Claude, this PC, default code page 437): `Check-Release` refused unchanged notes holding a long dash under 65001 and accepted them under 437.
 - r2 verified by Claude: the repro now refuses under 437 and 65001; the new self-test case fails against the old comparison and passes now; both self-tests and the offline gate PASS.
+- Re-review, 2027-01-02: **accept**. Left, minor: Silver taken between the check and the launch is reported as "did not run", with a hint, not detected.
+- Practice repo: user said "Create it" (2027-01-02). The push guard (`tools/guard-bash.ps1`) blocks a push to any `main` or `dev` from this worktree, so the user runs `build/t33-practice/rehearse.ps1` (untracked; dry run PASS).
 - Accepted (Codex): write access covers the whole draft job, including the download step. GitHub grants permissions per job, not per step.
 
 ## Hand test
