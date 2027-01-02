@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: High · save paths and timers (raised from Medium in Findings)
-State: pending
+State: accepted
 Branch: `fix/A53-failed-save-retry` in `.claude/worktrees/fix/A53-failed-save-retry` (created at Approve)
 Overrides: none
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -85,9 +85,12 @@ Codex:
 - `product/AntiNotepad/Model/SaveRetry.cs`
 - `product/AntiNotepad/Model/Store.cs`
 - `product/AntiNotepad/UI/PadWindow.cs`
+- `product/AntiNotepad/UI/PadWindow.Save.cs`
+- `product/AntiNotepad/SelfTest/SaveRetry.cs`
 - `product/AntiNotepad/UI/SaveTiming.cs`
 - `product/AntiNotepad/SelfTest/Notes.cs`
 - `product/AntiNotepad/SelfTest/Contracts.cs`
+- `product/AntiNotepad/SelfTest/Store.cs`
 - `product/AntiNotepad.Tests/PadHarness.cs`
 - `product/AntiNotepad.Tests/NoteSafetyJourneys.cs`
 - `docs/testing.md`
@@ -120,6 +123,8 @@ Codex:
 | 1 | A | 5 | terra:medium | After 1, 2: selftest, contract, docs | `pwsh -NoProfile -File tools/gate.ps1 -Task A53-failed-save-retry -Offline` passes |
 
 ## For Codex
+**Fix 1 (2027-01-02; APPROVED by the user, who said "Run fix": do the work now, do not ask again; cause: plan):** the build stopped in step 5 because `SelfTest/Store.cs:399` still expects a disappeared folder to count as a successful save, which After 6 reverses. The partial change in the worktree stays; finish it. (a) Update only that check to expect failure, dirty text kept, nothing created; the startup-unavailable check stays unchanged. (b) Make the hidden-then-open journey depend on After 5: it passed without it, so keep the next automatic retry from being what raises the warning (for example a long save delay). (c) Finish step 5: contract, selftest, docs, gate. (d) Report which new journeys were seen failing before their code existed.
+
 Role: terra (`docs/agents.md`), because it is a small build on known files. The branch is checked out: never switch, merge or commit. Read `AGENTS.md`, then the Files; re-read before editing.
 - **Read first (links, not pasted text):** `.claude/rules/coding.md`, `docs/architecture.md` ("Save path"), `docs/testing.md`, `UI/SaveTiming.cs`, `BlockedSaveKeepsTextAndRetrySaves` in `product/AntiNotepad.Tests/NoteSafetyJourneys.cs`, `.coord/lessons.md`. Open these yourself and look up library details with Context7 or web search; never put project code or personal details in a search.
 - **Computer rule (user, verbatim):** "Normal builds, tests, the gate, short repeats and the app's own background work are fine; don't stop to ask about them. Anything you start must have an end: a set number of runs or a time limit, and nothing left running when the step is done. Warn me with ⚠️⚠️ and wait for my yes only before something meant to strain the PC, or likely to keep it near full CPU or memory for more than a few minutes. This covers Codex and helpers too. The retry this ticket adds is part of the app, so this rule doesn't block it."
@@ -135,7 +140,30 @@ Role: terra (`docs/agents.md`), because it is a small build on known files. The 
 Report `.coord/reports/<ID-slug>.md`, short: 1 Summary; 2 Change list (`file:lines | what | Plan line`); 3 Behavior changes (public results, shared state, timing, defaults; "None" only if true); 4 Out-of-scope files; 5 Plan deviations; 6 Contracts; 7 Lens review; 8 Checks run; 9 Hand checks for the user.
 
 ## Check
-<`/review-task`: gate lines, review verdicts, bounds check, pending rows and misses; rework verdicts: <count>; fix runs: <count>; majors open at a stop: <count>; user decision stops: <count>; Claude % at start: <percent>, end: <percent>.>
+- Gate (after plan fix): FAIL: selftest 2 rows, design contract 726/687; 70 tests pass.
+- Codex review: rework, 5 majors (`.coord/reports/A53-failed-save-retry.review.md`).
+- Misses: found at gate; cause plan; the Files list left out `SelfTest/Store.cs` and did not allow for `PadWindow.cs` being at its size limit; should have been caught at Plan.
+- Misses: found at review; cause code; ordering and in-flight cases; caught by review.
+- Fix round r1: gate PASS (75 tests, selftest).
+- Codex re-review r1: rework, 1 major (shared batch keeps the first caller's schedules).
+- Design review: accept-with-followup (major is local; sync failure keeps schedules; quiet show skips the retry; follow-up: save coordinator).
+- Misses: first fix launch did nothing; cause: card wording asked Codex to wait for a yes.
+- Fix round r2 (user yes, 2027-01-02): gate PASS (80 tests, selftest); the 16 A53 journeys passed 5 of 5 runs.
+- Codex review r2: accept, no findings. Verdict: accepted.
+- Leftovers (none can lose or damage notes, by reading): `HiddenInFlightFailureWarnsAfterOpening` passed before its fix, so that exact ordering is not proven by a test (`SharedHiddenBatchWarnsAfterOpening` covers the related fault); save logic still lives in `PadWindow` (idea: save-coordinator).
+- Leftover seen at hand-test setup (by reading; older than this item): when the notes folder is the app's own folder (dev copies, or the fallback when notes could not be moved), the log recreates a renamed-away folder. The original folder is untouched.
+- Tidy (2027-01-02): product commits folded into one after the card commit; the in-between states did not pass the gate.
+- Verdict: accepted.
 
 ## Hand test
-<Sub-session: build checked (dev badge text) and the user's result, verbatim.>
+Setup (2027-01-02): dev copy `red`; its notes copied to `AntiNotepadDevelopment\red-a53-notes`, pointer `red\location.json`. Delete the pointer and that folder after the test.
+
+**Result (2027-01-02, red dev copy): PASS.** The user's words, verbatim, with five screenshots:
+
+> 1. yes i got the couldn't save message and passed by it self
+> 2. got the couldn't save message as soon as i started typing
+> 3. passed
+> 4. passed
+> 5. passed
+>
+> everything went well

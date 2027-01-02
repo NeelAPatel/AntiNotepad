@@ -396,9 +396,9 @@ internal static partial class SelfTest
             var missingQueued = missingStore.QueueSave().GetAwaiter().GetResult();
             var missingSaved = missingStore.Save();
             var missingFlushed = missingStore.Flush();
-            CheckCase(missingStore.IsAvailable == missingInitiallyAvailable && missingQueued && missingSaved && missingFlushed
+            CheckCase(missingStore.IsAvailable == missingInitiallyAvailable && !missingQueued && !missingSaved && !missingFlushed
                 && missingStore.LastError is not null && missingNote.Dirty && !Directory.Exists(missingPath),
-                "missing folder makes QueueSave, Save, and Flush successful no-ops without changing availability or clearing dirty text");
+                "missing folder makes QueueSave, Save, and Flush fail without changing availability or clearing dirty text");
             Directory.CreateDirectory(missingPath);
             var missingRecoveredSaved = missingStore.Save();
             var missingReloaded = new Store(missingPath);

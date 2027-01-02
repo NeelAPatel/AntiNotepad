@@ -31,6 +31,9 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(ChromeTokens.SaveDelayDefaultMs) };
     private readonly DispatcherTimer _savedLabelTimer = new() { Interval = TimeSpan.FromMilliseconds(ChromeTokens.SavedLabelRefreshMs) };
     private readonly Dictionary<Note, SaveTiming.State> _saveSchedules = [];
+    private readonly SaveRetry _saveRetry = new();
+    private readonly Dictionary<Task<bool>, SaveObservation> _observedSaves = [];
+    private long _saveGeneration, _appliedSaveGeneration;
     private long? _dataSaveDeadline;
     private Palette _palette;
     private bool _quitting;
@@ -188,6 +191,8 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         Dispatcher.UIThread.Post(() =>
         {
             FocusActive();
+            if (!wasVisible && _saveRetry.Failing && CanTouchPadUi)
+                QueueSave(flushPanes: false);
             if (hotkeyPressed != 0)
             {
                 _log.Write($"hotkey-to-focus ms={System.Diagnostics.Stopwatch.GetElapsedTime(hotkeyPressed).TotalMilliseconds:F1} sync={sync:F1} focused={_active.Editor.TextArea.IsFocused} open-at={Settings.OpenAt}");
@@ -253,6 +258,7 @@ internal sealed partial class PadWindow : Window, ISettingsHost
         ShowActivated = true;
         RefreshSaved();
         ApplyTaskbarSetting();
+        Dispatcher.UIThread.Post(() => { if (CanTouchPadUi && _saveRetry.Failing) QueueSave(flushPanes: false); });
         _trace.TracePadAction("timer-quiet-show", "show-end", IsVisible);
     }
 
@@ -405,181 +411,6 @@ internal sealed partial class PadWindow : Window, ISettingsHost
     }
 
     private void CancelQueuedHideOnBlur() => _blurHideGeneration++;
-
-    // ---------- persistence ----------
-
-    private void Edited(Note? note = null, bool sleepChrome = true)
-    {
-        if (note is null) ScheduleDataSave();
-        else ScheduleNoteSave(note, note.IsEmpty);
-        UpdateChrome();
-        if (sleepChrome) SleepChrome(soon: false, typing: true);
-    }
-
-    private void ScheduleDataSave()
-    {
-        _dataSaveDeadline = Environment.TickCount64 + ChromeTokens.SaveDelayDefaultMs;
-        ArmSaveTimer();
-    }
-
-    /// <summary>Maps the selected save delay to its duration.</summary>
-    internal static TimeSpan SaveDelayInterval(Model.Settings settings) => TimeSpan.FromMilliseconds(settings.SaveDelayMs);
-
-    /// <summary>Schedules one note from its most recent edit using a monotonic clock.</summary>
-    private void ScheduleNoteSave(Note note, bool blank)
-    {
-        if (note.ResolveEmptyEdit(blank))
-        {
-            _saveSchedules.Remove(note);
-            ArmSaveTimer();
-            return;
-        }
-
-        var now = Environment.TickCount64;
-        var previous = _saveSchedules.TryGetValue(note, out var state) ? state : (SaveTiming.State?)null;
-        var next = SaveTiming.Edit(previous, now, Settings.SaveDelayMs, ChromeTokens.SaveIdleGateMs);
-        _saveSchedules[note] = next.State;
-        ArmSaveTimer();
-    }
-
-    /// <summary>Removes a note's delayed deadline after it leaves the editable store.</summary>
-    private void CancelNoteSave(Note note)
-    {
-        _saveSchedules.Remove(note);
-        ArmSaveTimer();
-    }
-
-    /// <summary>Saves the current store snapshot now and leaves failed notes scheduled for a retry.</summary>
-    internal void SaveImmediately()
-    {
-        var now = Environment.TickCount64;
-        _dataSaveDeadline = null;
-        foreach (var note in Data.All.Where(note => note.Dirty).ToArray())
-        {
-            if (note.ResolveEmptyEdit(note.IsEmpty))
-            {
-                _saveSchedules.Remove(note);
-                continue;
-            }
-
-            if (!_saveSchedules.TryGetValue(note, out var state))
-                state = SaveTiming.Edit(null, now, Settings.SaveDelayMs, ChromeTokens.SaveIdleGateMs).State;
-            _saveSchedules[note] = SaveTiming.RetryAfterAttempt(state, now, resetBurstOnEdit: true);
-        }
-        ArmSaveTimer();
-        var allowUi = CanTouchPadUi;
-        QueueSave(showFailureToast: true, flushPanes: allowUi, allowUiAtStart: allowUi);
-    }
-
-    /// <summary>Runs due note deadlines together so one Store snapshot can save every dirty note.</summary>
-    internal void SaveTimerTick()
-    {
-        _saveTimer.Stop();
-        var now = Environment.TickCount64;
-        var save = false;
-        foreach (var (note, state) in _saveSchedules.ToArray())
-        {
-            if (!Data.All.Contains(note) || !note.Dirty)
-            {
-                _saveSchedules.Remove(note);
-                continue;
-            }
-
-            var next = SaveTiming.Tick(state, now, ChromeTokens.SaveIdleGateMs);
-            _saveSchedules[note] = next.State;
-            save |= next.SaveNow;
-        }
-
-        if (_dataSaveDeadline is { } deadline && now >= deadline)
-        {
-            _dataSaveDeadline = null;
-            save = true;
-        }
-        ArmSaveTimer();
-        // The writer reads the live document; a safety tick never moves the caret or touches IME state.
-        if (save) QueueSave(showFailureToast: true, flushPanes: false, allowUiAtStart: CanTouchPadUi);
-    }
-
-    /// <summary>Arms the shared dispatcher timer for the nearest note or store-data deadline.</summary>
-    private void ArmSaveTimer()
-    {
-        _saveTimer.Stop();
-        var now = Environment.TickCount64;
-        var deadline = _dataSaveDeadline;
-        foreach (var state in _saveSchedules.Values)
-        {
-            var next = SaveTiming.NextDeadline(state, now, ChromeTokens.SaveIdleGateMs);
-            if (deadline is null || next < deadline) deadline = next;
-        }
-        if (deadline is not { } due) return;
-        _saveTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, due - now));
-        _saveTimer.Start();
-    }
-
-    private bool CanTouchPadUi => IsVisible && WindowState != WindowState.Minimized;
-
-    /// <summary>Saves pending edits as soon as the window is minimized and refreshes labels when restored.</summary>
-    internal void HandleWindowStateChanged(WindowState state)
-    {
-        if (state == WindowState.Minimized)
-        {
-            SaveImmediately();
-            _savedLabelTimer.Stop();
-        }
-        else if (IsVisible) RefreshSaved();
-    }
-
-    /// <summary>Refreshes the active save label and logs the elapsed time after a durable body write.</summary>
-    private void OnNoteSaved(Note note)
-    {
-        if (note.SavedAt is not { } savedAt) return;
-        var actualMs = Math.Max(0, (savedAt - note.Modified).TotalMilliseconds);
-        _log.Write($"save delay={Settings.SaveDelayMs}ms actual={actualMs:F1}ms");
-        if (!note.Dirty) _saveSchedules.Remove(note);
-        if (CanTouchPadUi && ReferenceEquals(_active?.Note, note))
-        {
-            SetSavedText(SavedText(note, DateTime.Now), 0);
-            UpdateSavedLabelTimer();
-        }
-        ArmSaveTimer();
-    }
-
-    internal bool Save() => Save(showFailureToast: true);
-
-    private async void QueueSave(bool showFailureToast = true, bool flushPanes = true, bool? allowUiAtStart = null)
-    {
-        if (SessionEnd.IsEnding || _quitting) return;
-        var allowUi = allowUiAtStart ?? CanTouchPadUi;
-        if (flushPanes) { _left.Flush(); _right.Flush(); }
-        try
-        {
-            var saved = await _store.QueueSave();
-            if (SessionEnd.IsEnding || _quitting) return;
-            if (!saved && showFailureToast && allowUi && CanTouchPadUi) Toast("Couldn't save · " + _store.LastError);
-            else if (saved && allowUi && CanTouchPadUi) Documents.Evict(KeepDocuments, [_left.Note, _right.Note]);
-        }
-        catch (Exception ex)
-        {
-            if (!SessionEnd.IsEnding && !_quitting && showFailureToast && allowUi && CanTouchPadUi) Toast("Couldn't save · " + ex.Message);
-        }
-    }
-
-    private bool Save(bool showFailureToast)
-    {
-        // Closing/deactivation can call Save again after the session-end flush. Never show UI
-        // or repeat disk work on that path, even if the single shutdown save failed.
-        if (SessionEnd.IsEnding) return true;
-        _left.Flush(); _right.Flush();
-        _dataSaveDeadline = null;
-        if (!_store.Save())
-        {
-            if (showFailureToast) Toast("Couldn't save · " + _store.LastError);
-            return false;
-        }
-        // Keep editor documents (and undo) for the few notes you swipe between; older ones go back to disk.
-        Documents.Evict(KeepDocuments, [_left.Note, _right.Note]);
-        return true;
-    }
 
     private const int KeepDocuments = 6;
     // Long enough that hide-and-show within a minute never pays for paging memory back in.

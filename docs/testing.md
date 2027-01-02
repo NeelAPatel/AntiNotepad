@@ -20,6 +20,13 @@ Each one guards a way a note could be lost (`NoteSafetyJourneys.cs`).
 | Delete forever | the chosen note stays, or another one goes |
 | Move earlier, then later | either move is not saved |
 | Keep in a slot, clear it, undo | the text does not come back |
+| Failed move, delete or setting | the change is not saved after the file is released |
+| Hidden save failure | opening the pad does not warn while saving still fails, including an in-flight or shared write |
+| Out-of-order save completions | an older result cancels a newer retry or warns after a newer success |
+| Blocked dirty note | writes do not back off, or continue after recovery |
+| Shared and synchronous failed saves | covered note deadlines trigger extra writes, or an edit after a queued snapshot loses its deadline |
+| Quiet show after a hidden failure | the pad does not retry and warn when shown without focus |
+| Missing notes folder | a setting is not saved after return, or Quit loses typed text instead of offering Retry |
 | Quit while another program holds the files | the text is lost, no prompt shows, or Retry does not save |
 
 `DeleteUndoJourney.cs` also clicks Delete, then Undo. It saves by itself before it reloads, so it does not prove that the app saves after Undo.

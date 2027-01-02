@@ -212,7 +212,7 @@ public sealed partial class Store
 
     public Task<bool> QueueSave()
     {
-        if (IsStoreUnavailable()) return Task.FromResult(true);
+        if (IsStoreUnavailable()) return Task.FromResult(!IsAvailable);
         try { return EnqueueSave(CaptureSaveSnapshot(), forceNow: false).PublicTask; }
         catch (Exception ex)
         {
@@ -228,7 +228,7 @@ public sealed partial class Store
         if (IsStoreUnavailable())
         {
             Flush();
-            return true;
+            return !IsAvailable;
         }
         try
         {
@@ -254,9 +254,9 @@ public sealed partial class Store
         {
             // A completed writer can clear LastError; refresh it after draining if the folder is still unavailable.
             IsStoreUnavailable();
-            return true;
+            return !IsAvailable;
         }
-        if (IsStoreUnavailable()) return true;
+        if (IsStoreUnavailable()) return !IsAvailable;
         lock (_saveGate) return _lastSaveSucceeded;
     }
 
@@ -422,7 +422,7 @@ public sealed partial class Store
         if (!snapshot.IsAvailable || !IsAvailable || !Directory.Exists(snapshot.Folder))
         {
             LastError = $"Notes folder is unavailable: {snapshot.Folder}";
-            return new SaveResult(true, []);
+            return new SaveResult(!IsAvailable, []);
         }
 
         try
