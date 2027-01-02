@@ -7,6 +7,9 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2027-01-01 | A46d-old-notes-check | Build | plan | Codex | Plan review | the plan asked for a non-default value where a setting has one choice; check choices first | - |
+| 2027-01-01 | A46d-old-notes-check | Build (3 stops) | plan | run result | Plan review | Terra medium stopped three times (load-rule wording, model check, no reason); Terra High with a short brief finished | idea: codex-brief-ban-wording |
+| 2027-01-01 | A46d-old-notes-check | Check (review) | code | codex-review | selftest | a cleared-shortcut check passed on a rename; look up by action, not id | - |
 | 2027-01-01 | A46c-note-safety-journeys | Check | env | user | item chat (reviewer brief) | reviewer ran 16 busy loops in 7 runs for about 30 min (PC at 100% CPU) without asking; the brief set no resource limit | pending: user runs /pstack:correct |
 | 2027-01-01 | Loop58-gate-build-reliability | Build (run 1) | env | gate | Plan | a hover test flaked and Codex stopped after the first step; name known flakes in the build brief | - |
 | 2027-01-01 | Loop58-gate-build-reliability | Check (review, then re-review) | code | codex-review | selftest | helper self-test did not use quoted paths, real tool wording or a failing load; helper dropped | idea: selftest-real-inputs |
@@ -61,6 +64,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | A46d-old-notes-check | Medium | 1 review rework verdict, 1 fix run; 4 build stops | 0 | 1 major (fixed, re-reviewed) | - | none (no hand test) | - |
 | 2027-01-01 | A46c-note-safety-journeys | Medium | 1 review follow-up round (accept-with-followup) | 0 | none (no Codex; Claude review, 3 follow-ups done) | - | none (no hand test) | - |
 | 2027-01-01 | A46b-steady-hover-tests | Low | 0 | 0 | - (no Codex run) | - | 0 (none needed) | - |
 | 2027-01-01 | Loop58-gate-build-reliability | Medium | 2 build runs, 1 fix round, then the lock report dropped | 0 at merge (hover test flaked during the item) | 3 majors (2 fixed, 1 gone with the dropped code; final accept) | - | 0 (none needed) | - |

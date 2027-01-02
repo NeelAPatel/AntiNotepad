@@ -237,6 +237,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 |---|---|---|---|---|
 | A46b-steady-hover-tests | Living test coverage part 1: steady hover fade tests and the two A51-hover-helper gaps (test files only). Card: `.coord/tasks/A46b-steady-hover-tests.md` | Low | Small | done |
 | A46c-note-safety-journeys | Living test coverage: six note-safety journeys through real keys and clicks, plus `docs/testing.md`. Card: `.coord/tasks/A46c-note-safety-journeys.md` | Medium | Medium | done |
+| A46d-old-notes-check | Living test coverage: a made-up v0.8.0 sample of notes and settings still loads, saves and reloads, checked in `--selftest`. Card: `.coord/tasks/A46d-old-notes-check.md` | Medium | Small | done |
 | A52-selftest-icon-fade-lock | The self-test waits for its own saves before deleting its temp folder, so `icon-disabled-fade` no longer fails by chance. A normal save that hits a held file loses nothing. Card in `.coord/tasks/` | Low | Small | done |
 | A51-hover-helper | One shared helper decides rest, hover, pressed and disabled for each control; the toast Undo no longer stays lit after a drag off. Limit: the guard skips any file named `PointerState.cs`. Card in `.coord/tasks/` | Medium | Medium | done |
 | A48-dev-exe-bare-launch | Developer builds cannot reach the real notes; install and release builds carry the Production mark; upgrade backs up notes first. Limits and standard in `docs/build-channels.md`. Card in `.coord/tasks/` | High | Small | done |
