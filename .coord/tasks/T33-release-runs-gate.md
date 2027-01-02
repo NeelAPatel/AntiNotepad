@@ -182,3 +182,9 @@ Build, 2027-01-02 (before the separate review):
 - Also not proven (Advisor): a stranger's browser download, unsigned-app warning and double-click first run under the normal identity; upgrading the installed app over real notes; in the real repo, finding v0.8.0 as the last release and pushing main forward.
 
 ## Hand test
+
+Practice run PASS (2027-01-02, run 53322672839): good tag made a draft with the zip and checksum; refused tags made nothing; re-running the draft job stopped with "A release already exists". Gate and extracted-zip self-test passed on GitHub.
+Proved on GitHub: two jobs, permissions, file hand-off, finding the last release, gate on a tag checkout, draft creation. Still open until the user does it: download, try, publish (practice); see the Advisor line under Check for what no practice run covers.
+Steps: run `tools/try-release.ps1 -Tag v9.0.3 -Repo NeelAPatel/AntiNotepad-release-practice`; empty notes on Ctrl+Alt+Shift+6; installed notes unchanged; quit the Silver trial from its tray; publish the practice draft.
+Hand test (user, 2027-01-02): downloaded draft started under the Silver hotkey with its own notes folder; practice release published (GitHub confirms). Tray hover read "AntiNotepad - detached - Ctrl+Alt+Shift+6" with the usual yellow icon, not "Silver" (Claude's steps were wrong; a release build has no branch name). Open: installed copy running and real notes unchanged, not yet reported.
+Hand test PASS (user, 2027-01-02): "Notes are fine". Practice repo NeelAPatel/AntiNotepad-release-practice kept until the user says to delete it.
