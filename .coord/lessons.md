@@ -7,6 +7,11 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2027-01-02 | T33-release-runs-gate | Build (run 1) | plan | Codex | item chat | card lines contradicted each other and stopped the build | idea: card-wording-check |
+| 2027-01-02 | T33-release-runs-gate | Check (review) | code | codex-review | selftest | the docs rewrite dropped release steps that still apply | - |
+| 2027-01-02 | T33-release-runs-gate | Check | code | Advisor | selftest | unchanged notes with a long dash passed under code page 437 | - |
+| 2027-01-02 | T33-release-runs-gate | Check (after accept) | code | Advisor | codex-review | release steps named the wrong version field and had no refused-tag step | - |
+| 2027-01-02 | T33-release-runs-gate | Hand test | plan | user | item chat | hand steps expected a slot name a downloaded build cannot show | - |
 | 2027-01-02 | A53-failed-save-retry | Gate | plan | gate | Plan | Files left out a selftest that expected the old behavior and a file at its size limit | idea: plan-files-check |
 | 2027-01-02 | A53-failed-save-retry | Check (review, then re-review) | code | codex-review | selftest | ordering and in-flight save cases | - |
 | 2027-01-02 | A53-failed-save-retry | Fix run 1 | plan | run result | item chat | the card wording asked Codex to wait for a yes, so the run did nothing | - |
@@ -67,6 +72,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2027-01-02 | T33-release-runs-gate | Medium | 1 review rework, 2 fix runs; 1 build stop | 0 | 1 major (fixed, re-reviewed); 2 minors accepted | - | 0 (1 wrong step) | - |
 | 2027-01-02 | A53-failed-save-retry | High | 2 fix rounds; 1 build stop | 1 | 5 majors, then 1 (all fixed; r2 accept) | accept-with-followup (local major fixed; save-coordinator noted) | 0 | - |
 | 2027-01-01 | A46d-old-notes-check | Medium | 1 review rework verdict, 1 fix run; 4 build stops | 0 | 1 major (fixed, re-reviewed) | - | none (no hand test) | - |
 | 2027-01-01 | A46c-note-safety-journeys | Medium | 1 review follow-up round (accept-with-followup) | 0 | none (no Codex; Claude review, 3 follow-ups done) | - | none (no hand test) | - |

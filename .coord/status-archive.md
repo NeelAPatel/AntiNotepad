@@ -235,6 +235,7 @@ Done and dropped Plan rows moved out of STATUS by Loop10b-pending-list (2026-11-
 
 | Item | Scope | Tier | Effort | State |
 |---|---|---|---|---|
+| T33-release-runs-gate | A release needs the full gate, main, new notes and a tried draft; approved 2027-01-02 | Medium | Small | done |
 | A53-failed-save-retry | Phase 2, safety net (data safety). Widened from move-save-retry (user, 2027-01-01): any change that isn't typing (move, delete, restore, slots, settings) is saved again by itself after a failed save, gently, and a warning missed while the pad was hidden shows on open. Tests first, with the A46c test helper. After A46d, before release-runs-gate | High | Small | done |
 | A46b-steady-hover-tests | Living test coverage part 1: steady hover fade tests and the two A51-hover-helper gaps (test files only). Card: `.coord/tasks/A46b-steady-hover-tests.md` | Low | Small | done |
 | A46c-note-safety-journeys | Living test coverage: six note-safety journeys through real keys and clicks, plus `docs/testing.md`. Card: `.coord/tasks/A46c-note-safety-journeys.md` | Medium | Medium | done |
