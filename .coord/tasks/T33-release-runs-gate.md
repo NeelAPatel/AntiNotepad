@@ -3,7 +3,7 @@
 Item card (`docs/loop.md`). Claude fills Request to Approve before any build; Codex reads the whole card, follows "For Codex", never edits it. Budget: 4 KB (logs go in reports).
 
 Tier: Medium · release scripts and docs, no product code
-State: approved
+State: accepted
 Branch: `chore/T33-release-runs-gate` in `.claude/worktrees/chore/T33-release-runs-gate` (created at Approve)
 Overrides: every fix run needs the user's yes (user, 2027-01-02)
 Director: Master 9 · LPv6.1.0 · push-triage local_504091a6-02cc-4d97-b03e-4a4cd88d9495
@@ -180,6 +180,11 @@ Build, 2027-01-02 (before the separate review):
 - Practice run on GitHub: unchanged notes, off-main tag and failed gate each refused (runs 53321879350, 53322172677, 53322268349). The gate failed on the deliberate test (81 run, 1 failed: `DeliberateFailure.Fails`), not a warning.
 - Advisor read (2027-01-02), fixed by Claude on the user's yes, in `docs/releasing.md` only (not Codex reviewed): step 1 named `AppVersionLabel` instead of `AppVersion`; no recovery step for a refused tag.
 - Also not proven (Advisor): a stranger's browser download, unsigned-app warning and double-click first run under the normal identity; upgrading the installed app over real notes; in the real repo, finding v0.8.0 as the last release and pushing main forward.
+- Codex use check: no warnings printed.
+- Differences from the plan: the user ran the practice script (push guard), justified; the two release-step fixes were made by Claude on the user's yes and not Codex reviewed, justified; practice repo kept until the user says.
+- Noticed (not fixed): a downloaded release trial's tray hover reads "detached" with the normal icon, not the slot name.
+- Tidy-up: 17 commits folded to 7, tree unchanged.
+- Verdict: accepted.
 
 ## Hand test
 
