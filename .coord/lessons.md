@@ -7,6 +7,7 @@ Every failed gate, rework round, ask-user stop, failed hand test and bug found a
 
 | Date | Item | Found at | Cause | Caught by | Should have caught | Lesson (one line) | Rule change |
 |---|---|---|---|---|---|---|---|
+| 2027-01-01 | A46c-note-safety-journeys | Check | env | user | item chat (reviewer brief) | reviewer ran 16 busy loops in 7 runs for about 30 min (PC at 100% CPU) without asking; the brief set no resource limit | pending: user runs /pstack:correct |
 | 2027-01-01 | Loop58-gate-build-reliability | Build (run 1) | env | gate | Plan | a hover test flaked and Codex stopped after the first step; name known flakes in the build brief | - |
 | 2027-01-01 | Loop58-gate-build-reliability | Check (review, then re-review) | code | codex-review | selftest | helper self-test did not use quoted paths, real tool wording or a failing load; helper dropped | idea: selftest-real-inputs |
 | 2027-01-01 | Loop58-gate-build-reliability | Approve | override | user | - | Medium Findings audit and Plan review skipped at Approve; the item chat had probed the causes | - |
@@ -60,6 +61,7 @@ One row per merged item: what each check found. Empty rows on items that later h
 
 | Date | Item | Tier | Rework rounds | Gate fails | Codex review (proven) | Design review (findings) | Hand-test fails | Misses after merge |
 |---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | A46c-note-safety-journeys | Medium | 1 review follow-up round (accept-with-followup) | 0 | none (no Codex; Claude review, 3 follow-ups done) | - | none (no hand test) | - |
 | 2027-01-01 | A46b-steady-hover-tests | Low | 0 | 0 | - (no Codex run) | - | 0 (none needed) | - |
 | 2027-01-01 | Loop58-gate-build-reliability | Medium | 2 build runs, 1 fix round, then the lock report dropped | 0 at merge (hover test flaked during the item) | 3 majors (2 fixed, 1 gone with the dropped code; final accept) | - | 0 (none needed) | - |
 | 2027-01-01 | Loop57-post-mortem-fixes | Medium | 1 rework, 2 fix runs, then Claude edits on a yes; 2 build runs ended early | 1 (merge: locked build file, passed after the idle process was gone) | 2 majors (fixed, re-review accept) | - | 0 (none needed) | - |
