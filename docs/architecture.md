@@ -28,7 +28,7 @@ Entry: `Program.cs` (arguments, single instance, notes session, app start), `Not
 6. The document cache in `Editor/PadView.cs` (`DocumentFor`, `Evict`) keeps parsed notes warm across hides.
 
 ## Save path
-Edit in `PadView`, then `PadWindow` schedules a save with the pure timing rules in `UI/SaveTiming.cs` (`_saveTimer`, `SaveTimerTick`, `SaveImmediately`), then `Store.QueueSave` hands a snapshot to one background writer (`ProcessSaveQueueAsync`), which writes each file atomically (`Atomic`: temp file, then replace, optional `.bak`). Quit and session end call `Store.Save` and wait.
+Edit in `PadView`, then `PadWindow` schedules a save with the pure timing rules in `UI/SaveTiming.cs` (`_saveTimer`, `SaveTimerTick`, `SaveImmediately`), then `Store.QueueSave` hands a snapshot to one background writer (`ProcessSaveQueueAsync`), which writes each file atomically (`Atomic`: temp file, then replace, optional `.bak`). Failed writes share `Model/SaveRetry` backoff and a single warning until a write succeeds. `UI/PadWindow.Save.cs` orders completed results and checks visibility when a write finishes; shared batches keep their warning requests. Quit and session end call `Store.Save` and wait.
 
 ## Where it is going (umbrella A39-modularity-audit)
 No full MVVM migration. The aim is smaller files with one job each, decisions in plain classes the selftests can call, and one registration point per feature so it can be switched off in one place.

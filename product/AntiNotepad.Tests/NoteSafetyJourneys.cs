@@ -179,6 +179,338 @@ public class NoteSafetyJourneys
         Assert.Equal("new old text", Assert.Single(harness.Reload().Stack).Text);
     }
 
+    [AvaloniaFact]
+    public async Task FailedMoveRetriesWithoutAnotherAction()
+    {
+        using var harness = new PadHarness();
+        Note[] notes = [new() { Text = "one" }, new() { Text = "two" }];
+        harness.Seed(data => { data.Stack.AddRange(notes); data.Settings.ShortcutOverrides["move-earlier"] = "F7"; });
+        harness.Open();
+        await FocusEditor(harness);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            harness.Press(PhysicalKey.F7);
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "the save warning");
+        }
+        await harness.WaitForDisk(d => Order(d.Index.Stack) == Order([notes[1], notes[0]]), "the moved note");
+    }
+
+    [AvaloniaFact]
+    public async Task FailedDeleteRetriesWithoutAnotherAction()
+    {
+        using var harness = new PadHarness();
+        var note = new Note { Text = "delete me" };
+        harness.Seed(data => data.Stack.AddRange([new Note { Text = "keep" }, note]));
+        harness.Open();
+        await FocusEditor(harness);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            harness.Click("Delete note");
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "the save warning");
+        }
+        await harness.WaitForDisk(d => d.Index.Trash.Any(n => n.Id == note.Id), "the deleted note");
+    }
+
+    [AvaloniaFact]
+    public async Task FailedSettingRetriesWithoutAnotherAction()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => data.Stack.Add(new Note { Text = "note" }));
+        harness.Open();
+        await FocusEditor(harness);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            harness.Store.SettingsService.Update(settings => settings.FontSize = 20);
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "the save warning");
+        }
+        await harness.WaitForDisk(d => d.Index.Settings.FontSize == 20, "the text size");
+    }
+
+    [AvaloniaFact]
+    public async Task HiddenFailureWarnsWhenOpened()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => { data.Stack.Add(new Note { Text = "note" }); data.Settings.SaveDelayMs = 30000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        pad.HideResident();
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            harness.Store.SettingsService.Update(settings => settings.FontSize = 20);
+            await PadHarness.WaitForAsync(() => harness.Store.LastError is not null, "the hidden save failure");
+            pad.ShowResident();
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "the warning after opening");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MissingFolderQuitCanRetryTypedText()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => data.Stack.Add(new Note { Text = "old" }));
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        var away = harness.Folder + "-away";
+        Directory.Move(harness.Folder, away);
+        try
+        {
+            pad.KeyTextInput("new ");
+            harness.Press(PhysicalKey.Q, CtrlShift);
+            Assert.False(harness.HasQuit);
+            harness.ButtonNamed("Retry");
+            Directory.Move(away, harness.Folder);
+            harness.Click("Retry");
+            await PadHarness.WaitForAsync(() => harness.HasQuit, "Retry finishing quit");
+            Assert.Equal("new old", Assert.Single(harness.Reload().Stack).Text);
+        }
+        finally { if (Directory.Exists(away)) Directory.Move(away, harness.Folder); }
+    }
+
+    [AvaloniaFact]
+    public async Task MissingFolderReturnsAndSavesSetting()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => data.Stack.Add(new Note { Text = "note" }));
+        harness.Open();
+        await FocusEditor(harness);
+        var away = harness.Folder + "-away";
+        Directory.Move(harness.Folder, away);
+        try
+        {
+            harness.Store.SettingsService.Update(settings => settings.FontSize = 20);
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "the missing folder warning");
+            Directory.Move(away, harness.Folder);
+            await harness.WaitForDisk(d => d.Index.Settings.FontSize == 20, "the setting after the folder returns");
+        }
+        finally { if (Directory.Exists(away)) Directory.Move(away, harness.Folder); }
+    }
+
+    [AvaloniaFact]
+    public async Task HiddenInFlightFailureWarnsAfterOpening()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => { data.Stack.Add(new Note { Text = "note" }); data.Settings.SaveDelayMs = 30000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        pad.HideResident();
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            pad.SaveImmediately();
+            pad.ShowResident();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "in-flight failure warning");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SharedHiddenBatchWarnsAfterOpening()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => { data.Stack.Add(new Note { Text = "note" }); data.Settings.SaveDelayMs = 30000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        pad.HideResident();
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            pad.SaveImmediately();
+            await PadHarness.WaitForAsync(() => harness.Store.LastError is not null, "initial hidden failure");
+            pad.SaveImmediately();
+            pad.ShowResident();
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "shared batch warning");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task OlderSuccessDoesNotCancelNewerFailureRetry()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => data.Stack.Add(new Note { Text = "note" }));
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        pad.SaveImmediately();
+        Thread.Sleep(300);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            harness.Store.SettingsService.Update(settings => settings.FontSize = 20);
+            Assert.False(pad.Save());
+        }
+        await harness.WaitForDisk(d => d.Index.Settings.FontSize == 20, "newer failed save retried");
+    }
+
+    [AvaloniaFact]
+    public async Task OlderFailureDoesNotWarnAfterNewerSuccess()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => data.Stack.Add(new Note { Text = "note" }));
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            pad.SaveImmediately();
+            Thread.Sleep(300);
+        }
+        Assert.True(pad.Save());
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.False(harness.Shows("Couldn't save"));
+    }
+
+    [AvaloniaFact]
+    public async Task DirtyNoteBacksOffWritesAndStopsAfterSuccess()
+    {
+        using var harness = new PadHarness();
+        var note = new Note { Text = "old" };
+        harness.Seed(data => data.Stack.Add(note));
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        var body = harness.BodyPath(note.Id);
+        var temp = body + ".tmp";
+        var writes = 0;
+        DateTime previous = default;
+        void CountWrite()
+        {
+            if (!File.Exists(temp)) return;
+            var time = File.GetLastWriteTimeUtc(temp);
+            if (time != previous) { previous = time; writes++; }
+        }
+        using (Hold(body))
+        {
+            pad.KeyTextInput("new ");
+            var until = DateTime.UtcNow.AddMilliseconds(3500);
+            while (DateTime.UtcNow < until)
+            {
+                CountWrite();
+                await Task.Delay(20, TestContext.Current.CancellationToken);
+            }
+            CountWrite();
+            Assert.InRange(writes, 2, 4);
+            Assert.True(harness.Store.Data.Stack.Single().Dirty);
+        }
+        await harness.WaitForDisk(d => d.TextOf(note.Id) == "new old", "dirty text after release");
+        await Task.Delay(250, TestContext.Current.CancellationToken);
+        var savedTime = File.GetLastWriteTimeUtc(body);
+        await Task.Delay(1300, TestContext.Current.CancellationToken);
+        Assert.Equal(savedTime, File.GetLastWriteTimeUtc(body));
+        Assert.False(harness.Store.Data.Stack.Single().Dirty);
+    }
+
+    [AvaloniaFact]
+    public async Task SharedFailedBatchCoversLatestQueuedEdit()
+    {
+        using var harness = new PadHarness();
+        var note = new Note { Text = "old" };
+        harness.Seed(data => { data.Stack.Add(note); data.Settings.SaveDelayMs = 1000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        using (Hold(harness.BodyPath(note.Id)))
+        {
+            pad.KeyTextInput("first ");
+            pad.SaveImmediately();
+            pad.KeyTextInput("second ");
+            pad.SaveImmediately();
+            await PadHarness.WaitForAsync(() => harness.Store.LastError is not null, "the shared batch failure");
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            Assert.Empty(NoteSchedules(pad));
+            var retry = Retry(pad);
+            var firstDeadline = retry.Deadline!.Value;
+            var delay = harness.Store.Data.Settings.SaveDelayMs;
+            Assert.InRange(firstDeadline - Environment.TickCount64, 1, delay);
+            var temp = harness.BodyPath(note.Id) + ".tmp";
+            var firstWrite = File.GetLastWriteTimeUtc(temp);
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            Assert.Equal(firstWrite, File.GetLastWriteTimeUtc(temp));
+            await PadHarness.WaitForAsync(() => retry.Deadline is { } next && next > firstDeadline,
+                "one failed retry and its doubled wait");
+            Assert.InRange(retry.Deadline!.Value - Environment.TickCount64, delay + 1, delay * 2);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task EditAfterQueuedSnapshotKeepsItsDeadline()
+    {
+        using var harness = new PadHarness();
+        var note = new Note { Text = "old" };
+        harness.Seed(data => { data.Stack.Add(note); data.Settings.SaveDelayMs = 1000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        using (Hold(harness.BodyPath(note.Id)))
+        {
+            pad.KeyTextInput("first ");
+            pad.SaveImmediately();
+            pad.KeyTextInput("later ");
+            var scheduled = NoteSchedules(pad)[note];
+            await PadHarness.WaitForAsync(() => harness.Store.LastError is not null, "the queued failure");
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            Assert.Equal(scheduled, NoteSchedules(pad)[note]);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task LaterEditWithSameTimingStateKeepsItsDeadline()
+    {
+        using var harness = new PadHarness();
+        var note = new Note { Text = "old" };
+        harness.Seed(data => data.Stack.Add(note));
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        using (Hold(harness.BodyPath(note.Id)))
+        {
+            pad.KeyTextInput("first ");
+            var scheduled = NoteSchedules(pad)[note];
+            typeof(AntiNotepad.UI.PadWindow).GetMethod("QueueSave", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic)!.Invoke(pad, [true, false, null]);
+            pad.KeyTextInput("later ");
+            // Two edits within one clock tick can have the same timing state.
+            NoteSchedules(pad)[note] = scheduled;
+            await PadHarness.WaitForAsync(() => harness.Store.LastError is not null, "the queued failure");
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            Assert.Equal(scheduled, NoteSchedules(pad)[note]);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SynchronousFailureClearsCoveredNoteDeadline()
+    {
+        using var harness = new PadHarness();
+        var note = new Note { Text = "old" };
+        harness.Seed(data => { data.Stack.Add(note); data.Settings.SaveDelayMs = 1000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        using (Hold(harness.BodyPath(note.Id)))
+        {
+            pad.KeyTextInput("new ");
+            Assert.False(pad.Save());
+            Assert.Empty(NoteSchedules(pad));
+            Assert.NotNull(Retry(pad).Deadline);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task QuietShowRetriesHiddenFailureAndWarns()
+    {
+        using var harness = new PadHarness();
+        harness.Seed(data => { data.Stack.Add(new Note { Text = "note" }); data.Settings.SaveDelayMs = 30000; });
+        var pad = harness.Open();
+        await FocusEditor(harness);
+        pad.HideResident();
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        using (Hold(Path.Combine(harness.Folder, "index.json")))
+        {
+            pad.SaveImmediately();
+            await PadHarness.WaitForAsync(() => harness.Store.LastError is not null, "the hidden failure");
+            pad.ShowQuietly();
+            await PadHarness.WaitForAsync(() => harness.Shows("Couldn't save"), "the quiet-show warning");
+        }
+    }
+
+    private static Dictionary<Note, AntiNotepad.UI.SaveTiming.State> NoteSchedules(AntiNotepad.UI.PadWindow pad) =>
+        (Dictionary<Note, AntiNotepad.UI.SaveTiming.State>)typeof(AntiNotepad.UI.PadWindow)
+            .GetField("_saveSchedules", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(pad)!;
+
+    private static SaveRetry Retry(AntiNotepad.UI.PadWindow pad) =>
+        (SaveRetry)typeof(AntiNotepad.UI.PadWindow)
+            .GetField("_saveRetry", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(pad)!;
+
     private static async Task<TextEditor> FocusEditor(PadHarness harness)
     {
         TextEditor? editor = null;

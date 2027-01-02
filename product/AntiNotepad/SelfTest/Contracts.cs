@@ -178,6 +178,7 @@ internal static partial class SelfTest
                 "A21-save-delay-setting",
                 () => RunExistingCheck(SaveDelayStorageChecks, "save delay storage: "),
                 null),
+            SaveRetryContractRow(),
             new(
                 "save-delay-state-machine",
                 "The 400 ms default keeps its trailing-edge debounce; longer delays wait for a one-second idle gate, enforce per-note safety deadlines, and retry on a steady clock.",

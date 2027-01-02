@@ -58,6 +58,7 @@ internal sealed class PadHarness : IDisposable
     {
         var notes = new NotesSession(Store, Folder, Folder, null, Log.Write);
         _pad = new PadWindow(Store, Store.SettingsService, Log, false, true, notes);
+        Store.SettingsService.Changed += _pad.HandleSettingsChanged;
         HasQuit = false;
         _pad.QuitRequested += () => HasQuit = true;
         _pad.ShowResident();
