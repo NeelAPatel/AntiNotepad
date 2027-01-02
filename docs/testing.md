@@ -46,3 +46,7 @@ Step a fade by hand where you can (`Anim.FrameDriverForTesting`); otherwise wait
 - The Windows folder picker.
 - Typing just before Windows restarts or signs you out.
 - How things look and feel.
+
+## Release upgrade samples
+
+At each release, add a new frozen sample alongside the earlier release checks. Use made-up notes and the release's saved index and body format, including every setting and representative shortcut overrides. Capture expectations from that sample, verify load, save and reload, and exercise missing bodies and settings. Keep old samples unchanged; record any intended later format change in that sample's `ApplyDeliberateChanges` method with its date and reason. Keep Trash dates recent at runtime so expiry does not depend on the test date.

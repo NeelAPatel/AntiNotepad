@@ -51,6 +51,7 @@ internal static partial class SelfTest
                 () => new ContractResult(AppInfo.IsDeveloperChannel(null) && AppInfo.IsDeveloperChannel("unknown")
                     && !AppInfo.IsDeveloperChannel("production"), "Build channel defaults to Developer."), null),
             new("upgrade-v072", "Version 0.7.2 notes and settings load unchanged.", "A45-release-e2e", () => RunExistingCheck(UpgradeChecks, "upgrade: "), null),
+            new("upgrade-v080", "Version 0.8.0 notes and settings survive load and save.", "A46d-old-notes-check", () => RunExistingCheck(UpgradeV080Checks, "upgrade: "), null),
             new("dispatcher-after-setup", "The UI dispatcher is accessed after platform setup and UI exceptions are logged.",
                 "A40j-hover-exit-fade", () => RunExistingCheck(DispatcherAfterSetupChecks, "startup: "),
                 "Dev copy: hover off a pad bar button and a Settings row; the wash fades out smoothly, side by side with lab out101."),
