@@ -66,9 +66,17 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Cannot peel tag.' }
           }
           if ($obj.type -ne 'commit' -or $obj.sha -cne $commit) { throw 'Tag moved since the gate.' }
-          $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" 2>&1
-          if ($LASTEXITCODE -eq 0) { throw 'A release already exists for this tag.' }
-          if (($existing -join "`n") -notmatch 'HTTP 404') { throw 'Cannot determine whether a release exists.' }
+          $response = gh api --paginate --slurp "repos/$env:GITHUB_REPOSITORY/releases"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read the release list.' }
+          $pages = ConvertFrom-Json -InputObject ($response -join "`n") -NoEnumerate
+          if ($pages -isnot [array] -or $pages.Count -eq 0) { throw 'Invalid release list.' }
+          foreach ($page in $pages) {
+            if ($page -isnot [array]) { throw 'Invalid release list.' }
+            foreach ($release in $page) {
+              if ($release.tag_name -isnot [string]) { throw 'Invalid release list.' }
+              if ($release.tag_name -ceq $tag) { throw 'A release already exists for this tag.' }
+            }
+          }
           $zip = "AntiNotepad-$($tag.Substring(1))-win-x64.zip"
           $line = (Get-Content release-package/SHA256SUMS.txt -Raw).Trim()
           if ($line -cnotmatch '^([0-9a-f]{64})  (.+)$' -or $Matches[2] -cne $zip) { throw 'Invalid checksum file.' }

@@ -16,6 +16,7 @@ function Restore-RunValue([string]$Path, [hashtable]$Saved) {
         else { $key.DeleteValue('AntiNotepad', $false) }
     } finally { $key.Dispose() }
 }
+function Test-TrialRan([bool]$ExitedEarly) { return -not $ExitedEarly }
 if ($SelfTest) {
     $keyPath = 'Software\AntiNotepad-release-test-' + [guid]::NewGuid().ToString('N')
     try {
@@ -26,6 +27,7 @@ if ($SelfTest) {
         Restore-RunValue $keyPath $saved
         $again = Save-RunValue $keyPath
         if (-not $again.Exists -or $again.Value -cne '%TEMP%\fixture' -or $again.Kind -ne 'ExpandString') { throw 'Registry restoration failed.' }
+        if ((Test-TrialRan $true) -or -not (Test-TrialRan $false)) { throw 'Trial duration decision failed.' }
         Write-Host 'try-release self-test: PASS'
     } finally { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($keyPath, $false) }
     return
@@ -47,14 +49,6 @@ $lines = @(Get-Content -LiteralPath $Checksum | Where-Object { $_ -cmatch '^([0-
 if ($lines.Count -ne 1) { throw 'No unique matching checksum.' }
 $expected = $lines[0].Substring(0, 64)
 if ((Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) { throw 'Checksum mismatch.' }
-$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$suffix = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($sid))).Substring(0,20)
-$mutex = [Threading.Mutex]::new($false, "Local\AntiNotepad-dev-silver-$suffix-Mutex")
-$owned = $false
-try {
-    try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
-    if (-not $owned) { throw 'Silver is already in use. Close the Silver dev copy and try again.' }
-} finally { if ($owned) { $mutex.ReleaseMutex() }; $mutex.Dispose() }
 $extract = Join-Path $root 'app'; $data = Join-Path $root 'notes'
 Expand-Archive -LiteralPath $Zip -DestinationPath $extract
 New-Item -ItemType Directory -Path $data | Out-Null
@@ -72,7 +66,18 @@ $info.Environment['ANTINOTEPAD_NEWNOTE_HOTKEY'] = 'Ctrl+Alt+Shift+F6'
 Write-Host "Trial notes: $data"
 Write-Host 'Use disposable notes. Do not change Storage or Start with Windows. Quit the trial from its tray when finished.'
 try {
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $suffix = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($sid))).Substring(0,20)
+    $mutex = [Threading.Mutex]::new($false, "Local\AntiNotepad-dev-silver-$suffix-Mutex")
+    $owned = $false
+    try {
+        try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
+        if (-not $owned) { throw 'Silver is already in use. Close the Silver dev copy and try again.' }
+    } finally { if ($owned) { $mutex.ReleaseMutex() }; $mutex.Dispose() }
     $process = [Diagnostics.Process]::Start($info)
-    try { $process.WaitForExit() } finally { $process.Dispose() }
+    try {
+        if (-not (Test-TrialRan $process.WaitForExit(5000))) { throw 'The trial did not run: the app exited within five seconds.' }
+        $process.WaitForExit()
+    } finally { $process.Dispose() }
 } finally { Restore-RunValue $runKey $saved }
 Write-Host 'Trial exited; the Start with Windows entry was restored.'
