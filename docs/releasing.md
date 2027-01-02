@@ -1,27 +1,22 @@
 # Releasing
 
-Releases require the owner's go. Set the version in `product/AntiNotepad/AppInfo.props`, merge the change through the normal process, and fast-forward `main` according to `docs/dev-loop.md`. Prepare `.github/release-notes-template.md` with the release's highlights and fixes before tagging. From the release commit on `main`, create and push an annotated stable tag, for example:
+Only the owner authorizes a release. Set the version in `product/AntiNotepad/AppInfo.props` and update `.github/release-notes-template.md` with this release's highlights and fixes. Merge through the normal process, run the gate, and fast-forward `main` as described in [the dev loop](dev-loop.md). On the owner's go, tag the main commit and push the annotated stable tag:
 
 ```powershell
 git tag -a vX.Y.Z <main-commit> -m "vX.Y.Z"
 git push origin main vX.Y.Z
 ```
 
-A new `v*.*.*` tag push starts the Windows release workflow. It checks out the tagged commit, installs the .NET 10 SDK, packages a self-contained Windows x64 zip, runs the staged executable's self-test with isolated data, and creates a GitHub Release with the zip and `SHA256SUMS.txt`. The tag version must match the stamped version. The zip is unsigned; GitHub Packages is not used. Review the resulting release and assets.
+The tag workflow checks that the tagged commit is in main's history, compares the notes with the last published release ignoring whitespace, and runs `tools/gate.ps1 -Ci` before packaging. Missing history, a missing previous release, unchanged notes, or a failed gate refuses the release. The packager requires the stamped stable version and tests the extracted finished zip. A separate job verifies the artifact and tag and creates a draft. Only the owner publishes it. The zip is unsigned.
 
-To dry-run locally with the .NET 10 SDK, from the repository root:
-
-```powershell
-pwsh -NoProfile -File tools/package-release.ps1 -OutDir build/release-check
-$env:ANTINOTEPAD_DATA = Join-Path $env:TEMP ('antinotepad-selftest-' + [guid]::NewGuid().ToString('N'))
-& '<path printed as Staged build>\AntiNotepad.exe' --selftest
-```
-
-Each run leaves a uniquely named staging directory in the output directory. The zip and checksum for the same version are replaced on a repeat run. Use a disposable output location, never an app or data folder. Check for `SELFTEST PASS` and exit code zero.
-
-To verify a downloaded zip in PowerShell, run the following in its folder and compare the hash with the matching line in `SHA256SUMS.txt`:
+To try the draft, open a normal PowerShell terminal in this checkout, with GitHub CLI signed in to an account that can see the draft. Run (use the actual tag; add `-Repo owner/name` for a practice repository):
 
 ```powershell
-Get-FileHash .\AntiNotepad-X.Y.Z-win-x64.zip -Algorithm SHA256
-Get-Content .\SHA256SUMS.txt
+pwsh -NoProfile -File tools/try-release.ps1 -Tag vX.Y.Z
 ```
+
+The launcher downloads the zip and checksum, verifies SHA-256, extracts it, and launches with a new disposable notes folder and the Silver slot. It refuses if Silver is occupied. Use Ctrl+Alt+Shift+6 to show it and Ctrl+Alt+Shift+F6 for a new note. Try only disposable notes; do not change Storage or Start with Windows. Quit the trial from its own tray; keep the terminal open until it reports that the startup entry was restored. Review the same draft and publish it yourself when satisfied. Do not double-click the downloaded exe for this trial.
+
+For a previously downloaded zip and checksum, use `-Zip <path> -Checksum <path>` instead of `-Tag`. The launcher preserves and restores the shared Start with Windows registry value after the process exits. A forced launcher termination can prevent restoration; avoid changing that setting. An app's Storage setting can select other folders, so leave it alone. `Program.cs` selects a separate instance and bypasses Documents migration when `ANTINOTEPAD_DATA` is set; `AppInfo.cs` maps Silver to the distinct `AntiNotepad-dev-silver` identity. `Native.cs` shows the startup setting is shared. These are process safeguards, not an enforcement that the owner tried the download or that an authorized publisher cannot change assets.
+
+A local package check is `pwsh -NoProfile -File tools/package-release.ps1 -OutDir build/release-check`. It prints `Extracted zip self-test: PASS` after testing the extracted Production executable. Output is disposable and repeat runs replace the same version's zip and checksum.

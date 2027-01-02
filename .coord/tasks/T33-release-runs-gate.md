@@ -151,5 +151,11 @@ Role: terra, because scripts, a workflow and docs. Never switch, merge, commit, 
 Report `.coord/reports/T33-release-runs-gate.md`, short: summary, change list, behavior changes, out-of-scope files, deviations, lens review, checks run, hand checks.
 
 ## Check
+Build, 2027-01-02 (before the separate review):
+- PASS: `release-check.ps1 -SelfTest` (three refusals); `try-release.ps1 -SelfTest` (run by Claude; the sandbox blocked it); local package run with extracted-zip self-test and offline gate (Codex).
+- PASS: real failing gate. In a throwaway clone with a deliberately bad test, `release-check.ps1` ran `gate.ps1 -Ci` and refused (failed on the test build warning). Clone removed.
+- Open 1 (Claude): the draft job looks for an existing release with the by-tag call, which returns published releases only, so a re-run would add a second draft.
+- Open 2 (Codex, judged minor): Silver can be taken between the launcher's check and the launch; it would then report a finished trial that never ran.
+- Accepted (Codex): write access covers the whole draft job, including the download step. GitHub grants permissions per job, not per step.
 
 ## Hand test

@@ -95,3 +95,20 @@ $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvar
 "$hash  $zipName" | Set-Content -LiteralPath (Join-Path $outPath 'SHA256SUMS.txt') -Encoding utf8
 Write-Host "Staged build: $stage"
 Write-Host "Release archive: $zipPath"
+$extract = Join-Path $outPath ("extracted-test-" + [guid]::NewGuid().ToString('N'))
+try {
+    Expand-Archive -LiteralPath $zipPath -DestinationPath $extract
+    $info.FileName = Join-Path $extract 'AntiNotepad.exe'
+    $info.Environment['ANTINOTEPAD_DATA'] = Join-Path $outPath ("zip-selftest-data-" + [guid]::NewGuid().ToString('N'))
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(60000)) { $process.Kill(); $process.WaitForExit(); throw 'Extracted zip self-test timed out.' }
+        $output = $stdout.GetAwaiter().GetResult(); $errorOutput = $stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0 -or $output -notmatch '(?m)^SELFTEST PASS\s*$' -or $output -notmatch '(?m)^CHANNEL: production\s*$') {
+            throw "Extracted zip self-test failed (exit $($process.ExitCode)): $output $errorOutput"
+        }
+    } finally { $process.Dispose() }
+    Write-Host 'Extracted zip self-test: PASS'
+} finally { if (Test-Path -LiteralPath $extract) { Remove-Item -LiteralPath $extract -Recurse -Force } }
