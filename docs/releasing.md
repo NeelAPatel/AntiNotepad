@@ -1,11 +1,15 @@
 # Releasing
 
-Only the owner authorizes a release. Set the version in `product/AntiNotepad/AppInfo.props` and update `.github/release-notes-template.md` with this release's highlights and fixes. Merge through the normal process, run the gate, and fast-forward `main` as described in [the dev loop](dev-loop.md). On the owner's go, tag the main commit and push the annotated stable tag:
+Only the owner authorizes a release; the director performs it on the user's go.
 
-```powershell
-git tag -a vX.Y.Z <main-commit> -m "vX.Y.Z"
-git push origin main vX.Y.Z
-```
+1. Set `AppVersionLabel` in `product/AntiNotepad/AppInfo.props` and update `.github/release-notes-template.md` with the release's highlights and fixes. Merge through the normal process to dev.
+2. On dev, pass `tools/gate.ps1`, then build Release with `dotnet build product/AntiNotepad -c Release -o build/<task>-check` and confirm `<build>/AntiNotepad.exe --selftest` prints `SELFTEST PASS`.
+3. Check `git merge-base --is-ancestor main dev` succeeds; main only fast-forwards.
+4. From the main checkout on dev, move main with `git branch -f main dev`. Never check out main.
+5. Create an annotated stable tag on that commit: `git tag -a vX.Y.Z main -m "vX.Y.Z"`.
+6. Push with `git push origin main vX.Y.Z`. Check `git ls-remote origin refs/heads/main 'refs/tags/vX.Y.Z^{}'` shows the same commit for main and the peeled annotated tag.
+7. Record the release in STATUS (Now), then archive it.
+8. The user upgrades the installed app on request with `tools/install.ps1` in a normal terminal. Afterward, `(Get-Item "$env:LOCALAPPDATA\Programs\AntiNotepad\AntiNotepad.exe").VersionInfo.ProductVersion` shows the new label.
 
 The tag workflow checks that the tagged commit is in main's history, compares the notes with the last published release ignoring whitespace, and runs `tools/gate.ps1 -Ci` before packaging. Missing history, a missing previous release, unchanged notes, or a failed gate refuses the release. The packager requires the stamped stable version and tests the extracted finished zip. A separate job verifies the artifact and tag and creates a draft. Only the owner publishes it. The zip is unsigned.
 

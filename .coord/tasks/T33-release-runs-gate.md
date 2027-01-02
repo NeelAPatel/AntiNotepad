@@ -80,7 +80,7 @@ Director note: the pull-request-checks backlog row is already in `.coord/pending
   | Build | terra:medium | offline |
   | Review | terra:medium | read-only |
   | Fix | terra:medium | each only after a new yes |
-- **Practice repo (Approve addition, Claude runs it, after the Codex review passes):** ask before creating it or pushing (name, contents, free build minutes). A private repo holds a copy of this branch as its main. Real tags prove: off-main tag, unchanged notes and failed gate each refused; a good tag makes a draft; the owner downloads it, tries it and publishes it. Version bumps, the fake earlier release and deliberate failures stay there, never on this branch. Ask again before deleting it. Then update "Not proven".
+- **Practice repo (Approve addition, Claude runs it, after the Codex review passes):** ask before creating it or pushing (name, contents, free build minutes). A private repo holds a copy of this branch as both its main and its dev (`gate.ps1` compares with dev and fails without it). Real tags prove: off-main tag, unchanged notes and failed gate each refused; a good tag makes a draft; the owner downloads it, tries it and publishes it. Version bumps, the fake earlier release and deliberate failures stay there, never on this branch. Ask again before deleting it. Then update "Not proven".
 - **Needs from you:** yes to the practice repo, later yes to delete it; download, try and publish the practice draft at Hand test.
 - **Not proven until the next real release:** the workflow running on GitHub (two jobs, permissions, file hand-off, finding the last release, gate on a tag checkout), draft creation, downloading the draft, publishing. GitHub cannot force that you tried it.
 
@@ -132,6 +132,20 @@ User, 2027-01-02, after the first build stopped, verbatim:
 >
 > This yes covers this one build. If it stops again, tell me why before another run. Everything else in my Approve still applies, including asking me before you create the practice repo.
 
+User, 2027-01-02, after the review, verbatim:
+
+> T33-release-runs-gate: Fix and re-review. One fix run at Codex Terra medium, then the Codex review at Terra medium. Fix your two findings, plus these:
+>
+> 1. release-check.ps1 accepts unchanged notes that contain a non-plain character. The Advisor ran Check-Release in a throwaway repo: notes with a long dash were refused under UTF-8 but accepted under code page 437, which this PC uses by default. Make the comparison independent of the console's text encoding. Add that case to -SelfTest under code page 437, shown failing first.
+> 2. When you restore the move-main steps in docs/releasing.md, also restore the other steps dropped from docs/dev-loop.md that still apply: checking that GitHub's main and tag show the same commit, and recording the release in STATUS.
+> 3. Give both jobs in release.yml a time limit of about 30 minutes.
+>
+> Add release-check.ps1 to the fix brief's Files list.
+>
+> For the practice repo later: copy this branch to both main and dev there. gate.ps1 needs a dev branch to compare with, or it fails.
+>
+> If the review passes, ask me about the practice repo. If anything still fails, stop and tell me what failed and why before another fix. Everything else in my Approve still applies.
+
 ## Steps
 | Set | Part | Step | Model:effort | What it is about | Pass scenario |
 |---|---|---|---|---|---|
@@ -156,6 +170,10 @@ Build, 2027-01-02 (before the separate review):
 - PASS: real failing gate. In a throwaway clone with a deliberately bad test, `release-check.ps1` ran `gate.ps1 -Ci` and refused (failed on the test build warning). Clone removed.
 - Open 1 (Claude): the draft job looks for an existing release with the by-tag call, which returns published releases only, so a re-run would add a second draft.
 - Open 2 (Codex, judged minor): Silver can be taken between the launcher's check and the launch; it would then report a finished trial that never ran.
+- Open 1 and 2 fixed in r1; gate PASS, both self-tests PASS.
+- Review, 2027-01-02: rework. (a) Confirmed: `releasing.md` and `dev-loop.md` now point at each other for moving main, and the ancestor check and `git branch -f main dev` are gone. (b) Silver can still be taken in the instant between check and launch; Claude judges it minor (the launcher then says the trial did not run).
+- Reproduced before r2 (Claude, this PC, default code page 437): `Check-Release` refused unchanged notes holding a long dash under 65001 and accepted them under 437.
+- r2 verified by Claude: the repro now refuses under 437 and 65001; the new self-test case fails against the old comparison and passes now; both self-tests and the offline gate PASS.
 - Accepted (Codex): write access covers the whole draft job, including the download step. GitHub grants permissions per job, not per step.
 
 ## Hand test

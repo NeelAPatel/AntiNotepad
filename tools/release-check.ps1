@@ -11,12 +11,17 @@ function Check-Release {
     & git -C $Root merge-base --is-ancestor $commit $MainRef
     if ($LASTEXITCODE -ne 0) { throw 'REFUSED: the tagged commit is not on main, or main cannot be read.' }
     if ([string]::IsNullOrWhiteSpace($PreviousTag)) { throw 'REFUSED: no previous published release was found.' }
-    $old = & git -C $Root show "${PreviousTag}:.github/release-notes-template.md" 2>$null
-    if ($LASTEXITCODE -ne 0) { throw 'REFUSED: cannot read the previous release notes.' }
+    $savedEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $old = & git -C $Root show "${PreviousTag}:.github/release-notes-template.md" 2>$null
+        $gitExitCode = $LASTEXITCODE
+    } finally { [Console]::OutputEncoding = $savedEncoding }
+    if ($gitExitCode -ne 0) { throw 'REFUSED: cannot read the previous release notes.' }
     $path = Join-Path $Root '.github/release-notes-template.md'
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'REFUSED: release notes are missing.' }
-    $now = Get-Content -LiteralPath $path -Raw
-    if ([string]::IsNullOrWhiteSpace($now) -or (($now -replace '\s','') -ceq (($old -join "`n") -replace '\s',''))) {
+    $now = Get-Content -LiteralPath $path -Raw -Encoding utf8
+    if ([string]::IsNullOrWhiteSpace($now) -or (($now -replace '\s','') -ceq (($old -join "`n").TrimStart([char]0xFEFF) -replace '\s',''))) {
         throw 'REFUSED: release notes have not changed since the last release.'
     }
     & $Gate
@@ -45,6 +50,21 @@ if ($SelfTest) {
             if (-not $refused) { throw "Self-test did not refuse $case." }
         }
         Check-Release $tmp v2.0.0 main v1.0.0 { }
+        $savedEncoding = [Console]::OutputEncoding
+        try {
+            [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437)
+            $notes = 'unchanged ' + [char]0x2014 + ' notes'
+            [IO.File]::WriteAllText((Join-Path $tmp '.github/release-notes-template.md'), $notes, [Text.UTF8Encoding]::new($false))
+            & git -C $tmp commit -qam 'unicode notes'; & git -C $tmp tag v3.0.0
+            & git -C $tmp branch -f main HEAD
+            $refused = $false
+            try { Check-Release $tmp v3.0.0 main v3.0.0 { } } catch {
+                if ($_.Exception.Message -ne 'REFUSED: release notes have not changed since the last release.') { throw }
+                $refused = $true
+                Write-Host 'code-page-437 unchanged Unicode notes: refused'
+            }
+            if (-not $refused) { throw 'Self-test did not refuse code-page-437 unchanged Unicode notes.' }
+        } finally { [Console]::OutputEncoding = $savedEncoding }
         Write-Host 'release-check self-test: PASS'
     } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force } }
     return

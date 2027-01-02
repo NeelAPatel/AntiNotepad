@@ -76,7 +76,7 @@ try {
     } finally { if ($owned) { $mutex.ReleaseMutex() }; $mutex.Dispose() }
     $process = [Diagnostics.Process]::Start($info)
     try {
-        if (-not (Test-TrialRan $process.WaitForExit(5000))) { throw 'The trial did not run: the app exited within five seconds.' }
+        if (-not (Test-TrialRan $process.WaitForExit(5000))) { throw 'The trial did not run: the app exited within five seconds. A Silver copy may have started; close it and try again.' }
         $process.WaitForExit()
     } finally { $process.Dispose() }
 } finally { Restore-RunValue $runKey $saved }

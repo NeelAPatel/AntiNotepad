@@ -142,6 +142,7 @@ ed`. Each slot icon's page color equals
 
 ## Release (dev to main)
 Only on the user's go; the director performs the release. Follow [releasing](releasing.md) for the version, release notes, gate, main, tag, draft download and owner publication. The release notes file is `.github/release-notes-template.md`. The installed app is upgraded only by the user, on request, with `tools/install.ps1`.
+
 ## Product identity
 - `product/AntiNotepad/AppInfo.props` owns the name, version, pre-release label, description and copyright. Runtime identity
   comes from generated assembly attributes through `AppInfo`.
@@ -152,4 +153,3 @@ Only on the user's go; the director performs the release. Follow [releasing](rel
 
 ## Mods and settings scope
 Enable mods in user scope or the local settings file, never project scope: the app rewrites tracked `.claude/settings.json` and dirties the checkout (`tools/approve.ps1` now ignores that drift).
-

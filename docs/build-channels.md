@@ -29,4 +29,3 @@ To restore, first exit Production and preserve copies of the current home and no
 - A folder can be swapped for a link after a check, or a link added while a Developer build runs; the guard is not continuous.
 - A pointer can change between its check and use.
 - During a move, the old-copy rename can land on a missing Production notes folder with that exact name; this gap was accepted for this item.
-
